@@ -1,0 +1,85 @@
+2024/10/03 18:42:26 Library folder already exists at: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library
+2024/10/03 18:42:26 Skipping empty directory: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\test
+2024/10/03 18:42:26 Starting MihonGo application
+2024/10/03 18:42:26 Creating sidebar
+2024/10/03 18:42:26 Sidebar created
+2024/10/03 18:42:26 Setting initial view
+2024/10/03 18:42:26 Initial view set
+2024/10/03 18:42:26 Showing main window
+2024/10/03 18:42:27 Creating new library view
+2024/10/03 18:42:27 Creating new LibraryView
+2024/10/03 18:42:27 Calling createContent
+2024/10/03 18:42:27 Starting createContent
+2024/10/03 18:42:27 Number of mangas: 1
+2024/10/03 18:42:27 Processing manga 0: REZERO
+2024/10/03 18:42:27 Creating manga item for: REZERO
+2024/10/03 18:42:27 Creating new manga item for: REZERO
+2024/10/03 18:42:27 New manga item created for: REZERO
+2024/10/03 18:42:27 Manga item created successfully for: REZERO
+2024/10/03 18:42:27 Adding manga item to grid: REZERO
+2024/10/03 18:42:27 Creating renderer for manga: REZERO
+2024/10/03 18:42:27 Loading cover image for REZERO from: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\REZERO\cover.png
+2024/10/03 18:42:27 Renderer created for manga: REZERO
+2024/10/03 18:42:27 Creating add button
+2024/10/03 18:42:27 Creating content container
+2024/10/03 18:42:27 Content created successfully
+2024/10/03 18:42:27 LibraryView created successfully
+2024/10/03 18:42:27 Library view created successfully
+2024/10/03 18:42:27 Getting content from library view
+2024/10/03 18:42:27 Content retrieved successfully
+2024/10/03 18:42:27 Updating content and refreshing
+2024/10/03 18:42:27 Library view displayed successfully
+2024/10/03 18:42:31 Creating new library view
+2024/10/03 18:42:31 Creating new LibraryView
+2024/10/03 18:42:31 Calling createContent
+2024/10/03 18:42:31 Starting createContent
+2024/10/03 18:42:31 Number of mangas: 1
+2024/10/03 18:42:31 Processing manga 0: REZERO
+2024/10/03 18:42:31 Creating manga item for: REZERO
+2024/10/03 18:42:31 Creating new manga item for: REZERO
+2024/10/03 18:42:31 New manga item created for: REZERO
+2024/10/03 18:42:31 Manga item created successfully for: REZERO
+2024/10/03 18:42:31 Adding manga item to grid: REZERO
+2024/10/03 18:42:31 Creating renderer for manga: REZERO
+2024/10/03 18:42:31 Loading cover image for REZERO from: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\REZERO\cover.png
+2024/10/03 18:42:31 Renderer created for manga: REZERO
+2024/10/03 18:42:31 Creating add button
+2024/10/03 18:42:31 Creating content container
+2024/10/03 18:42:31 Content created successfully
+2024/10/03 18:42:31 LibraryView created successfully
+2024/10/03 18:42:31 Library view created successfully
+2024/10/03 18:42:31 Getting content from library view
+2024/10/03 18:42:31 Content retrieved successfully
+2024/10/03 18:42:31 Updating content and refreshing
+2024/10/03 18:42:31 Library view displayed successfully
+2024/10/03 20:18:58 Library folder already exists at: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library
+2024/10/03 20:18:58 Skipping empty directory: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\test
+2024/10/03 20:18:58 Starting MihonGo application
+2024/10/03 20:18:58 Creating sidebar
+2024/10/03 20:18:59 Sidebar created
+2024/10/03 20:18:59 Setting initial view
+2024/10/03 20:18:59 Initial view set
+2024/10/03 20:18:59 Showing main window
+2024/10/03 20:19:01 Creating new library view
+2024/10/03 20:19:01 Creating new LibraryView
+2024/10/03 20:19:01 Calling createContent
+2024/10/03 20:19:01 Starting createContent
+2024/10/03 20:19:01 Number of mangas: 1
+2024/10/03 20:19:01 Processing manga 0: REZERO
+2024/10/03 20:19:01 Creating manga item for: REZERO
+2024/10/03 20:19:01 Creating new manga item for: REZERO
+2024/10/03 20:19:01 New manga item created for: REZERO
+2024/10/03 20:19:01 Manga item created successfully for: REZERO
+2024/10/03 20:19:01 Adding manga item to grid: REZERO
+2024/10/03 20:19:01 Creating renderer for manga: REZERO
+2024/10/03 20:19:01 Loading cover image for REZERO from: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\REZERO\cover.png
+2024/10/03 20:19:01 Renderer created for manga: REZERO
+2024/10/03 20:19:01 Creating add button
+2024/10/03 20:19:01 Creating content container
+2024/10/03 20:19:01 Content created successfully
+2024/10/03 20:19:01 LibraryView created successfully
+2024/10/03 20:19:01 Library view created successfully
+2024/10/03 20:19:01 Getting content from library view
+2024/10/03 20:19:01 Content retrieved successfully
+2024/10/03 20:19:01 Updating content and refreshing
+2024/10/03 20:19:01 Library view displayed successfully
