@@ -20,26 +20,44 @@ func ShowReaderView(window fyne.Window, manga *library.Manga) {
 	}
 
 	image := canvas.NewImageFromFile(reader.CurrentPagePath())
-	image.FillMode = canvas.ImageFillOriginal
+	image.FillMode = canvas.ImageFillContain
+
+	updateImage := func() {
+		image.File = reader.CurrentPagePath()
+		image.Refresh()
+	}
 
 	prevButton := widget.NewButton("Previous", func() {
 		if reader.PreviousPage() {
-			image.File = reader.CurrentPagePath()
-			image.Refresh()
+			updateImage()
 		}
 	})
 
 	nextButton := widget.NewButton("Next", func() {
 		if reader.NextPage() {
-			image.File = reader.CurrentPagePath()
-			image.Refresh()
+			updateImage()
 		}
 	})
 
 	controls := container.NewHBox(prevButton, nextButton)
+	
 	content := container.NewBorder(nil, controls, nil, nil, image)
 
 	readerWindow.SetContent(content)
 	readerWindow.Resize(fyne.NewSize(800, 600))
+
+	readerWindow.Canvas().SetOnTypedKey(func(key *fyne.KeyEvent) {
+		switch key.Name {
+		case fyne.KeyLeft:
+			if reader.PreviousPage() {
+				updateImage()
+			}
+		case fyne.KeyRight:
+			if reader.NextPage() {
+				updateImage()
+			}
+		}
+	})
+
 	readerWindow.Show()
 }

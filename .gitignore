@@ -27,3 +27,12 @@ go.work.sum
 # VS Code
 .vscode/
 .mihon-main/
+
+# Log files
+log/
+.log
+
+# Random files
+.REZERO/
+.test/
+
