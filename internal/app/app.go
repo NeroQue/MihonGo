@@ -39,21 +39,18 @@ func New() (*App, error) {
 
 func (a *App) Run() error {
 	log.Println("Starting MihonGo application")
-	content := container.NewMax()
-	log.Println("Creating sidebar")
+	
+	// content := container.NewMax()
+	content := container.NewStack()
 	sidebar := ui.NewSidebar(a.mainWindow, content, a.library)
-	log.Println("Sidebar created")
 
 	split := container.New(ui.NewFixedSplitLayout(ui.ExpandedWidth), sidebar, content)
 
 	a.mainWindow.SetContent(split)
 	a.mainWindow.Resize(fyne.NewSize(800, 600))
 
-	log.Println("Setting initial view")
 	content.Objects = []fyne.CanvasObject{ui.NewMainView()}
-	log.Println("Initial view set")
 
-	log.Println("Showing main window")
 	a.mainWindow.ShowAndRun()
 	return nil
 }

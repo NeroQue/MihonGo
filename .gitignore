@@ -33,6 +33,6 @@ log/
 .log
 
 # Random files
-.REZERO/
-.test/
+REZERO/
+test/
 

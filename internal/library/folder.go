@@ -1,31 +1,48 @@
 package library
 
 import (
-    "log"
-    "os"
-    "path/filepath"
+	"io"
+	"log"
+	"os"
+	"path/filepath"
 )
 
 func CreateLibraryFolder() (string, error) {
-    exePath, err := os.Executable()
-    if err != nil {
-        return "", err
-    }
-    exePath = filepath.Dir(exePath)
-    libraryPath := filepath.Join(exePath, "library")
+	exePath, err := os.Executable()
+	if err != nil {
+		return "", err
+	}
+	
+	libraryPath := filepath.Join(filepath.Dir(exePath), "library")
 
-    // Check if the library folder already exists
-    if _, err := os.Stat(libraryPath); !os.IsNotExist(err) {
-        // Library folder exists, return it
-        log.Println("Library folder already exists at:", libraryPath)
-        return libraryPath, nil
-    }
+	if err := ensureLibraryFolder(libraryPath); err != nil {
+		return "", err
+	}
 
-    // Library folder doesn't exist, create it
-    err = os.MkdirAll(libraryPath, os.ModePerm)
-    log.Println("Library folder created at:", libraryPath)
-    if err != nil {
-        return "", err
-    }
-    return libraryPath, nil
+	return libraryPath, nil
+}
+
+func ensureLibraryFolder(path string) error {
+	if _, err := os.Stat(path); !os.IsNotExist(err) {
+		log.Println("Library folder already exists at:", path)
+		return nil
+	}
+
+	if err := os.MkdirAll(path, os.ModePerm); err != nil {
+		return err
+	}
+
+	log.Println("Library folder created at:", path)
+	return nil
+}
+
+func IsDirEmpty(path string) (bool, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+
+	_, err = f.Readdirnames(1)
+	return err == io.EOF, nil
 }

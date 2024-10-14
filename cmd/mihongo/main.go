@@ -8,20 +8,29 @@ import (
 )
 
 func main() {
-	// Set up logging to a file
-	logFile, err := os.OpenFile("mihongo.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
-	if err != nil {
-		log.Fatalf("Failed to open log file: %v", err)
+	if err := run(); err != nil {
+		log.Fatalf("Error running application: %v", err)
 	}
-	defer logFile.Close()
-	log.SetOutput(logFile)
+}
+
+func run() error {
+	if err := setupLogging(); err != nil {
+		return err
+	}
 
 	app, err := app.New()
 	if err != nil {
-		log.Fatalf("Failed to create app: %v", err)
+		return err
 	}
 
-	if err := app.Run(); err != nil {
-		log.Fatalf("Error running app: %v", err)
+	return app.Run()
+}
+
+func setupLogging() error {
+	logFile, err := os.OpenFile("mihongo.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+	if err != nil {
+		return err
 	}
+	log.SetOutput(logFile)
+	return nil
 }

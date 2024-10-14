@@ -137,3 +137,128 @@
 2024/10/03 20:41:39 Content retrieved successfully
 2024/10/03 20:41:39 Updating content and refreshing
 2024/10/03 20:41:39 Library view displayed successfully
+2024/10/08 08:38:42 Library folder already exists at: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library
+2024/10/08 08:38:42 Skipping empty directory: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\test
+2024/10/08 08:38:42 Starting MihonGo application
+2024/10/08 08:38:42 Creating sidebar
+2024/10/08 08:38:42 Sidebar created
+2024/10/08 08:38:42 Setting initial view
+2024/10/08 08:38:42 Initial view set
+2024/10/08 08:38:42 Showing main window
+2024/10/08 08:38:52 Creating new library view
+2024/10/08 08:38:52 Creating new LibraryView
+2024/10/08 08:38:52 Calling createContent
+2024/10/08 08:38:52 Starting createContent
+2024/10/08 08:38:52 Number of mangas: 1
+2024/10/08 08:38:52 Processing manga 0: REZERO
+2024/10/08 08:38:52 Creating manga item for: REZERO
+2024/10/08 08:38:52 Creating new manga item for: REZERO
+2024/10/08 08:38:52 New manga item created for: REZERO
+2024/10/08 08:38:52 Manga item created successfully for: REZERO
+2024/10/08 08:38:52 Adding manga item to grid: REZERO
+2024/10/08 08:38:52 Creating renderer for manga: REZERO
+2024/10/08 08:38:52 Loading cover image for REZERO from: C:\Users\domin\MihonGo\MihonGo\cmd\mihongo\library\REZERO\cover.png
+2024/10/08 08:38:52 Renderer created for manga: REZERO
+2024/10/08 08:38:52 Creating add button
+2024/10/08 08:38:52 Creating content container
+2024/10/08 08:38:52 Content created successfully
+2024/10/08 08:38:52 LibraryView created successfully
+2024/10/08 08:38:52 Library view created successfully
+2024/10/08 08:38:52 Getting content from library view
+2024/10/08 08:38:52 Content retrieved successfully
+2024/10/08 08:38:52 Updating content and refreshing
+2024/10/08 08:38:52 Library view displayed successfully
+2024/10/14 12:24:43 Library folder created at: C:\Users\domin\AppData\Local\Temp\go-build3755739005\b001\exe\library
+2024/10/14 12:24:43 Starting MihonGo application
+2024/10/14 12:24:48 Creating new library view
+2024/10/14 12:24:48 Creating new LibraryView
+2024/10/14 12:24:48 Warning: Library has no mangas
+2024/10/14 12:24:48 Calling createContent
+2024/10/14 12:24:48 Starting createContent
+2024/10/14 12:24:48 Number of mangas: 0
+2024/10/14 12:24:48 Creating add button
+2024/10/14 12:24:48 Creating content container
+2024/10/14 12:24:48 Content created successfully
+2024/10/14 12:24:48 LibraryView created successfully
+2024/10/14 12:24:48 Library view created successfully
+2024/10/14 12:24:48 Getting content from library view
+2024/10/14 12:24:48 Content retrieved successfully
+2024/10/14 12:24:48 Updating content and refreshing
+2024/10/14 12:24:48 Library view displayed successfully
+2024/10/14 12:24:52 Creating new library view
+2024/10/14 12:24:52 Creating new LibraryView
+2024/10/14 12:24:52 Warning: Library has no mangas
+2024/10/14 12:24:52 Calling createContent
+2024/10/14 12:24:52 Starting createContent
+2024/10/14 12:24:52 Number of mangas: 0
+2024/10/14 12:24:52 Creating add button
+2024/10/14 12:24:52 Creating content container
+2024/10/14 12:24:52 Content created successfully
+2024/10/14 12:24:52 LibraryView created successfully
+2024/10/14 12:24:52 Library view created successfully
+2024/10/14 12:24:52 Getting content from library view
+2024/10/14 12:24:52 Content retrieved successfully
+2024/10/14 12:24:52 Updating content and refreshing
+2024/10/14 12:24:52 Library view displayed successfully
+2024/10/14 12:24:52 Creating new library view
+2024/10/14 12:24:52 Creating new LibraryView
+2024/10/14 12:24:52 Warning: Library has no mangas
+2024/10/14 12:24:52 Calling createContent
+2024/10/14 12:24:52 Starting createContent
+2024/10/14 12:24:52 Number of mangas: 0
+2024/10/14 12:24:52 Creating add button
+2024/10/14 12:24:52 Creating content container
+2024/10/14 12:24:52 Content created successfully
+2024/10/14 12:24:52 LibraryView created successfully
+2024/10/14 12:24:52 Library view created successfully
+2024/10/14 12:24:52 Getting content from library view
+2024/10/14 12:24:52 Content retrieved successfully
+2024/10/14 12:24:52 Updating content and refreshing
+2024/10/14 12:24:52 Library view displayed successfully
+2024/10/14 12:24:55 Creating new library view
+2024/10/14 12:24:55 Creating new LibraryView
+2024/10/14 12:24:55 Warning: Library has no mangas
+2024/10/14 12:24:55 Calling createContent
+2024/10/14 12:24:55 Starting createContent
+2024/10/14 12:24:55 Number of mangas: 0
+2024/10/14 12:24:55 Creating add button
+2024/10/14 12:24:55 Creating content container
+2024/10/14 12:24:55 Content created successfully
+2024/10/14 12:24:55 LibraryView created successfully
+2024/10/14 12:24:55 Library view created successfully
+2024/10/14 12:24:55 Getting content from library view
+2024/10/14 12:24:55 Content retrieved successfully
+2024/10/14 12:24:55 Updating content and refreshing
+2024/10/14 12:24:55 Library view displayed successfully
+2024/10/14 12:24:55 Creating new library view
+2024/10/14 12:24:55 Creating new LibraryView
+2024/10/14 12:24:55 Warning: Library has no mangas
+2024/10/14 12:24:55 Calling createContent
+2024/10/14 12:24:55 Starting createContent
+2024/10/14 12:24:55 Number of mangas: 0
+2024/10/14 12:24:55 Creating add button
+2024/10/14 12:24:55 Creating content container
+2024/10/14 12:24:55 Content created successfully
+2024/10/14 12:24:55 LibraryView created successfully
+2024/10/14 12:24:55 Library view created successfully
+2024/10/14 12:24:55 Getting content from library view
+2024/10/14 12:24:55 Content retrieved successfully
+2024/10/14 12:24:55 Updating content and refreshing
+2024/10/14 12:24:55 Library view displayed successfully
+2024/10/14 12:27:32 Library folder created at: C:\Users\domin\AppData\Local\Temp\go-build4173154671\b001\exe\library
+2024/10/14 12:27:32 Starting MihonGo application
+2024/10/14 12:27:35 Creating new library view
+2024/10/14 12:27:35 Creating new LibraryView
+2024/10/14 12:27:35 Warning: Library has no mangas
+2024/10/14 12:27:35 Calling createContent
+2024/10/14 12:27:35 Starting createContent
+2024/10/14 12:27:35 Number of mangas: 0
+2024/10/14 12:27:35 Creating add button
+2024/10/14 12:27:35 Creating content container
+2024/10/14 12:27:35 Content created successfully
+2024/10/14 12:27:35 LibraryView created successfully
+2024/10/14 12:27:35 Library view created successfully
+2024/10/14 12:27:35 Getting content from library view
+2024/10/14 12:27:35 Content retrieved successfully
+2024/10/14 12:27:35 Updating content and refreshing
+2024/10/14 12:27:35 Library view displayed successfully

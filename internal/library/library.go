@@ -1,11 +1,8 @@
 package library
 
 import (
-	// "os"
-	"io"
 	"io/ioutil"
 	"log"
-	"os"
 	"path/filepath"
 
 	"github.com/NeroQue/MihonGo/pkg/file"
@@ -42,7 +39,7 @@ func (l *Library) LoadMangas() error {
 		if f.IsDir() {
 			mangaPath := filepath.Join(l.Path, f.Name())
 			// Check if the directory is empty
-			if isEmpty, _ := isDirEmpty(mangaPath); !isEmpty {
+			if isEmpty, _ := IsDirEmpty(mangaPath); !isEmpty {
 				manga, err := NewManga(mangaPath)
 				if err != nil {
 					log.Printf("Error loading manga from %s: %v", mangaPath, err)
@@ -76,18 +73,4 @@ func (l *Library) AddManga(name string, filePath string) error {
 
 	l.Mangas = append(l.Mangas, manga)
 	return nil
-}
-
-func isDirEmpty(path string) (bool, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return false, err
-	}
-	defer f.Close()
-
-	_, err = f.Readdirnames(1)
-	if err == io.EOF {
-		return true, nil
-	}
-	return false, err
 }
