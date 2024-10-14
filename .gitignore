@@ -30,9 +30,8 @@ go.work.sum
 
 # Log files
 log/
-.log
+*.log
 
 # Random files
-REZERO/
-test/
+library/
 

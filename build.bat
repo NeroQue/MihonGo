@@ -1,0 +1,17 @@
+@echo off
+setlocal
+
+set APP_NAME=MihonGo
+set MAIN_PACKAGE=./cmd/mihongo
+
+echo Building %APP_NAME% for Windows...
+go build -ldflags -H=windowsgui -o "%APP_NAME%.exe" "%MAIN_PACKAGE%"
+
+if %ERRORLEVEL% EQU 0 (
+    echo %APP_NAME% has been successfully built.
+) else (
+    echo Build failed.
+    exit /b 1
+)
+
+echo Build process completed.

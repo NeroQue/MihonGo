@@ -11,7 +11,7 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
-	"github.com/NeroQue/MihonGo/internal/library" // Add this line
+	"github.com/NeroQue/MihonGo/internal/library"
 )
 
 const (
@@ -62,6 +62,9 @@ func (s *Sidebar) initButtons() {
 	s.buttons = []SidebarButton{
 		{Icon: theme.HomeIcon(), Text: "Library", OnTap: s.showLibraryView},
 		{Icon: theme.SettingsIcon(), Text: "Settings", OnTap: s.showSettingsView},
+		{Icon: theme.InfoIcon(), Text: "About", OnTap: s.showAboutView},
+		{Icon: theme.HistoryIcon(), Text: "History", OnTap: s.showHistoryView},
+
 	}
 }
 
@@ -107,9 +110,26 @@ func (s *Sidebar) showLibraryView() {
 }
 
 func (s *Sidebar) showSettingsView() {
-	s.content.Objects = []fyne.CanvasObject{NewSettingsView(s.window)}
+	settingsView := NewSettingsView(s.window)
+	s.content.Objects = []fyne.CanvasObject{settingsView}
 	s.content.Refresh()
 	s.selectedView = "Settings"
+	s.updateButtonStates()
+}
+
+func (s *Sidebar) showAboutView() {
+	aboutView := NewAboutView(s.window)
+	s.content.Objects = []fyne.CanvasObject{aboutView.Content()}
+	s.content.Refresh()
+	s.selectedView = "About"
+	s.updateButtonStates()
+}
+
+func (s *Sidebar) showHistoryView() {
+	historyView := NewHistoryView(s.window)
+	s.content.Objects = []fyne.CanvasObject{historyView}
+	s.content.Refresh()
+	s.selectedView = "History"
 	s.updateButtonStates()
 }
 

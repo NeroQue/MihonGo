@@ -1,9 +1,12 @@
 package library
 
 import (
+	"fmt"
 	"io/ioutil"
 	"log"
+	"os"
 	"path/filepath"
+	"sync"
 
 	"github.com/NeroQue/MihonGo/pkg/file"
 )
@@ -35,21 +38,38 @@ func (l *Library) LoadMangas() error {
 		return err
 	}
 
+	var wg sync.WaitGroup
+	mangaChan := make(chan *Manga, len(files))
+	errChan := make(chan error, len(files))
+
 	for _, f := range files {
 		if f.IsDir() {
-			mangaPath := filepath.Join(l.Path, f.Name())
-			// Check if the directory is empty
-			if isEmpty, _ := IsDirEmpty(mangaPath); !isEmpty {
-				manga, err := NewManga(mangaPath)
+			wg.Add(1)
+			go func(f os.FileInfo) {
+				defer wg.Done()
+				mangaPath := filepath.Join(l.Path, f.Name())
+				manga, err := CreateManga(mangaPath)
 				if err != nil {
-					log.Printf("Error loading manga from %s: %v", mangaPath, err)
-					continue
+					errChan <- fmt.Errorf("error loading manga from %s: %v", mangaPath, err)
+					return
 				}
-				l.Mangas = append(l.Mangas, manga)
-			} else {
-				log.Printf("Skipping empty directory: %s", mangaPath)
-			}
+				mangaChan <- manga
+			}(f)
 		}
+	}
+
+	go func() {
+		wg.Wait()
+		close(mangaChan)
+		close(errChan)
+	}()
+
+	for manga := range mangaChan {
+		l.Mangas = append(l.Mangas, manga)
+	}
+
+	for err := range errChan {
+		log.Println(err)
 	}
 
 	return nil
@@ -66,11 +86,20 @@ func (l *Library) AddManga(name string, filePath string) error {
 		return err
 	}
 
-	manga, err := NewManga(mangaPath)
+	manga, err := CreateManga(mangaPath)
 	if err != nil {
 		return err
 	}
 
 	l.Mangas = append(l.Mangas, manga)
 	return nil
+}
+
+func (l *Library) MangaExists(name string) bool {
+	for _, manga := range l.Mangas {
+		if manga.Name == name {
+			return true
+		}
+	}
+	return false
 }

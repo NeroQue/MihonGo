@@ -2,60 +2,133 @@ package library
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"github.com/NeroQue/MihonGo/pkg/archive"
 )
 
+type MangaType int
+
+const (
+	MangaTypeArchive MangaType = iota
+	MangaTypeFolder
+)
+
+// Manga struct to store manga information
 type Manga struct {
 	Name       string
 	Path       string
 	CoverImage string
+	Type       MangaType
+	Pages      []string
 }
 
-func NewManga(path string) (*Manga, error) {
-	name := filepath.Base(path)
-	coverImage := filepath.Join(path, "cover.png")
-	if _, err := os.Stat(coverImage); os.IsNotExist(err) {
-		coverImage = filepath.Join(path, "cover.jpg")
-		if _, err := os.Stat(coverImage); os.IsNotExist(err) {
-			coverImage = ""
-		}
+// Function to create a new Manga
+func CreateManga(path string) (*Manga, error) {
+	log.Printf("Creating manga from path: %s", path)
+	mangaName := filepath.Base(path)
+
+	coverImagePath := ""
+	if _, err := os.Stat(filepath.Join(path, "cover.png")); err == nil {
+		coverImagePath = filepath.Join(path, "cover.png")
+	} else if _, err := os.Stat(filepath.Join(path, "cover.jpg")); err == nil {
+		coverImagePath = filepath.Join(path, "cover.jpg")
 	}
 
-	// Find the manga file
-	var mangaFile string
-	err := filepath.Walk(path, func(filePath string, info os.FileInfo, err error) error {
-		if err != nil {
-			return err
-		}
-		if !info.IsDir() {
-			ext := strings.ToLower(filepath.Ext(filePath))
-			if ext == ".cbz" || ext == ".zip" || ext == ".pdf" {
-				mangaFile = filePath
-				return filepath.SkipDir
-			}
-		}
-		return nil
-	})
-
+	files, err := os.ReadDir(path)
 	if err != nil {
 		return nil, err
 	}
 
-	if mangaFile == "" {
-		return nil, fmt.Errorf("no supported manga file found in %s", path)
+	var mangaType MangaType
+	var mangaFilePath string
+	var pages []string
+
+	for _, file := range files {
+		fileName := file.Name()
+		if file.IsDir() {
+			mangaType = MangaTypeFolder
+			mangaFilePath = path
+			// Populate pages for folder type
+			pages, err = findImageFiles(path)
+			if err != nil {
+				log.Printf("Error finding image files: %v", err)
+				return nil, err
+			}
+			break
+		} else if strings.HasSuffix(fileName, ".cbz") || strings.HasSuffix(fileName, ".zip") || strings.HasSuffix(fileName, ".pdf") {
+			mangaType = MangaTypeArchive
+			mangaFilePath = filepath.Join(path, fileName)
+			break
+		}
 	}
 
+	if mangaFilePath == "" {
+		mangaFilePath = path
+		mangaType = MangaTypeFolder
+		// Populate pages for folder type
+		pages, err = findImageFiles(path)
+		if err != nil {
+			log.Printf("Error finding image files: %v", err)
+			return nil, err
+		}
+	}
+
+	log.Printf("Manga created with Name: %s, Path: %s, CoverImage: %s, Type: %v, Pages: %v", mangaName, mangaFilePath, coverImagePath, mangaType, pages)
 	return &Manga{
-		Name:       name,
-		Path:       mangaFile,
-		CoverImage: coverImage,
+		Name:       mangaName,
+		Path:       mangaFilePath,
+		CoverImage: coverImagePath,
+		Type:       mangaType,
+		Pages:      pages,
 	}, nil
 }
 
-func (m *Manga) ExtractPages() ([]string, error) {
-	return archive.ExtractPages(m.Path)
+// Function to extract pages from the manga
+func (m *Manga) GetPages() ([]string, error) {
+	if m.Type == MangaTypeFolder {
+		return m.Pages, nil
+	}
+	pages, err := archive.ExtractPages(m.Path)
+	if err != nil {
+		log.Printf("Error extracting pages: %v", err)
+		return nil, err
+	}
+	return pages, nil
+}
+
+// Function to print manga information
+func (m *Manga) PrintInfo() {
+	fmt.Println("Manga Name:", m.Name)
+	fmt.Println("Manga File:", m.Path)
+	if m.CoverImage != "" {
+		fmt.Println("Cover Image:", m.CoverImage)
+	} else {
+		fmt.Println("No cover image found")
+	}
+}
+
+func findImageFiles(dirPath string) ([]string, error) {
+	var imageFiles []string
+	err := filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			ext := strings.ToLower(filepath.Ext(path))
+			if ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".gif" {
+				imageFiles = append(imageFiles, path)
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	sort.Strings(imageFiles)
+	return imageFiles, nil
 }

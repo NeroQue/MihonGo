@@ -18,7 +18,7 @@ import (
 type LibraryView struct {
 	window  fyne.Window
 	lib     *library.Library
-	content fyne.CanvasObject
+	content *fyne.Container
 }
 
 func NewLibraryView(window fyne.Window, lib *library.Library) (*LibraryView, error) {
@@ -33,8 +33,9 @@ func NewLibraryView(window fyne.Window, lib *library.Library) (*LibraryView, err
 		log.Println("Warning: Library has no mangas")
 	}
 	lv := &LibraryView{
-		window: window,
-		lib:    lib,
+		window:  window,
+		lib:     lib,
+		content: container.NewStack(),
 	}
 	log.Println("Calling createContent")
 	err := lv.createContent()
@@ -73,7 +74,7 @@ func (lv *LibraryView) createContent() error {
 
 	log.Println("Creating content container")
 	content := container.NewBorder(nil, addButton, nil, nil, container.NewVScroll(grid))
-	lv.content = container.NewMax(content)
+	lv.content.Objects = []fyne.CanvasObject{container.NewStack(content)}
 	log.Println("Content created successfully")
 	return nil
 }
@@ -204,7 +205,7 @@ func (lv *LibraryView) createMangaItem(manga *library.Manga) (fyne.CanvasObject,
 		return nil, fmt.Errorf("manga is nil")
 	}
 	item := newMangaItem(manga, func() {
-		lv.showReaderView(manga)
+		lv.showMangaDetailsView(manga)
 	})
 	if item == nil {
 		return nil, fmt.Errorf("failed to create manga item for %s", manga.Name)
@@ -214,12 +215,23 @@ func (lv *LibraryView) createMangaItem(manga *library.Manga) (fyne.CanvasObject,
 }
 
 func (lv *LibraryView) showAddMangaForm() {
-	addMangaForm := NewAddMangaForm(lv.window, lv.lib, lv.refreshContent)
+	addMangaWindow := fyne.CurrentApp().NewWindow("Add New Manga")
+	addMangaWindow.Resize(fyne.NewSize(550, 350))
+	addMangaWindow.CenterOnScreen()
+	addMangaForm := NewAddMangaForm(addMangaWindow, lv.lib, lv.refreshContent)
 	addMangaForm.Show()
+	addMangaWindow.SetOnClosed(func() {
+		lv.refreshContent()
+	})
+	addMangaWindow.Show()
 }
 
 func (lv *LibraryView) refreshContent() {
-	lv.createContent()
+	err := lv.createContent()
+	if err != nil {
+		log.Printf("Error refreshing content: %v", err)
+		return
+	}
 	lv.content.Refresh()
 }
 
@@ -229,4 +241,35 @@ func (lv *LibraryView) Content() fyne.CanvasObject {
 
 func (lv *LibraryView) showReaderView(manga *library.Manga) {
 	ShowReaderView(lv.window, manga)
+}
+
+func (lv *LibraryView) getImageResource(manga *library.Manga) fyne.Resource {
+	if manga.CoverImage != "" {
+		coverImage, err := os.Open(manga.CoverImage)
+		if err != nil {
+			log.Printf("Error opening cover image for %s: %v", manga.Name, err)
+			return nil
+		}
+		defer coverImage.Close()
+		coverImageResource, err := fyne.LoadResourceFromPath(manga.CoverImage)
+		if err != nil {
+			log.Printf("Error loading cover image resource for %s: %v", manga.Name, err)
+		
+			return coverImageResource
+		}
+	}
+	placeholderImage := canvas.NewImageFromResource(theme.FileImageIcon())
+	placeholderImage.FillMode = canvas.ImageFillContain
+	placeholderImage.SetMinSize(fyne.NewSize(150, 200))
+	return placeholderImage.Resource
+}
+
+func (lv *LibraryView) showMangaDetailsView(manga *library.Manga) {
+	detailsView, err := NewMangaDetailsView(lv.window, manga)
+	if err != nil {
+		log.Printf("Error creating manga details view: %v", err)
+		return
+	}
+	lv.content.Objects = []fyne.CanvasObject{detailsView.Content()}
+	lv.content.Refresh()
 }

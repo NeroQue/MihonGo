@@ -11,7 +11,7 @@ type Reader struct {
 }
 
 func New(manga *library.Manga) (*Reader, error) {
-	pages, err := manga.ExtractPages()
+	pages, err := manga.GetPages()
 	if err != nil {
 		return nil, err
 	}

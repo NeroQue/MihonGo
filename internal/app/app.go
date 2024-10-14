@@ -14,6 +14,8 @@ type App struct {
 	fyneApp    fyne.App
 	mainWindow fyne.Window
 	library    *library.Library
+	sidebar    *fyne.Container
+	content    *fyne.Container
 }
 
 func New() (*App, error) {
@@ -30,26 +32,27 @@ func New() (*App, error) {
 		return nil, err
 	}
 
+	content := container.NewStack()
+	sidebar := ui.NewSidebar(mainWindow, content, lib)
+
 	return &App{
 		fyneApp:    fyneApp,
 		mainWindow: mainWindow,
 		library:    lib,
+		sidebar:    sidebar,
+		content:    content,
 	}, nil
 }
 
 func (a *App) Run() error {
 	log.Println("Starting MihonGo application")
-	
-	// content := container.NewMax()
-	content := container.NewStack()
-	sidebar := ui.NewSidebar(a.mainWindow, content, a.library)
 
-	split := container.New(ui.NewFixedSplitLayout(ui.ExpandedWidth), sidebar, content)
+	split := container.New(ui.NewFixedSplitLayout(ui.ExpandedWidth), a.sidebar, a.content)
 
 	a.mainWindow.SetContent(split)
 	a.mainWindow.Resize(fyne.NewSize(800, 600))
 
-	content.Objects = []fyne.CanvasObject{ui.NewMainView()}
+	a.content.Add(ui.NewMainView())
 
 	a.mainWindow.ShowAndRun()
 	return nil
