@@ -4,6 +4,7 @@ package ui
 
 import (
 	"fmt"
+	"log"
 
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/canvas"
@@ -83,9 +84,15 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 	}
 
 	image := canvas.NewImageFromFile(reader.CurrentPagePath())
-	baseWidth, baseHeight := image.Size().Width, image.Size().Height
+	baseWidth := float32(800)  // Set a default width
+	baseHeight := float32(600) // Set a default height
+	if image.Size().Width > 0 && image.Size().Height > 0 {
+		baseWidth = image.Size().Width
+		baseHeight = image.Size().Height
+	}
 	image.FillMode = canvas.ImageFillContain
 	image.ScaleMode = canvas.ImageScaleSmooth
+	image.Resize(fyne.NewSize(baseWidth, baseHeight))
 
 	updateImage := func() {
 		image.File = reader.CurrentPagePath()
@@ -162,6 +169,7 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 	}
 
 	zoom := func(factor float32, center fyne.Position) {
+		log.Printf("Zoom called with factor: %f", factor)
 		oldScale := scale
 		scale *= factor
 		if scale < minScale {
@@ -170,8 +178,13 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 			scale = maxScale
 		}
 		
+		log.Printf("New scale: %f", scale)
+		
 		newWidth := baseWidth * scale
 		newHeight := baseHeight * scale
+		
+		// Update both the minimum size and actual size
+		image.Resize(fyne.NewSize(newWidth, newHeight))
 		image.SetMinSize(fyne.NewSize(newWidth, newHeight))
 		
 		if oldScale != scale {
@@ -183,8 +196,10 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 			scroll.Offset = fyne.NewPos(newOffsetX, newOffsetY)
 		}
 		
+		// Force refresh of both image and scroll container
 		image.Refresh()
 		scroll.Refresh()
+		scrollWrapper.Refresh()
 	}
 
 	scrollWrapper.isScrolled = func(ev *fyne.ScrollEvent) {
@@ -193,9 +208,9 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 				mods := drv.CurrentKeyModifiers()
 				if mods&fyne.KeyModifierControl != 0 {
 					if ev.Scrolled.DY > 0 {
-						zoom(1.1, lastMousePos)
+						zoom(1.25, lastMousePos)
 					} else {
-						zoom(0.9, lastMousePos)
+						zoom(0.75, lastMousePos)
 					}
 					return
 				}
@@ -219,15 +234,18 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 	}
 
 	readerWindow.Canvas().SetOnTypedKey(func(key *fyne.KeyEvent) {
+		log.Printf("Key pressed: %v", key.Name)
 		switch key.Name {
 		case fyne.KeyLeft:
 			navigatePage(-1)
 		case fyne.KeyRight, fyne.KeySpace:
 			navigatePage(1)
 		case fyne.KeyUp, fyne.KeyEqual:
-			zoom(1.1, fyne.NewPos(scroll.Size().Width/2, scroll.Size().Height/2))
+			log.Printf("Zoom in triggered")
+			zoom(1.25, fyne.NewPos(scroll.Size().Width/2, scroll.Size().Height/2))
 		case fyne.KeyDown, fyne.KeyMinus:
-			zoom(0.9, fyne.NewPos(scroll.Size().Width/2, scroll.Size().Height/2))
+			log.Printf("Zoom out triggered")
+			zoom(0.75, fyne.NewPos(scroll.Size().Width/2, scroll.Size().Height/2))
 		case fyne.Key0:
 			scale = 1.0
 			image.SetMinSize(fyne.NewSize(baseWidth, baseHeight))
