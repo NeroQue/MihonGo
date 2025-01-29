@@ -6,6 +6,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 
 	"github.com/NeroQue/MihonGo/pkg/file"
@@ -102,4 +103,16 @@ func (l *Library) MangaExists(name string) bool {
 		}
 	}
 	return false
+}
+
+func MangaTypeFromPath(path string) MangaType {
+	ext := strings.ToLower(filepath.Ext(path))
+	switch ext {
+	case ".zip", ".cbz":
+		return MangaTypeArchive
+	case ".pdf":
+		return MangaTypePDF
+	default:
+		return MangaTypeFolder
+	}
 }

@@ -6,6 +6,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/app"
 	"fyne.io/fyne/v2/container"
+	"github.com/NeroQue/MihonGo/internal/config"
 	"github.com/NeroQue/MihonGo/internal/library"
 	"github.com/NeroQue/MihonGo/internal/ui"
 )
@@ -32,8 +33,11 @@ func New() (*App, error) {
 		return nil, err
 	}
 
+	cfg := config.NewConfig()
+	cfg.ApplySettings()
+
 	content := container.NewStack()
-	sidebar := ui.NewSidebar(mainWindow, content, lib)
+	sidebar := ui.NewSidebar(mainWindow, content, lib, cfg)
 
 	return &App{
 		fyneApp:    fyneApp,

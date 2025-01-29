@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"sync"
 
 	"image/color"
 
@@ -12,6 +13,7 @@ import (
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/NeroQue/MihonGo/internal/config"
 	"github.com/NeroQue/MihonGo/internal/library"
 )
 
@@ -19,9 +21,13 @@ type LibraryView struct {
 	window  fyne.Window
 	lib     *library.Library
 	content *fyne.Container
+	config  *config.Config
 }
 
-func NewLibraryView(window fyne.Window, lib *library.Library) (*LibraryView, error) {
+var imageCache = make(map[string]fyne.Resource)
+var cacheMutex sync.Mutex
+
+func NewLibraryView(window fyne.Window, lib *library.Library, cfg *config.Config) (*LibraryView, error) {
 	log.Println("Creating new LibraryView")
 	if window == nil {
 		return nil, fmt.Errorf("window is nil")
@@ -36,6 +42,7 @@ func NewLibraryView(window fyne.Window, lib *library.Library) (*LibraryView, err
 		window:  window,
 		lib:     lib,
 		content: container.NewStack(),
+		config:  cfg,
 	}
 	log.Println("Calling createContent")
 	err := lv.createContent()
@@ -49,6 +56,10 @@ func NewLibraryView(window fyne.Window, lib *library.Library) (*LibraryView, err
 func (lv *LibraryView) createContent() error {
 	log.Println("Starting createContent")
 	grid := container.NewGridWithColumns(4)
+	scroll := container.NewVScroll(grid)
+	scroll.OnScrolled = func(pos fyne.Position) {
+		// Load more items when scrolling near bottom
+	}
 	log.Printf("Number of mangas: %d", len(lv.lib.Mangas))
 
 	for i, manga := range lv.lib.Mangas {
@@ -73,7 +84,7 @@ func (lv *LibraryView) createContent() error {
 	})
 
 	log.Println("Creating content container")
-	content := container.NewBorder(nil, addButton, nil, nil, container.NewVScroll(grid))
+	content := container.NewBorder(nil, addButton, nil, nil, scroll)
 	lv.content.Objects = []fyne.CanvasObject{container.NewStack(content)}
 	log.Println("Content created successfully")
 	return nil
@@ -97,6 +108,18 @@ func (m *mangaItem) CreateRenderer() fyne.WidgetRenderer {
 	log.Printf("Creating renderer for manga: %s", m.manga.Name)
 	var coverImage *canvas.Image
 	coverPath := m.manga.CoverImage
+
+	cacheMutex.Lock()
+	defer cacheMutex.Unlock()
+
+	if res, exists := imageCache[coverPath]; exists {
+		coverImage = canvas.NewImageFromResource(res)
+	} else if _, err := os.Stat(coverPath); err == nil {
+		if res, err := fyne.LoadResourceFromPath(coverPath); err == nil {
+			imageCache[coverPath] = res
+			coverImage = canvas.NewImageFromResource(res)
+		}
+	}
 
 	if _, err := os.Stat(coverPath); os.IsNotExist(err) {
 		log.Printf("Cover image not found for %s, using default icon", m.manga.Name)
@@ -240,7 +263,7 @@ func (lv *LibraryView) Content() fyne.CanvasObject {
 }
 
 func (lv *LibraryView) showReaderView(manga *library.Manga) {
-	ShowReaderView(lv.window, manga)
+	ShowReaderView(lv.window, manga, lv.config)
 }
 
 func (lv *LibraryView) getImageResource(manga *library.Manga) fyne.Resource {
@@ -265,7 +288,7 @@ func (lv *LibraryView) getImageResource(manga *library.Manga) fyne.Resource {
 }
 
 func (lv *LibraryView) showMangaDetailsView(manga *library.Manga) {
-	detailsView, err := NewMangaDetailsView(lv.window, manga)
+	detailsView, err := NewMangaDetailsView(lv.window, manga, lv.config)
 	if err != nil {
 		log.Printf("Error creating manga details view: %v", err)
 		return

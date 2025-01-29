@@ -11,6 +11,7 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
+	"github.com/NeroQue/MihonGo/internal/config"
 	"github.com/NeroQue/MihonGo/internal/library"
 )
 
@@ -36,9 +37,10 @@ type Sidebar struct {
 	selectedView   string
 	library        *library.Library
 	toggleButton   *widget.Button
+	config         *config.Config
 }
 
-func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Library) *fyne.Container {
+func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Library, cfg *config.Config) *fyne.Container {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("Recovered in NewSidebar: %v", r)
@@ -50,8 +52,9 @@ func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Librar
 		content:        content,
 		sidebarContent: container.NewVBox(),
 		isExpanded:     true,
-		selectedView:   "Library",
+		selectedView:   "None",
 		library:        lib,
+		config:         cfg,
 	}
 	s.initButtons()
 	s.createSidebarButtons()
@@ -78,7 +81,7 @@ func (s *Sidebar) showLibraryView() {
 	}()
 
 	log.Println("Creating new library view")
-	libraryView, err := NewLibraryView(s.window, s.library)
+	libraryView, err := NewLibraryView(s.window, s.library, s.config)
 	if err != nil {
 		log.Printf("Error creating library view: %v", err)
 		dialog.ShowError(err, s.window)
@@ -110,11 +113,27 @@ func (s *Sidebar) showLibraryView() {
 }
 
 func (s *Sidebar) showSettingsView() {
-	settingsView := NewSettingsView(s.window)
-	s.content.Objects = []fyne.CanvasObject{settingsView}
+	log.Println("Entering showSettingsView")
+	if s.window == nil {
+		log.Println("Error: window is nil in showSettingsView")
+		return
+	}
+	if s.config == nil {
+		log.Println("Error: config is nil in showSettingsView")
+		return
+	}
+
+	log.Printf("Config: %+v", s.config)
+	settingsView := NewSettingsView(s.window, s.config)
+	if settingsView == nil {
+		log.Println("Error: failed to create settings view")
+		return
+	}
+
+	s.content.Objects = []fyne.CanvasObject{settingsView.Content}
 	s.content.Refresh()
-	s.selectedView = "Settings"
-	s.updateButtonStates()
+	s.config.ApplySettings()
+	log.Println("Exiting showSettingsView")
 }
 
 func (s *Sidebar) showAboutView() {

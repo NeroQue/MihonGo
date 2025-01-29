@@ -39,3 +39,24 @@ func IsImageFile(path string) bool {
 		return false
 	}
 }
+
+func CopyDir(src, dst string) error {
+    return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
+        if err != nil {
+            return err
+        }
+
+        relPath, err := filepath.Rel(src, path)
+        if err != nil {
+            return err
+        }
+
+        dstPath := filepath.Join(dst, relPath)
+
+        if info.IsDir() {
+            return os.MkdirAll(dstPath, info.Mode())
+        }
+
+        return Copy(path, dstPath)
+    })
+}

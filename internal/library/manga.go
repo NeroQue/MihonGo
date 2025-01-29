@@ -15,6 +15,7 @@ type MangaType int
 
 const (
 	MangaTypeArchive MangaType = iota
+	MangaTypePDF
 	MangaTypeFolder
 )
 
@@ -93,7 +94,7 @@ func (m *Manga) GetPages() ([]string, error) {
 	if m.Type == MangaTypeFolder {
 		return m.Pages, nil
 	}
-	pages, err := archive.ExtractPages(m.Path)
+	pages, _, err := archive.ExtractPages(m.Path)
 	if err != nil {
 		log.Printf("Error extracting pages: %v", err)
 		return nil, err

@@ -10,7 +10,6 @@ import (
 	"fyne.io/fyne/v2/dialog"
 	"fyne.io/fyne/v2/widget"
 	"github.com/NeroQue/MihonGo/internal/library"
-	"github.com/NeroQue/MihonGo/pkg/file"
 )
 
 type AddMangaForm struct {
@@ -67,9 +66,9 @@ func (f *AddMangaForm) Show() {
 	content.Resize(fyne.NewSize(500, 300))
 
 	CustomDialog := dialog.NewCustom("Add New Manga", "Cancel", content, f.window)
-	    CustomDialog.SetOnClosed(func() {
-        f.window.Close()
-    })
+	CustomDialog.SetOnClosed(func() {
+		f.window.Close()
+	})
 	CustomDialog.Resize(fyne.NewSize(550, 350))
 	CustomDialog.Show()
 }
@@ -93,61 +92,31 @@ func (f *AddMangaForm) handleSubmit(name, coverPath, filePath string) {
 		return
 	}
 
-	mangaExists := f.lib.MangaExists(name)
-	if mangaExists {
-		if coverPath == "" && filePath == "" {
-			dialog.ShowInformation("Manga Exists", "The manga already exists in the library.", f.window)
-			return
-		}
-		message := "The manga already exists. "
-		if coverPath != "" {
-			message += "The cover image will be added. "
-		}
-		if filePath != "" {
-			message += "The new chapter will be added."
-		}
-		dialog.ShowInformation("Adding to Existing Manga", message, f.window)
-	}
-
-	if coverPath != "" && !isValidImageFile(coverPath) {
-		dialog.ShowError(errors.New("Invalid cover file type"), f.window)
-		return
-	}
-
-	if filePath != "" && !isValidMangaFile(filePath) {
-		dialog.ShowError(errors.New("Invalid manga file type"), f.window)
-		return
-	}
-
-	mangaPath := filepath.Join(f.lib.Path, name)
-	if err := file.EnsureDir(mangaPath); err != nil {
-		dialog.ShowError(err, f.window)
-		return
-	}
-
-	if filePath != "" {
-		destPath := filepath.Join(mangaPath, filepath.Base(filePath))
-		if err := file.Copy(filePath, destPath); err != nil {
-			dialog.ShowError(err, f.window)
-			return
+	existingIdx := -1
+	for i, m := range f.lib.Mangas {
+		if strings.EqualFold(m.Name, name) {
+			existingIdx = i
+			break
 		}
 	}
 
-	if coverPath != "" {
-		destCoverPath := filepath.Join(mangaPath, filepath.Base(coverPath))
-		if err := file.Copy(coverPath, destCoverPath); err != nil {
-			dialog.ShowError(err, f.window)
-			return
+	if existingIdx > -1 {
+		// Update existing entry
+		f.lib.Mangas[existingIdx] = &library.Manga{
+			Name:       name,
+			Path:       filePath,
+			CoverImage: coverPath,
+			Type:       library.MangaTypeFromPath(filePath),
 		}
+	} else {
+		// Add new entry
+		f.lib.Mangas = append(f.lib.Mangas, &library.Manga{
+			Name:       name,
+			Path:       filePath,
+			CoverImage: coverPath,
+			Type:       library.MangaTypeFromPath(filePath),
+		})
 	}
-
-	manga, err := library.CreateManga(mangaPath)
-	if err != nil {
-		dialog.ShowError(err, f.window)
-		return
-	}
-
-	f.lib.Mangas = append(f.lib.Mangas, manga)
 
 	dialog.ShowInformation("Success", "Manga added successfully", f.window)
 	
