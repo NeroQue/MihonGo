@@ -1,3 +1,6 @@
+//go:build desktop
+// +build desktop
+
 package ui
 
 import (
@@ -41,7 +44,6 @@ func (av *AboutView) createContent() {
 
 	githubLink := widget.NewHyperlink("GitHub Repository", parseURL("https://github.com/NeroQue/MihonGo"))
 	githubLink.Alignment = fyne.TextAlignCenter
-
 
 	credits := widget.NewLabel("Created by NeroQue")
 	credits.Alignment = fyne.TextAlignCenter

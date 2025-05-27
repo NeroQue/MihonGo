@@ -1,3 +1,6 @@
+//go:build desktop
+// +build desktop
+
 package ui
 
 import (
@@ -92,7 +95,7 @@ func (lv *LibraryView) createContent() error {
 
 type mangaItem struct {
 	widget.BaseWidget
-	manga *library.Manga
+	manga    *library.Manga
 	onTapped func()
 }
 
@@ -146,7 +149,7 @@ func (m *mangaItem) CreateRenderer() fyne.WidgetRenderer {
 
 	log.Printf("Renderer created for manga: %s", m.manga.Name)
 	return &customRenderer{
-		content: paddedContent,
+		content:    paddedContent,
 		background: canvas.NewRectangle(color.Transparent),
 		border:     canvas.NewRectangle(color.Transparent),
 		mangaItem:  m,
@@ -154,10 +157,10 @@ func (m *mangaItem) CreateRenderer() fyne.WidgetRenderer {
 }
 
 type customRenderer struct {
-	content     fyne.CanvasObject
-	background  *canvas.Rectangle
-	border      *canvas.Rectangle
-	mangaItem   *mangaItem
+	content    fyne.CanvasObject
+	background *canvas.Rectangle
+	border     *canvas.Rectangle
+	mangaItem  *mangaItem
 }
 
 func (r *customRenderer) Destroy() {}
@@ -191,7 +194,7 @@ func (r *customRenderer) BackgroundColor() color.Color {
 
 func (r *customRenderer) Draw(c fyne.Canvas, size fyne.Size) {
 	radius := float32(10)
-	
+
 	// Draw background
 	r.background.Resize(size)
 	r.background.CornerRadius = radius
@@ -277,7 +280,7 @@ func (lv *LibraryView) getImageResource(manga *library.Manga) fyne.Resource {
 		coverImageResource, err := fyne.LoadResourceFromPath(manga.CoverImage)
 		if err != nil {
 			log.Printf("Error loading cover image resource for %s: %v", manga.Name, err)
-		
+
 			return coverImageResource
 		}
 	}

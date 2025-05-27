@@ -13,21 +13,27 @@ import (
 )
 
 type Library struct {
-	Path string
+	Path   string
 	Mangas []*Manga
 }
 
 func New(path string) (*Library, error) {
-	if err := file.EnsureDir(path); err != nil {
-		return nil, err
+	// Only create directory if a path is provided
+	if path != "" {
+		if err := file.EnsureDir(path); err != nil {
+			return nil, err
+		}
 	}
 
 	lib := &Library{
 		Path: path,
 	}
 
-	if err := lib.LoadMangas(); err != nil {
-		return nil, err
+	// Only load mangas if we have a path
+	if path != "" {
+		if err := lib.LoadMangas(); err != nil {
+			return nil, err
+		}
 	}
 
 	return lib, nil

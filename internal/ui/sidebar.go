@@ -1,3 +1,6 @@
+//go:build desktop
+// +build desktop
+
 package ui
 
 import (
@@ -21,10 +24,10 @@ const (
 )
 
 type SidebarButton struct {
-	Icon        fyne.Resource
-	Text        string
-	OnTap       func()
-	Importance  widget.Importance
+	Icon       fyne.Resource
+	Text       string
+	OnTap      func()
+	Importance widget.Importance
 }
 
 type Sidebar struct {
@@ -67,7 +70,6 @@ func (s *Sidebar) initButtons() {
 		{Icon: theme.SettingsIcon(), Text: "Settings", OnTap: s.showSettingsView},
 		{Icon: theme.InfoIcon(), Text: "About", OnTap: s.showAboutView},
 		{Icon: theme.HistoryIcon(), Text: "History", OnTap: s.showHistoryView},
-
 	}
 }
 
@@ -132,6 +134,8 @@ func (s *Sidebar) showSettingsView() {
 
 	s.content.Objects = []fyne.CanvasObject{settingsView.Content}
 	s.content.Refresh()
+	s.selectedView = "Settings"
+	s.updateButtonStates()
 	s.config.ApplySettings()
 	log.Println("Exiting showSettingsView")
 }
@@ -182,7 +186,7 @@ func (s *Sidebar) toggleExpand() {
 	}
 	s.sidebarContent.Resize(fyne.NewSize(float32(width), s.sidebarContent.Size().Height))
 	s.updateButtonStates()
-	
+
 	// Update the layout
 	if container, ok := s.window.Content().(*fyne.Container); ok {
 		if layout, ok := container.Layout.(*FixedSplitLayout); ok {

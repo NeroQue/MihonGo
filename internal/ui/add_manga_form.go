@@ -1,3 +1,6 @@
+//go:build desktop
+// +build desktop
+
 package ui
 
 import (
@@ -119,10 +122,10 @@ func (f *AddMangaForm) handleSubmit(name, coverPath, filePath string) {
 	}
 
 	dialog.ShowInformation("Success", "Manga added successfully", f.window)
-	
+
 	// Close only the add manga form window, not the main window
 	f.window.Close()
-	
+
 	if f.onAdd != nil {
 		f.onAdd()
 	}

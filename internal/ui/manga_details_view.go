@@ -1,5 +1,5 @@
-//go:build windows
-// +build windows
+//go:build desktop
+// +build desktop
 
 package ui
 
@@ -23,8 +23,8 @@ import (
 )
 
 type MangaDetailsView struct {
-	window fyne.Window
-	manga  *library.Manga
+	window  fyne.Window
+	manga   *library.Manga
 	content *fyne.Container
 	config  *config.Config
 }
@@ -153,9 +153,9 @@ func (mdv *MangaDetailsView) openReader(chapter string) {
 			return
 		}
 		chapterManga = &library.Manga{
-			Name: mdv.manga.Name,
-			Path: chapterPath,
-			Type: library.MangaTypeFolder,
+			Name:  mdv.manga.Name,
+			Path:  chapterPath,
+			Type:  library.MangaTypeFolder,
 			Pages: imageFiles,
 		}
 	} else {
