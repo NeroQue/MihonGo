@@ -1,4 +1,5 @@
-//go:build desktop
+//go:build !js && !wasm
+// +build !js,!wasm
 
 package ui
 
@@ -27,10 +28,10 @@ var (
 // mouseableScroll is a custom widget that wraps a scrollable container and adds mouse event handling
 type mouseableScroll struct {
 	widget.BaseWidget
-	content  fyne.CanvasObject
-	Moved    func(ev *desktop.MouseEvent)
-	Down     func(ev *desktop.MouseEvent)
-	Up       func(ev *desktop.MouseEvent)
+	content    fyne.CanvasObject
+	Moved      func(ev *desktop.MouseEvent)
+	Down       func(ev *desktop.MouseEvent)
+	Up         func(ev *desktop.MouseEvent)
 	isScrolled func(ev *fyne.ScrollEvent)
 }
 
@@ -150,7 +151,7 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 	)
 
 	readerWindow.SetContent(content)
-	readerWindow.Resize(fyne.NewSize(800, 600))
+	readerWindow.Resize(fyne.NewSize(1000, 800))
 
 	var lastMousePos fyne.Position
 
@@ -177,16 +178,16 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 		} else if scale > maxScale {
 			scale = maxScale
 		}
-		
+
 		log.Printf("New scale: %f", scale)
-		
+
 		newWidth := baseWidth * scale
 		newHeight := baseHeight * scale
-		
+
 		// Update both the minimum size and actual size
 		image.Resize(fyne.NewSize(newWidth, newHeight))
 		image.SetMinSize(fyne.NewSize(newWidth, newHeight))
-		
+
 		if oldScale != scale {
 			zoomFactor := scale / oldScale
 			centerX := center.X + scroll.Offset.X
@@ -195,7 +196,7 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 			newOffsetY := zoomFactor*centerY - center.Y
 			scroll.Offset = fyne.NewPos(newOffsetX, newOffsetY)
 		}
-		
+
 		// Force refresh of both image and scroll container
 		image.Refresh()
 		scroll.Refresh()
@@ -220,15 +221,40 @@ func ShowReaderView(window fyne.Window, manga *library.Manga, cfg *config.Config
 	}
 
 	navigatePage := func(direction int) {
-		if (cfg.ReadingDirection == "Right to Left") == (direction > 0) {
-			if reader.NextPage() {
-				updateImage()
-				updatePageCounter()
+		// For Right to Left reading:
+		// - Left arrow should go to next page
+		// - Right arrow should go to previous page
+		// For Left to Right reading:
+		// - Left arrow should go to previous page
+		// - Right arrow should go to next page
+		if cfg.ReadingDirection == "Right to Left" {
+			if direction < 0 {
+				// Left arrow in RTL = next page
+				if reader.NextPage() {
+					updateImage()
+					updatePageCounter()
+				}
+			} else {
+				// Right arrow in RTL = previous page
+				if reader.PreviousPage() {
+					updateImage()
+					updatePageCounter()
+				}
 			}
 		} else {
-			if reader.PreviousPage() {
-				updateImage()
-				updatePageCounter()
+			// Left to Right reading (default)
+			if direction < 0 {
+				// Left arrow in LTR = previous page
+				if reader.PreviousPage() {
+					updateImage()
+					updatePageCounter()
+				}
+			} else {
+				// Right arrow in LTR = next page
+				if reader.NextPage() {
+					updateImage()
+					updatePageCounter()
+				}
 			}
 		}
 	}

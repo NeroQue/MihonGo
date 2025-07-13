@@ -1,5 +1,5 @@
-//go:build desktop
-// +build desktop
+//go:build !js && !wasm
+// +build !js,!wasm
 
 package ui
 
@@ -9,7 +9,7 @@ import (
 	"fyne.io/fyne/v2"
 	"fyne.io/fyne/v2/container"
 	"fyne.io/fyne/v2/dialog"
-	"fyne.io/fyne/v2/layout"
+	"fyne.io/fyne/v2/theme"
 	"fyne.io/fyne/v2/widget"
 	"github.com/NeroQue/MihonGo/internal/config"
 )
@@ -40,17 +40,27 @@ func NewSettingsView(window fyne.Window, cfg *config.Config) *SettingsView {
 }
 
 func (sv *SettingsView) createContent() {
-	// Theme Selection
-	themeSelect := widget.NewSelect([]string{"Light", "Dark", "System"}, func(theme string) {
+	title := widget.NewLabel("Settings")
+	title.TextStyle = fyne.TextStyle{Bold: true}
+	title.Alignment = fyne.TextAlignCenter
+
+	// Theme
+	themeIcon := widget.NewIcon(theme.ColorPaletteIcon())
+	themeSelect := widget.NewSelect([]string{"Light", "Dark"}, func(theme string) {
 		sv.config.Theme = theme
-		config.ApplyTheme(theme)
+		sv.config.ApplySettings()
+		sv.config.Save()
 	})
 	themeSelect.SetSelected(sv.config.Theme)
 
 	// Library Directory
+	libraryIcon := widget.NewIcon(theme.FolderIcon())
 	libraryDirEntry := widget.NewEntry()
 	libraryDirEntry.SetText(sv.config.LibraryDir)
-	libraryDirButton := widget.NewButton("Change", func() {
+	libraryDirEntry.Wrapping = fyne.TextTruncate
+	libraryDirEntry.SetPlaceHolder("Select your library folder...")
+	libraryDirEntry.Disable()
+	libraryDirButton := widget.NewButtonWithIcon("Change", theme.FolderOpenIcon(), func() {
 		dialog.ShowFolderOpen(func(uri fyne.ListableURI, err error) {
 			if err != nil {
 				dialog.ShowError(err, sv.window)
@@ -66,51 +76,38 @@ func (sv *SettingsView) createContent() {
 			}
 		}, sv.window)
 	})
+	libraryDirRow := container.NewBorder(nil, nil, nil, libraryDirButton, libraryDirEntry)
 
 	// Reading Direction
+	directionIcon := widget.NewIcon(theme.MediaSkipPreviousIcon())
 	directionSelect := widget.NewSelect([]string{"Left to Right", "Right to Left"}, func(direction string) {
 		sv.config.SetReadingDirection(direction)
+		sv.config.Save()
 	})
 	directionSelect.SetSelected(sv.config.ReadingDirection)
 
 	// Image Quality
+	qualityIcon := widget.NewIcon(theme.MediaPhotoIcon())
 	qualitySelect := widget.NewSelect([]string{"Low", "Medium", "High"}, func(quality string) {
 		sv.config.SetImageQuality(quality)
+		sv.config.Save()
 	})
 	qualitySelect.SetSelected(sv.config.ImageQuality)
 
-	// Create form
-	form := &widget.Form{
-		Items: []*widget.FormItem{
-			{Text: "Theme", Widget: themeSelect},
-			{Text: "Library Directory", Widget: container.NewBorder(nil, nil, nil, libraryDirButton, libraryDirEntry)},
-			{Text: "Reading Direction", Widget: directionSelect},
-			{Text: "Image Quality", Widget: qualitySelect},
-		},
-		OnSubmit:   sv.saveSettings,
-		SubmitText: "Save",
-	}
-
-	sv.Content = container.NewVBox(
-		form,
-		layout.NewSpacer(),
+	// Use a grid for label/icon and control alignment
+	formGrid := container.NewGridWithRows(4,
+		container.NewGridWithColumns(2, container.NewHBox(themeIcon, widget.NewLabel("Theme")), themeSelect),
+		container.NewGridWithColumns(2, container.NewHBox(libraryIcon, widget.NewLabel("Library Directory")), libraryDirRow),
+		container.NewGridWithColumns(2, container.NewHBox(directionIcon, widget.NewLabel("Reading Direction")), directionSelect),
+		container.NewGridWithColumns(2, container.NewHBox(qualityIcon, widget.NewLabel("Image Quality")), qualitySelect),
 	)
-}
 
-func (sv *SettingsView) saveSettings() {
-	progress := dialog.NewProgress("Saving Settings", "Please wait while settings are being saved...", sv.window)
-	progress.Show()
-
-	go func() {
-		err := sv.config.Save()
-		progress.Hide()
-
-		if err != nil {
-			dialog.ShowError(err, sv.window)
-			return
-		}
-
-		sv.config.ApplySettings()
-		dialog.ShowInformation("Settings", "Settings saved successfully", sv.window)
-	}()
+	// Final layout: title, separator, form
+	sv.Content = container.NewPadded(
+		container.NewVBox(
+			title,
+			widget.NewSeparator(),
+			formGrid,
+		),
+	)
 }

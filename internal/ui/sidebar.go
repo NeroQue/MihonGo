@@ -1,5 +1,5 @@
-//go:build desktop
-// +build desktop
+//go:build !js && !wasm
+// +build !js,!wasm
 
 package ui
 
@@ -16,11 +16,12 @@ import (
 	"fyne.io/fyne/v2/widget"
 	"github.com/NeroQue/MihonGo/internal/config"
 	"github.com/NeroQue/MihonGo/internal/library"
+	"github.com/NeroQue/MihonGo/internal/sources"
 )
 
 const (
-	ExpandedWidth  = 200
-	CollapsedWidth = 50
+	ExpandedWidth  = 240
+	CollapsedWidth = 60
 )
 
 type SidebarButton struct {
@@ -41,9 +42,10 @@ type Sidebar struct {
 	library        *library.Library
 	toggleButton   *widget.Button
 	config         *config.Config
+	sourceManager  *sources.Manager
 }
 
-func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Library, cfg *config.Config) *fyne.Container {
+func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Library, cfg *config.Config, sourceMgr *sources.Manager) *fyne.Container {
 	defer func() {
 		if r := recover(); r != nil {
 			log.Printf("Recovered in NewSidebar: %v", r)
@@ -58,6 +60,7 @@ func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Librar
 		selectedView:   "None",
 		library:        lib,
 		config:         cfg,
+		sourceManager:  sourceMgr,
 	}
 	s.initButtons()
 	s.createSidebarButtons()
@@ -67,6 +70,7 @@ func NewSidebar(window fyne.Window, content *fyne.Container, lib *library.Librar
 func (s *Sidebar) initButtons() {
 	s.buttons = []SidebarButton{
 		{Icon: theme.HomeIcon(), Text: "Library", OnTap: s.showLibraryView},
+		{Icon: theme.SearchIcon(), Text: "Search", OnTap: s.showSearchView},
 		{Icon: theme.SettingsIcon(), Text: "Settings", OnTap: s.showSettingsView},
 		{Icon: theme.InfoIcon(), Text: "About", OnTap: s.showAboutView},
 		{Icon: theme.HistoryIcon(), Text: "History", OnTap: s.showHistoryView},
@@ -83,7 +87,7 @@ func (s *Sidebar) showLibraryView() {
 	}()
 
 	log.Println("Creating new library view")
-	libraryView, err := NewLibraryView(s.window, s.library, s.config)
+	libraryView, err := NewLibraryView(s.window, s.library, s.config, s.sourceManager)
 	if err != nil {
 		log.Printf("Error creating library view: %v", err)
 		dialog.ShowError(err, s.window)
@@ -156,44 +160,45 @@ func (s *Sidebar) showHistoryView() {
 	s.updateButtonStates()
 }
 
-func (s *Sidebar) updateButtonStates() {
-	for i, btn := range s.sidebarButtons {
-		if s.isExpanded {
-			btn.SetText(s.buttons[i].Text)
-		} else {
-			btn.SetText("")
+func (s *Sidebar) showSearchView() {
+	if s.sourceManager == nil {
+		log.Println("Error: sourceManager is nil in Sidebar.showSearchView")
+		dialog.ShowError(fmt.Errorf("No sources available (source manager is nil)"), s.window)
+		return
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			log.Printf("Recovered in showSearchView: %v", r)
+			debug.PrintStack()
+			dialog.ShowError(fmt.Errorf("An error occurred: %v", r), s.window)
 		}
-		btn.Importance = widget.MediumImportance
-		if s.buttons[i].Text == s.selectedView {
-			btn.Importance = widget.HighImportance
-		}
-		btn.Refresh()
+	}()
+
+	log.Println("Creating search view")
+
+	// Create search view with source manager and library
+	searchView := NewSearchView(s.window, s.sourceManager, s.library)
+	if searchView == nil {
+		log.Println("NewSearchView returned nil")
+		dialog.ShowError(errors.New("Failed to create search view"), s.window)
+		return
 	}
 
-	if s.isExpanded {
-		s.toggleButton.SetIcon(theme.MenuIcon())
-	} else {
-		s.toggleButton.SetIcon(theme.MenuIcon())
+	log.Println("Getting content from search view")
+	content := searchView.Content()
+	if content == nil {
+		log.Println("searchView.Content() returned nil")
+		dialog.ShowError(errors.New("Failed to get search view content"), s.window)
+		return
 	}
-	s.toggleButton.Refresh()
-}
+	log.Println("Content retrieved successfully")
 
-func (s *Sidebar) toggleExpand() {
-	s.isExpanded = !s.isExpanded
-	width := ExpandedWidth
-	if !s.isExpanded {
-		width = CollapsedWidth
-	}
-	s.sidebarContent.Resize(fyne.NewSize(float32(width), s.sidebarContent.Size().Height))
+	log.Println("Updating content and refreshing")
+	s.content.Objects = []fyne.CanvasObject{content}
+	s.content.Refresh()
+	s.selectedView = "Search"
 	s.updateButtonStates()
-
-	// Update the layout
-	if container, ok := s.window.Content().(*fyne.Container); ok {
-		if layout, ok := container.Layout.(*FixedSplitLayout); ok {
-			layout.LeftWidth = float32(width)
-			container.Refresh()
-		}
-	}
+	log.Println("Search view displayed successfully")
 }
 
 func (s *Sidebar) createSidebarButtons() {
@@ -207,15 +212,88 @@ func (s *Sidebar) createSidebarButtons() {
 		if s.isExpanded {
 			button.SetText(btn.Text)
 		}
+
+		// Custom styling for buttons
+		button.Importance = widget.MediumImportance
+		if btn.Text == s.selectedView {
+			button.Importance = widget.HighImportance
+		}
+
 		s.sidebarButtons = append(s.sidebarButtons, button)
 		s.sidebarContent.Add(button)
 	}
 }
 
 func (s *Sidebar) Build() *fyne.Container {
+	// Create the toggle button
 	s.toggleButton = widget.NewButtonWithIcon("", theme.MenuIcon(), s.toggleExpand)
-	sidebar := container.NewBorder(s.toggleButton, nil, nil, nil, s.sidebarContent)
+
+	// Create a container for the toggle button with padding
+	toggleContainer := container.NewPadded(s.toggleButton)
+
+	// Create a border container with the toggle at the top
+	sidebar := container.NewBorder(
+		toggleContainer,
+		nil,
+		nil,
+		nil,
+		s.sidebarContent,
+	)
+
+	// Set initial size
 	sidebar.Resize(fyne.NewSize(ExpandedWidth, 0))
+
+	// Update button states
 	s.updateButtonStates()
+
 	return sidebar
+}
+
+func (s *Sidebar) updateButtonStates() {
+	for i, btn := range s.sidebarButtons {
+		if s.isExpanded {
+			btn.SetText(s.buttons[i].Text)
+		} else {
+			btn.SetText("")
+		}
+
+		// Update button importance based on selection
+		if s.buttons[i].Text == s.selectedView {
+			btn.Importance = widget.HighImportance
+		} else {
+			btn.Importance = widget.MediumImportance
+		}
+
+		btn.Refresh()
+	}
+
+	// Update toggle button icon
+	if s.toggleButton != nil {
+		if s.isExpanded {
+			s.toggleButton.SetIcon(theme.MenuIcon())
+		} else {
+			s.toggleButton.SetIcon(theme.MenuIcon())
+		}
+		s.toggleButton.Refresh()
+	}
+}
+
+func (s *Sidebar) toggleExpand() {
+	s.isExpanded = !s.isExpanded
+	width := ExpandedWidth
+	if !s.isExpanded {
+		width = CollapsedWidth
+	}
+
+	// Animate the sidebar width change
+	s.sidebarContent.Resize(fyne.NewSize(float32(width), s.sidebarContent.Size().Height))
+	s.updateButtonStates()
+
+	// Update the layout
+	if container, ok := s.window.Content().(*fyne.Container); ok {
+		if layout, ok := container.Layout.(*FixedSplitLayout); ok {
+			layout.LeftWidth = float32(width)
+			container.Refresh()
+		}
+	}
 }

@@ -6,16 +6,14 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/theme"
 )
 
 type Config struct {
-	Theme            string `json:"theme"`
-	LibraryDir       string `json:"libraryDir"`
-	ReadingDirection string `json:"readingDirection"`
-	ImageQuality     string `json:"imageQuality"`
+	Theme              string                 `json:"theme"`
+	LibraryDir         string                 `json:"libraryDir"`
+	ReadingDirection   string                 `json:"readingDirection"`
+	ImageQuality       string                 `json:"imageQuality"`
+	ThemeApplyCallback func(themeName string) `json:"-"`
 }
 
 const (
@@ -97,15 +95,6 @@ func (c *Config) EnsureLibraryDir() error {
 	return os.MkdirAll(c.LibraryDir, 0755)
 }
 
-func ApplyTheme(themeName string) {
-	switch themeName {
-	case "Dark":
-		fyne.CurrentApp().Settings().SetTheme(theme.DarkTheme())
-	default:
-		fyne.CurrentApp().Settings().SetTheme(theme.LightTheme())
-	}
-}
-
 func (c *Config) SetLibraryDir(dir string) error {
 	// Create the directory if it doesn't exist
 	if err := os.MkdirAll(dir, 0755); err != nil {
@@ -121,21 +110,20 @@ func (c *Config) SetLibraryDir(dir string) error {
 
 func (c *Config) SetReadingDirection(direction string) {
 	c.ReadingDirection = direction
+	c.Save()
 }
 
 func (c *Config) SetImageQuality(quality string) {
 	c.ImageQuality = quality
+	c.Save()
 }
 
 func (c *Config) ApplySettings() {
-	switch c.Theme {
-	case "Dark":
-		fyne.CurrentApp().Settings().SetTheme(theme.DarkTheme())
-	default:
-		fyne.CurrentApp().Settings().SetTheme(theme.LightTheme())
+	if c.ThemeApplyCallback != nil {
+		c.ThemeApplyCallback(c.Theme)
+	} else {
+		log.Println("Warning: ThemeApplyCallback not set, skipping theme application")
 	}
-
-	// Add other setting applications as needed
 }
 
 // HasLibraryDir returns true if a library directory is set

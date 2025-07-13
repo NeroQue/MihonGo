@@ -1,5 +1,5 @@
-//go:build desktop
-// +build desktop
+//go:build !js && !wasm
+// +build !js,!wasm
 
 package ui
 

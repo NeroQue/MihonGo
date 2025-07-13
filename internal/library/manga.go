@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/NeroQue/MihonGo/pkg/archive"
 )
@@ -17,6 +18,7 @@ const (
 	MangaTypeArchive MangaType = iota
 	MangaTypePDF
 	MangaTypeFolder
+	MangaTypeOnline
 )
 
 // Manga struct to store manga information
@@ -26,6 +28,21 @@ type Manga struct {
 	CoverImage string
 	Type       MangaType
 	Pages      []string
+}
+
+// OnlineManga struct to store online manga information
+type OnlineManga struct {
+	ID          string    `json:"id"`
+	Title       string    `json:"title"`
+	Description string    `json:"description"`
+	CoverURL    string    `json:"cover_url"`
+	URL         string    `json:"url"`
+	Status      string    `json:"status"`
+	Authors     []string  `json:"authors"`
+	Artists     []string  `json:"artists"`
+	Genres      []string  `json:"genres"`
+	Source      string    `json:"source"`
+	AddedAt     time.Time `json:"added_at"`
 }
 
 // Function to create a new Manga

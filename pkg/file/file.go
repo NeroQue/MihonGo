@@ -40,6 +40,7 @@ func IsImageFile(path string) bool {
 	}
 }
 
+// CopyDir copies the contents of src directory to dst directory
 func CopyDir(src, dst string) error {
     return filepath.Walk(src, func(path string, info os.FileInfo, err error) error {
         if err != nil {
@@ -59,4 +60,33 @@ func CopyDir(src, dst string) error {
 
         return Copy(path, dstPath)
     })
+}
+
+// CopyDirContents copies the contents of src directory to dst directory
+// This is similar to CopyDir but doesn't create the src directory in dst
+func CopyDirContents(src, dst string) error {
+    entries, err := os.ReadDir(src)
+    if err != nil {
+        return err
+    }
+
+    for _, entry := range entries {
+        srcPath := filepath.Join(src, entry.Name())
+        dstPath := filepath.Join(dst, entry.Name())
+
+        if entry.IsDir() {
+            if err := os.MkdirAll(dstPath, 0755); err != nil {
+                return err
+            }
+            if err := CopyDir(srcPath, dstPath); err != nil {
+                return err
+            }
+        } else {
+            if err := Copy(srcPath, dstPath); err != nil {
+                return err
+            }
+        }
+    }
+    
+    return nil
 }
