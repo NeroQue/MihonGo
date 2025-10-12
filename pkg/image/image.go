@@ -8,6 +8,7 @@ import (
 	"io/ioutil"
 	"os"
 	"path/filepath"
+	"sort"
 
 	"github.com/mholt/archiver/v3"
 	"github.com/nfnt/resize"
@@ -109,19 +110,30 @@ func getFirstArchiveImage(filePath string) ([]byte, error) {
 	}
 
 	var imageFile string
+	var files []string
 	err = filepath.Walk(tempDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
-		if !info.IsDir() && file.IsImageFile(path) {
-			imageFile = path
-			return filepath.SkipDir
+		if !info.IsDir() {
+			files = append(files, path)
 		}
 		return nil
 	})
 
 	if err != nil {
 		return nil, err
+	}
+
+	sort.Slice(files, func(i, j int) bool {
+		return filepath.Base(files[i]) < filepath.Base(files[j])
+	})
+
+	for _, path := range files {
+		if file.IsImageFile(path) {
+			imageFile = path
+			break
+		}
 	}
 
 	if imageFile == "" {
