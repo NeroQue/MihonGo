@@ -83,27 +83,58 @@ func New() (*App, error) {
 
 	// Prompt for library folder if not set
 	if cfg.LibraryDir == "" {
-		mainWindow := fyneApp.NewWindow("Select Library Folder")
-		mainWindow.Resize(fyne.NewSize(600, 400))
-		mainWindow.CenterOnScreen()
-		selected := make(chan string)
-		dialog.ShowFolderOpen(func(uri fyne.ListableURI, err error) {
-			if err != nil {
-				dialog.ShowError(err, mainWindow)
-				return
-			}
-			if uri != nil {
-				selected <- uri.Path()
-				mainWindow.Close()
-			}
-		}, mainWindow)
-		mainWindow.SetContent(container.NewVBox(
-			widget.NewLabel("Please select a folder to use as your manga library."),
-		))
-		mainWindow.Show()
-		cfg.LibraryDir = <-selected
+		// Set a default library directory first to prevent hanging
+		homeDir, err := os.UserHomeDir()
+		if err != nil {
+			log.Printf("Warning: Failed to get user home directory: %v", err)
+			homeDir = "."
+		}
+		defaultLibPath := filepath.Join(homeDir, "MihonGo")
+		cfg.LibraryDir = defaultLibPath
 		cfg.Save()
-		log.Printf("User selected library folder: %s", cfg.LibraryDir)
+		log.Printf("Set default library folder: %s", cfg.LibraryDir)
+
+		// Show a non-blocking dialog to let user change it if desired
+		go func() {
+			// Use fyne.DoAndWait to ensure UI operations are on the main thread
+			fyne.DoAndWait(func() {
+				mainWindow := fyneApp.NewWindow("Select Library Folder")
+				mainWindow.Resize(fyne.NewSize(600, 400))
+				mainWindow.CenterOnScreen()
+
+				content := container.NewVBox(
+					widget.NewLabel("MihonGo has been set up with a default library folder:"),
+					widget.NewLabel(cfg.LibraryDir),
+					widget.NewSeparator(),
+					widget.NewLabel("You can change this location if desired, or click 'Use Default' to continue."),
+				)
+
+				useDefaultBtn := widget.NewButton("Use Default", func() {
+					mainWindow.Close()
+				})
+
+				changeFolderBtn := widget.NewButton("Change Folder", func() {
+					dialog.ShowFolderOpen(func(uri fyne.ListableURI, err error) {
+						if err != nil {
+							dialog.ShowError(err, mainWindow)
+							return
+						}
+						if uri != nil {
+							cfg.LibraryDir = uri.Path()
+							cfg.Save()
+							log.Printf("User selected new library folder: %s", cfg.LibraryDir)
+						}
+						mainWindow.Close()
+					}, mainWindow)
+				})
+
+				buttons := container.NewHBox(useDefaultBtn, changeFolderBtn)
+				content.Add(buttons)
+
+				mainWindow.SetContent(content)
+				mainWindow.Show()
+			})
+		}()
 	}
 
 	// Apply configuration settings (after Fyne app is initialized)

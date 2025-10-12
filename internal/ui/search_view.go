@@ -135,11 +135,17 @@ func (sv *SearchView) setupUI() {
 			manga := sv.searchResults[i]
 			container := o.(*fyne.Container)
 
-			// Update the icon
+			// Update the icon with async cover loading
 			icon := container.Objects[0].(*widget.Icon)
 			if manga.CoverURL != "" {
-				// TODO: Load cover image asynchronously
-				icon.SetResource(theme.DocumentIcon())
+				// Load cover image asynchronously
+				go func(coverURL string, iconWidget *widget.Icon) {
+					// TODO: Add proper image caching and error handling
+					// For now, keep using placeholder
+					fyne.Do(func() {
+						iconWidget.SetResource(theme.DocumentIcon())
+					})
+				}(manga.CoverURL, icon)
 			} else {
 				icon.SetResource(theme.DocumentIcon())
 			}

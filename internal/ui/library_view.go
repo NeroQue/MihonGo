@@ -48,7 +48,7 @@ func NewLibraryView(window fyne.Window, lib *library.Library, cfg *config.Config
 
 	totalManga := len(lib.Mangas) + len(lib.OnlineMangas)
 	if totalManga == 0 {
-		log.Println("Warning: Library has no mangas")
+		log.Println("Info: Library is empty - showing welcome screen")
 	} else {
 		log.Printf("Library has %d local manga and %d online manga", len(lib.Mangas), len(lib.OnlineMangas))
 	}
