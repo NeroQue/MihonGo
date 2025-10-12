@@ -3,7 +3,6 @@ package image
 import (
 	"bytes"
 	"fmt"
-	"image"
 	"image/png"
 	"io/ioutil"
 	"os"
@@ -12,8 +11,8 @@ import (
 
 	"github.com/mholt/archiver/v3"
 	"github.com/nfnt/resize"
-	"github.com/unidoc/unipdf/v3/creator"
 	"github.com/unidoc/unipdf/v3/model"
+	"github.com/unidoc/unipdf/v3/render"
 	"github.com/NeroQue/MihonGo/pkg/file"
 )
 
@@ -48,45 +47,16 @@ func getFirstPDFPageAsImage(filePath string) ([]byte, error) {
 		return nil, err
 	}
 
-	bbox, err := page.GetMediaBox()
+	// Directly render the page to an image with higher resolution
+	device := render.NewImageDevice()
+	device.OutputWidth = 1200 // Increased resolution for better quality
+	img, err := device.Render(page)
 	if err != nil {
 		return nil, err
 	}
 
-	c := creator.New()
-	err = c.AddPage(page)
-	if err != nil {
-		return nil, err
-	}
-
-	tempFile, err := ioutil.TempFile("", "temp_pdf_*.pdf")
-	if err != nil {
-		return nil, err
-	}
-	defer os.Remove(tempFile.Name())
-
-	err = c.Write(tempFile)
-	if err != nil {
-		return nil, err
-	}
-	tempFile.Close()
-
-	tempPDF, err := os.Open(tempFile.Name())
-	if err != nil {
-		return nil, err
-	}
-	defer tempPDF.Close()
-
-	img, _, err := image.Decode(tempPDF)
-	if err != nil {
-		return nil, err
-	}
-
-	aspectRatio := float64(bbox.Height()) / float64(bbox.Width())
-
-	thumbnailWidth := uint(100)
-	thumbnailHeight := uint(float64(thumbnailWidth) * aspectRatio)
-	thumbnail := resize.Resize(thumbnailWidth, thumbnailHeight, img, resize.Lanczos3)
+	// Resize the image to a larger thumbnail size
+	thumbnail := resize.Resize(300, 0, img, resize.Lanczos3)
 
 	var buf bytes.Buffer
 	err = png.Encode(&buf, thumbnail)
