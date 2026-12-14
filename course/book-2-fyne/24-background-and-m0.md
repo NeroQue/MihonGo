@@ -21,127 +21,49 @@ The rule is short. Slow work goes in a goroutine. Every widget update goes back 
 
 `fyne.Do` takes a function and sends it to the app goroutine. It returns at once, so the caller keeps going. `fyne.DoAndWait` sends too, but waits for the function to finish; you need it only when the next line reads the result.
 
-This program is the whole M0 file. It has the theme from Lesson 23, the grid from Lesson 21, the screens from Lesson 20 and one background load. Type it, then compare it with your own pieces.
+Do not paste a finished file. Start from the file you had at the end of Lesson 23 and add M0 in four passes. After each pass, run the app and check the one thing the pass names. If the window does not show it, stop and fix that pass before you add the next.
 
-```go
-package main
+### Pass 1: the data and the cards
 
-import (
-	"image/color"
-	"time"
+Add `image/color`, `time`, `fyne.io/fyne/v2/canvas`, `container`, `theme` and `widget` to your import block.
 
-	"fyne.io/fyne/v2"
-	"fyne.io/fyne/v2/app"
-	"fyne.io/fyne/v2/canvas"
-	"fyne.io/fyne/v2/container"
-	"fyne.io/fyne/v2/theme"
-	"fyne.io/fyne/v2/widget"
-)
+Below your theme, add a `cover` struct with three fields: `title string`, `author string` and `colour color.Color`. Add a package-level `covers` slice with six entries. Use the six titles and authors from Lesson 21 and the same colours if you kept them; each colour is a `color.NRGBA` with red, green, blue and alpha bytes.
 
-type yomuTheme struct{}
+Add `coverCard(c cover) fyne.CanvasObject`. It makes a rectangle in `c.colour`, sets its minimum size to 150 by 170, and returns `widget.NewCard(c.title, c.author, art)`.
 
-func (yomuTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
-	if name == theme.ColorNamePrimary {
-		return color.NRGBA{R: 0xE8, G: 0x5D, B: 0x44, A: 0xFF}
-	}
-	return theme.DefaultTheme().Color(name, variant)
-}
+Add `libraryScreen() fyne.CanvasObject`. Make a tile slice with room for `len(covers)`, loop over `covers`, append `coverCard(c)` for each, put the tiles in `container.NewGridWrap(fyne.NewSize(200, 260), tiles...)`, and return that grid inside `container.NewVScroll(...)`.
 
-func (yomuTheme) Font(style fyne.TextStyle) fyne.Resource {
-	return theme.DefaultTheme().Font(style)
-}
+**Run:** `go build ./` then `go run .`. **See:** the Lesson 23 window still opens. Nothing calls the new functions yet; the build proves they compile.
 
-func (yomuTheme) Icon(name fyne.ThemeIconName) fyne.Resource {
-	return theme.DefaultTheme().Icon(name)
-}
+### Pass 2: the shell, status and header
 
-func (yomuTheme) Size(name fyne.ThemeSizeName) float32 {
-	return theme.DefaultTheme().Size(name)
-}
+In `main`, before the window content, add `content := container.NewStack()` and a `show` function. `show` takes one `fyne.CanvasObject`, calls `content.RemoveAll()`, adds the screen, then calls `content.Refresh()`. This is the closure from Lesson 20; `RemoveAll` is what stops screens stacking.
 
-type cover struct {
-	title  string
-	author string
-	colour color.Color
-}
+Add `placeholder(title, text string) fyne.CanvasObject`: a centred vertical box with a bold centred title label and a body label.
 
-var covers = []cover{
-	{"Blue Hour", "A. Writer", color.NRGBA{R: 0x35, G: 0x5C, B: 0x8A, A: 0xFF}},
-	{"Paper Moon", "B. Artist", color.NRGBA{R: 0x7A, G: 0x4E, B: 0x8C, A: 0xFF}},
-	{"Green Road", "C. Poet", color.NRGBA{R: 0x3E, G: 0x7A, B: 0x5B, A: 0xFF}},
-	{"Red Sky", "D. Maker", color.NRGBA{R: 0xA8, G: 0x4B, B: 0x3E, A: 0xFF}},
-	{"Night Train", "E. Dreamer", color.NRGBA{R: 0x2F, G: 0x3A, B: 0x52, A: 0xFF}},
-	{"Gold Field", "F. Farmer", color.NRGBA{R: 0xA9, G: 0x84, B: 0x3C, A: 0xFF}},
-}
+Add `nav := container.NewVBox(...)` with three buttons. **Library** calls `show(libraryScreen())`. **Search** calls `show(placeholder("Search", "Sources arrive in Book 4."))`. **Settings** calls `show(placeholder("Settings", "Settings arrive in Book 5."))`.
 
-func coverCard(c cover) fyne.CanvasObject {
-	art := canvas.NewRectangle(c.colour)
-	art.SetMinSize(fyne.NewSize(150, 170))
-	return widget.NewCard(c.title, c.author, art)
-}
+Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
 
-func libraryScreen() fyne.CanvasObject {
-	tiles := make([]fyne.CanvasObject, 0, len(covers))
-	for _, c := range covers {
-		tiles = append(tiles, coverCard(c))
-	}
-	grid := container.NewGridWrap(fyne.NewSize(200, 260), tiles...)
-	return container.NewVScroll(grid)
-}
+Add `status := widget.NewLabel("Ready")`. This lives outside `show`, so it keeps its text when the screen changes.
 
-func placeholder(title, text string) fyne.CanvasObject {
-	return container.NewCenter(container.NewVBox(
-		widget.NewLabelWithStyle(title, fyne.TextAlignCenter, fyne.TextStyle{Bold: true}),
-		widget.NewLabel(text),
-	))
-}
+Add `var load *widget.Button` and then `load = widget.NewButtonWithIcon("Load covers", theme.ViewRefreshIcon(), func() { load.Disable() })`. The separate declaration lets the callback see the button it belongs to. Do not start the goroutine yet.
 
-func main() {
-	a := app.NewWithID("com.example.yomu")
-	a.Settings().SetTheme(yomuTheme{})
-	w := a.NewWindow("Yomu")
+Add `title := widget.NewLabelWithStyle("Yomu", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})` and `header := container.NewPadded(container.NewBorder(nil, nil, title, load, nil))`. A border takes top, bottom, left, right, centre; two `nil` values mean no top and no bottom, so the row stays one line tall.
 
-	content := container.NewStack()
-	show := func(screen fyne.CanvasObject) {
-		content.RemoveAll()
-		content.Add(screen)
-		content.Refresh()
-	}
+Call `show(libraryScreen())`, then set the window content to `container.NewBorder(header, status, sidebar, nil, content)`. Keep the 1200 by 800 resize, the centring and `ShowAndRun` from Lesson 19.
 
-	nav := container.NewVBox(
-		widget.NewButton("Library", func() { show(libraryScreen()) }),
-		widget.NewButton("Search", func() { show(placeholder("Search", "Sources arrive in Book 4.")) }),
-		widget.NewButton("Settings", func() { show(placeholder("Settings", "Settings arrive in Book 5.")) }),
-	)
-	sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
-	sideBG.SetMinSize(fyne.NewSize(220, 0))
-	sidebar := container.NewStack(sideBG, container.NewPadded(nav))
+**Run:** `go run .`. **See:** the header has Yomu on the left and Load covers on the right. The sidebar has three buttons, each changes the centre, and the status bar says Ready. Click Load covers: it greys out and stays grey. That is pass 2 working; pass 3 adds the way back.
 
-	status := widget.NewLabel("Ready")
-	var load *widget.Button
-	load = widget.NewButtonWithIcon("Load covers", theme.ViewRefreshIcon(), func() {
-		load.Disable()
-		status.SetText("Loading...")
-		go func() {
-			time.Sleep(800 * time.Millisecond)
-			fyne.Do(func() {
-				status.SetText("6 covers ready")
-				load.Enable()
-			})
-		}()
-	})
+### Pass 3: slow work, then the hand-back
 
-	title := widget.NewLabelWithStyle("Yomu", fyne.TextAlignLeading, fyne.TextStyle{Bold: true})
-	header := container.NewPadded(container.NewBorder(nil, nil, title, load, nil))
+Inside the Load covers callback, after `load.Disable()`, add `status.SetText("Loading...")`. Then start a goroutine with `go func() { ... }()`. Inside it, call `time.Sleep(800 * time.Millisecond)`, then call `fyne.Do` with a function that sets the status to `6 covers ready` and calls `load.Enable()`. The goroutine touches no widget itself; every widget line is inside `fyne.Do`.
 
-	show(libraryScreen())
+**Run:** `go run .`. **See:** Loading... appears, the button greys out, and after about a second the status reads 6 covers ready and the button works again. Click Search during the wait: the centre changes at once, then the status updates. That proves the window never blocked.
 
-	w.SetContent(container.NewBorder(header, status, sidebar, nil, content))
-	w.Resize(fyne.NewSize(1200, 800))
-	w.CenterOnScreen()
-	w.ShowAndRun()
-}
-```
+### Pass 4: compare and check
+
+Compare your file against the checks below and against the four passes. If a line is missing, add it; if your version differs but passes every check, keep yours.
 
 ## Run this
 

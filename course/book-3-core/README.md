@@ -29,7 +29,7 @@ Book 3 uses maps and locks in the store. Lesson 30 explains maps, and Lesson 31 
 
 ## When you finish
 
-Book 3 moves your practice code into packages under `internal/`. Lesson 27 creates `internal/domain`, Lesson 29 creates `internal/app`, Lesson 30 creates `internal/library` and Lesson 34 creates `internal/formats`. Make the folder when its first task names it; the task says what the file holds.
+Book 3 moves your practice code into packages under `internal/`. Lesson 27 creates `internal/domain`, Lesson 29 creates `internal/app`, Lesson 30 creates `internal/library` and Lesson 34 creates `internal/formats`. Make the folder when its first task names it; that task says which file to make, which package line it starts with, and which lab code to move into it.
 
 You can model a series and a chapter, validate IDs, write an atomic save with a backup, scan a folder, open a CBZ and show your first library rows. That is **M1**. Add one real folder and open it again after a restart.
 
