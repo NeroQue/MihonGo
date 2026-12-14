@@ -53,7 +53,7 @@ Every lesson has these headings, in this order, spelled exactly like this:
 # N. Title
 
 **Time:** 45 min
-**Builds on:** [Lesson N-1 — Title](the previous lesson file). You need: the two things that matter.
+**Builds on:** Lesson N-1 — Title. You need: the two things that matter.
 
 ## What you build
 ## Type this
