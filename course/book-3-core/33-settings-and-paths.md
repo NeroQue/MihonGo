@@ -82,7 +82,7 @@ Start the app from two places and the library appears to vanish. The data is sti
 
 ### Step 3: Load starts from defaults
 
-`config.Load(path)` starts with `Default()` and then reads the file. Missing fields keep their default values, so a short file written by an older version still loads. The `Config.Save` method writes the same shape for the next run.
+`config.Load(path)` starts with `Default()` and then reads the file. Missing fields keep their default values, so a short file written by an older version still loads. The `Config.Save` method writes the same shape for the next run. A nil error and a `dark` theme from a missing file prove the defaults ran, not that a file was found. The program must not create the file just to read it again.
 
 ### Step 4: the OS owns the config root
 
