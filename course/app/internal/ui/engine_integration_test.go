@@ -2,9 +2,11 @@ package ui
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
+	"example.com/yomu/internal/app"
 	"example.com/yomu/internal/config"
 	"example.com/yomu/internal/engine"
 	"example.com/yomu/internal/sources"
@@ -21,9 +23,14 @@ func TestEngineReadEndToEnd(t *testing.T) {
 		t.Fatalf("NewManager: %v", err)
 	}
 	ready := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	registry := sources.NewRegistry()
+	extensionApp, err := app.NewExtensions(manager, registry)
+	if err != nil {
+		t.Fatalf("NewExtensions: %v", err)
+	}
 	screen := &SettingsScreen{
 		Current: config.Default(), Draft: config.Default(),
-		Extensions: manager,
+		Extensions: extensionApp,
 		Health:     engine.Probe{Client: client, Now: func() time.Time { return ready }},
 	}
 	screen.SetEngine(client.Base.String())
@@ -54,9 +61,8 @@ func TestEngineReadEndToEnd(t *testing.T) {
 		t.Fatalf("sources = %+v", list)
 	}
 
-	registry := sources.NewRegistry()
-	if err := registry.Add(engine.NewSource(client, list[0])); err != nil {
-		t.Fatalf("registry.Add: %v", err)
+	if _, ok := registry.Get(list[0].ID); !ok {
+		t.Fatal("install did not put the source in the registry")
 	}
 	found, errs := registry.Search(ctx, "blue")
 	if len(errs) != 0 {
@@ -99,7 +105,7 @@ func TestEngineReadEndToEnd(t *testing.T) {
 	}
 
 	docs := fake.docs()
-	want := []string{"addExtensionStore", "updateExtensions", "extensions", "extensions", "sources", "fetchSourceManga", "fetchMangaAndChapters", "fetchChapterPages"}
+	want := []string{"addExtensionStore", "updateExtensions", "extensions", "sources", "extensions", "sources", "fetchSourceManga", "fetchMangaAndChapters", "fetchChapterPages"}
 	if len(docs) < len(want) {
 		t.Fatalf("calls = %v", docs)
 	}
@@ -124,6 +130,9 @@ func TestEngineUnreachableKeepsTheScreenUsable(t *testing.T) {
 	status := screen.EngineStatus(context.Background())
 	if status.Reachable || status.Err == "" {
 		t.Fatalf("status = %+v", status)
+	}
+	if !strings.Contains(status.Err, "engine: call") {
+		t.Fatalf("error is not readable: %q", status.Err)
 	}
 	if rows := screen.Sources(context.Background()); len(rows) != 0 {
 		t.Fatalf("rows = %+v", rows)

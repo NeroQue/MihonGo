@@ -145,7 +145,7 @@ Test each layer before you connect the next one.
 1. Add `internal/engine/status.go`. Define `Status` with the engine address, a reachable flag, the error text, the checked time and the source list. **Check:** the package builds with the new type.
 2. Add `Probe` with a `Client` and an injected `Now`. `Check` calls `Client.Sources` and records the result. **Check:** a fake engine with one source returns `Reachable` and a checked time.
 3. If `Client` is nil, return a status with `no engine client` and the checked time. Do not call a method on nil. **Check:** the nil-client test returns an error, not a panic.
-4. Test one reachable engine, one error reply and the nil client. Use a fixed clock and a fake engine. No test may use the network. **Check:** `go test ./internal/engine` passes with the network off.
+4. Test one reachable engine, one error reply and the nil client. Use a fixed clock and a fake engine. No test may use the network. **Check:** `cd course/app && go test ./internal/engine` passes with the network off.
 5. Add `SourceHealth` in `internal/ui/health.go`. It needs `Installed`, `OK`, `CheckedAt` and `Err` in addition to the name and version. **Check:** a row built from an engine source keeps its name and version.
 6. Add `State` and `Row`. The row must show `ok`, `failed: error` or `not checked`, then `checked YYYY-MM-DD HH:MM UTC`. **Check:** a zero `CheckedAt` gives `not checked`, not `failed`.
 7. In `SettingsScreen.Sources`, read the engine status and one row per source. A failed source must stay in the list, and an unreachable engine gives zero rows plus an engine row that carries the error. **Check:** one failed source still has one row.
@@ -158,7 +158,7 @@ Test each layer before you connect the next one.
 - [ ] A source with no probe says `not checked`.
 - [ ] A missing client does not panic.
 - [ ] Removing a source removes its row.
-- [ ] `go test ./internal/engine ./internal/ui` passes without a network.
+- [ ] `cd course/app && go test ./internal/engine ./internal/ui` passes without a network.
 
 ## If it fails
 

@@ -22,7 +22,9 @@ Read [the extension reference](../reference/extensions.md) for the APK parts, th
 
 ## When you finish
 
-You can install an extension from a real repository, list its sources, search, read a chapter list and resolve page URLs. That is **M8**. Run `go test ./internal/ui -run EngineReadEndToEnd` to see the whole path with a fake engine, and open a chapter with the real engine when it is running. With the engine running, install one extension from the keiyoushi repository and open a chapter.
+You can install an extension from a real repository, list its sources, search, read a chapter list and resolve page URLs. That is **M8**. Run `cd course/app && go test ./internal/ui -run EngineReadEndToEnd` from the repo root to see the whole path with a fake engine, and open a chapter with the real engine when it is running. With the engine running, install one extension from the keiyoushi repository and open a chapter.
+
+The `go run main.go` steps run in your own practice folder, after you paste the program. Every app command starts with `cd course/app`, so you can run it from the repo root.
 
 ## Start
 

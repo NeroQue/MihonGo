@@ -195,6 +195,14 @@ func run() error {
 	defer engineServer.Close()
 
 	cfg.EngineURL = engineServer.URL
+	configPath := filepath.Join(dir, "config.json")
+	if err := cfg.Save(configPath); err != nil {
+		return err
+	}
+	cfg, err = config.Load(configPath)
+	if err != nil {
+		return err
+	}
 	engineState := app.StartEngine(ctx, cfg, engineServer.Client())
 	fmt.Println(engineState.Line())
 

@@ -211,13 +211,13 @@ The list of due sources is sorted by `Next` and then by ID. A map range would ch
 
 Keep the scheduler separate from the probe. The scheduler answers "when is this source due?". The probe answers "what happened when I called it?". Do not put both responsibilities in one type.
 
-1. In the engine package, add an `Entry` and a `Scheduler` beside the probe. The scheduler owns interval, maximum backoff, jitter, and a map from source ID to entry. **Check:** `go build ./internal/engine` passes with no new network call.
+1. In the engine package, add an `Entry` and a `Scheduler` beside the probe. The scheduler owns interval, maximum backoff, jitter, and a map from source ID to entry. **Check:** `cd course/app && go build ./internal/engine` passes with no new network call.
 2. Add `Add`, `Due` and `Record`. `Due` returns IDs in sorted order. `Record` updates `Last`, `Next` and `Failures` under one lock. **Check:** a source added at a fixed time is due at that time, and a success sets a later next time.
 3. Add a stable jitter function. Jitter is a small extra delay, so two sources do not start at the same instant. It takes the source ID and returns the same duration on every call. Do not use `math/rand` without a seed you store. **Check:** two calls for one ID return the same value; two different IDs can differ.
 4. Make the first failure wait two intervals, then double up to a maximum. Reset the failure count after a success. **Check:** failure one, two and the capped failure print the expected next times.
 5. `internal/ui/settings.go`: show the last check and the next check for each source. A source that has never been checked must say `never`, not a zero date. **Check:** the row contains both labels and the never-checked case does not show a year zero.
 6. `internal/ui/settings.go`: add a `Schedule` method to `SettingsScreen` for one probe cycle. A ticker is a timer that calls a function at a fixed interval; the app loop can call this method, but the model does not own a window. Collect due IDs, release the lock, probe with a timeout, then record every result. Do not start a second probe for an ID that is still running. **Check:** a slow fake probe returns one row, and the scheduler still lists the next due time.
-7. Add tests with a fixed clock: success, failure, cap, jitter and a source that is not due. **Check:** `go test ./internal/engine ./internal/ui` passes without a network.
+7. Add tests with a fixed clock: success, failure, cap, jitter and a source that is not due. **Check:** `cd course/app && go test ./internal/engine ./internal/ui` passes without a network.
 8. Run the app's health path twice with the fixed clock. **Check:** both runs print the same next and last times.
 
 ## Check your work

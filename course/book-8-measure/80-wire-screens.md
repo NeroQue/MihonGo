@@ -134,7 +134,7 @@ Each task wires one layer, then runs one build or test. Wiring three layers at o
 
 Wire one layer at a time. Run the named test after each layer.
 
-1. `internal/ui/settings.go`: keep `Current` and `Draft`. Add fields for the manager interface, engine address, store URL, theme and the `engine.Probe`. **Check:** `go build ./internal/ui` passes, and a zero `SettingsScreen` does not panic when read.
+1. `internal/ui/settings.go`: keep `Current` and `Draft`. Add fields for the manager interface, engine address, store URL, theme and the `engine.Probe`. **Check:** `cd course/app && go build ./internal/ui` passes, and a zero `SettingsScreen` does not panic when read.
 2. Add `SetEngine`, `SetRepository` and `SetTheme`. Each setter changes one field and does not save the whole config by itself. **Check:** a test sets each value and reads back only that value.
 3. Add `InstallExtension` and `InstalledExtensions`, and call the manager for both. The manager adds the store before the install, and the engine owns the installed list. **Check:** a fake manager sees one install call and returns the new list.
 4. Add `RemoveExtension`. If the engine returns an error, the screen keeps the last list, so the rows still match what the user saw. **Check:** a failed remove returns the error and still lists one source.
@@ -143,7 +143,7 @@ Wire one layer at a time. Run the named test after each layer.
 7. `internal/ui/health.go`: make `HealthScreen.Rows` call `SourceHealth.Row`. **Check:** the output contains the checked time.
 8. `cmd/yomu/main.go`: start a fake engine, install from the fixture store, search, read one chapter, log three reading events, save, reload, print the stats summary, run the probe with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 2 rows, 0 failed` and the checked source row.
 9. Test the settings path through the real manager and a fake engine. Add the store, install, check the source list, remove, then list again. Do not use a live engine. **Check:** the list after install has one row; the list after remove has none.
-10. Run `go test ./...` and `go test -race ./...`. Then run the demo and compare every line with `demo.txt`. **Check:** both test commands exit 0 and the diff is empty.
+10. Run `cd course/app && go test ./...` and `cd course/app && go test -race ./...`. Then run the demo with `cd course/app && go run ./cmd/yomu` and compare every line with `demo.txt`. **Check:** both test commands exit 0 and the diff is empty.
 11. Do not run a network probe on the UI goroutine. Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake engine. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
 
 ## Check your work

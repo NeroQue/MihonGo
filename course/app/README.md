@@ -4,7 +4,10 @@ This folder is a small, working reference for the course check. It has no extern
 
 It is **not** the learner's app and not a solution to copy. The learner writes their own app lesson by lesson. Use this tree to compare behavior when a lesson is unclear.
 
+Run these from this folder:
+
 ```bash
+cd course/app
 go build ./...
 go test ./...
 go run ./cmd/yomu

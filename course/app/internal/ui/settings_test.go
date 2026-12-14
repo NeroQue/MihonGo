@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -104,5 +105,31 @@ func TestSavePersistsTheEngineAddress(t *testing.T) {
 	}
 	if screen.Current.EngineURL != saved.EngineURL {
 		t.Fatal("Current was not updated after Save")
+	}
+}
+
+// TestSettingsSaveWritesTheEngineToDisk runs the real config writer and reads
+// the file back, so the saved address is not only a value in memory.
+func TestSettingsSaveWritesTheEngineToDisk(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "config.json")
+	draft := config.Default()
+	draft.LibraryDir = dir
+	draft.DownloadsDir = filepath.Join(dir, "downloads")
+	screen := &SettingsScreen{
+		Current: draft,
+		Draft:   draft,
+		Apply:   func(c config.Config) error { return c.Save(path) },
+	}
+	screen.SetEngine("http://192.168.1.20:4567")
+	if err := screen.Save(); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	loaded, err := config.Load(path)
+	if err != nil {
+		t.Fatalf("Load: %v", err)
+	}
+	if loaded.EngineURL != "http://192.168.1.20:4567" {
+		t.Fatalf("saved engine = %q", loaded.EngineURL)
 	}
 }
