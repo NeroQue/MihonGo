@@ -156,7 +156,7 @@ Keep the bytes out of the record. A `[]byte` field here costs one copy per scree
 
 1. Add `Status string` to `Series` and `Language string` to `Chapter`. **Check:** `go run main.go` compiles, and the two new fields start empty.
 2. Set `Status: "ongoing"` on the series and `Language: "en"` on the chapter, then print both on one new line. **Check:** the new line ends with `ongoing en`.
-3. Start the app's domain package. In `~/code/yomu`, make `internal/domain` and a file `domain.go` with `package domain`. Copy the `Series`, `Chapter`, `SeriesID` and `ChapterID` declarations from your lab file into it unchanged, then add the same two fields. Keep the lab file: task 5 still runs it. The file holds data types only: no `main`, no widget and no disk call. **Check:** `cd ~/code/yomu && go test ./internal/domain` compiles and passes; with no test file it prints `?   .../internal/domain   [no test files]` and exits 0.
+3. Start the app's domain package. In `~/code/yomu`, make `internal/domain` and a file `domain.go` with `package domain`. Copy the whole type block from your lab file into it, `Origin` and its constants included, and add the same two fields; `Series` has an `Origin` field, so leaving that type out stops at `undefined: Origin`. Keep the lab file for task 5. The file holds data types only: no `main`, no widget and no disk call. **Check:** `cd ~/code/yomu && go test ./internal/domain` compiles and passes; with no test file it prints `?   .../internal/domain   [no test files]` and exits 0.
 4. Keep pages out of `Series`. **Check:** the `Series` struct has no `Pages` field.
 5. Add a second author to the lab series and print the count. **Check:** the count line prints `2`, and the first line still prints only the first author.
 
