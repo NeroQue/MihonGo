@@ -156,12 +156,12 @@ Keep the tag rules in the model. The screen should display the result, not decid
 
 1. Add a tag normalizer in `internal/domain/domain.go`. It trims, lower-cases, removes one leading `#` and collapses runs of spaces. **Check:** ` #Mystery ` and `mystery` produce the same value.
 2. Normalize tags when a series is saved and again after it is loaded in `internal/library/store.go`. Remove duplicates and keep one stable order. **Check:** a saved series with two spellings reloads with one tag.
-3. Add a smart-shelf value beside the library model. It holds a name, a mode and normalized tags. Reject a mode other than `and` or `or`. **Check:** an unknown mode returns an error at save time.
+3. Add a smart-shelf value in `internal/library/store.go`, beside the saved library. It holds a name, a mode and normalized tags. Reject a mode other than `and` or `or`. **Check:** an unknown mode returns an error at save time.
 4. Add a match method with set logic. `and` requires every tag; `or` requires one; an empty rule matches nothing. **Check:** a series with only `drama` passes `or drama` and fails `and drama + mystery`.
 5. Save shelves through the same store path as the series. Load them with the library and keep the saved order. **Check:** a restart returns the same shelf names, modes and tags.
 6. Add a shelf selector to `internal/ui/library.go`. Filter the cards through the model and show `No series match this shelf` for an empty result. **Check:** a shelf with no matches shows the message, not every card.
 7. Do not keep a hard-coded tag list in the screen. Build the tag choices from the loaded series. **Check:** add a new tag to a saved series, reload, and the new tag appears without a code change.
-8. Run `go test ./...` and `go test -race ./...`, then compare the demo with `demo.txt`. **Check:** both tests exit 0 and the diff is empty.
+8. Run the shelf tests, then the full app tests and the race detector, and compare the demo. **Check:** the and-rule, or-rule and empty-shelf tests pass; the full suite exits 0; the demo is unchanged.
 
 ## Check your work
 

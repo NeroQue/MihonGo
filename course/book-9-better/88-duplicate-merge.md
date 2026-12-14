@@ -171,10 +171,10 @@ Build detection first, then show the plan, then apply it. Do not merge automatic
 2. Group series by title and author. Keep groups with two or more rows, and sort the group IDs. **Check:** two rows with the same title but different authors stay in separate groups.
 3. Build a merge plan. Put the row with the most chapters first; break a tie with the ID; list the rows to remove; copy the primary title. **Check:** running the same input twice produces the same primary and removal order.
 4. Union the tags. Normalize each tag, drop empty tags, and sort the result. Do not keep duplicate tags. **Check:** `Drama`, `drama ` and `mystery` produce two tags in fixed order.
-5. Sum chapter counts in the plan. In the apply step, move every chapter to the primary series ID and rewrite its `SeriesID`. **Check:** the primary has nine chapters and no chapter keeps a removed series ID.
-6. Decide the progress rule. Keep the primary progress if it has a later `UpdatedAt`; otherwise keep the removed row with the most pages read. **Check:** a test with two progress records keeps exactly one, with the later page.
+5. Sum chapter counts in the plan. The primary already owns some chapters; the total is the primary count plus the counts of the rows that will disappear. In the apply step, move every chapter to the primary series ID and rewrite its `SeriesID`. **Check:** the primary has nine chapters and no chapter keeps a removed series ID.
+6. Decide the progress rule in `internal/progress/store.go`. Keep the primary progress if it has a later `UpdatedAt`; otherwise keep the removed row with the most pages read. **Check:** a test with two progress records keeps exactly one, with the later page.
 7. Apply the plan in one save and make apply idempotent. Write the backup before the change, update the primary, delete the removed rows and their progress, then save. If the save fails, restore the backup; a second apply returns zero changes and does not touch the store. **Check:** a fake saver that fails leaves the original three rows intact, and a second apply sees one save, not two.
-8. Add a confirmation screen. It shows the primary title, the chapter total, the tag union and the rows that will disappear. **Check:** cancel changes nothing; confirm calls apply once.
+8. Add a confirmation screen in `internal/ui/library.go`. It shows the primary title, the chapter total, the tag union and the rows that will disappear. **Check:** cancel changes nothing; confirm calls apply once.
 
 ## Check your work
 

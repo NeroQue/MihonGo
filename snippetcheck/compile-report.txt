@@ -32,7 +32,7 @@ Course check
   app demo                     pass
   app files                    58
   app file refs                70/70
-  local links                  451 resolved
+  local links                  452 resolved
 
 PASS: 80 lessons, one shape, one number, one time, all typed programs run.
 exit: 0
@@ -50,7 +50,7 @@ Improvement check
   unique help sections         25/25
   typed Go labs                25/25 built and matched
   max lines                    200 (book-9-better/103-http-cache.md)
-  app file refs                61 existing, 4 new
+  app file refs                91/91 exist
   book README rows             25/25
   course map rows              25/25
   checklist rows               25/25

@@ -56,7 +56,6 @@ seen_help = {}
 titles = set()
 app_refs = 0
 app_refs_ok = 0
-app_new = 0
 
 for item in ITEMS:
     n = item["n"]
@@ -162,13 +161,16 @@ for item in ITEMS:
     if not run_ok:
         continue
 
-    for ref in re.findall(r"`((?:internal|cmd)/[^`\s]+\.go)`", body):
+    refs = re.findall(r"`((?:internal|cmd)/[^`\s]+\.go)`", body)
+    if not refs:
+        fail("feature lesson names no app file: course/%s" % rel)
+    for ref in refs:
         clean = ref.rstrip(".,);:")
         app_refs += 1
         if os.path.exists(os.path.join(COURSE, "app", clean)):
             app_refs_ok += 1
         else:
-            app_new += 1
+            fail("feature lesson names a missing app file %s: course/%s" % (clean, rel))
 
     outdir = os.path.join(work, "l%03d" % n)
     os.makedirs(outdir)
@@ -201,7 +203,7 @@ counts["If it fails"] = "%d/%d" % (fails_ok, len(ITEMS))
 counts["unique help sections"] = "%d/%d" % (unique_ok, len(ITEMS))
 counts["typed Go labs"] = "%d/%d built and matched" % (labs_ok, len(ITEMS))
 counts["max lines"] = "%d (%s)" % (max_lines[0], max_lines[1])
-counts["app file refs"] = "%d existing, %d new" % (app_refs_ok, app_new)
+counts["app file refs"] = "%d/%d exist" % (app_refs_ok, app_refs)
 
 def table_rows(path):
     rows = {}

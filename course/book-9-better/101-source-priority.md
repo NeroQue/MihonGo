@@ -147,6 +147,8 @@ total=3
 
 Build the fallback one layer at a time. Stop at every check.
 
+A `Ranked` value is a small pair: the source and the number that says when to try it. It lets the registry keep the existing `Source` interface; the source does not need to know its own rank. A `Fallback` call is one search over the ranked list. The parent context cancels the whole search; the per-source timeout cancels only one attempt. Keep those two contexts separate.
+
 1. `internal/sources/source.go`: add a `Ranked` value that holds a `Source` and an integer priority. Do not change the `Source` interface. **Check:** `go build ./internal/sources` passes and a zero `Ranked` does not panic when its priority is read.
 2. Add a `Fallback` function that accepts a context, an ordered list and a per-source timeout. It must try each source once, in order, and return the successful rows plus one error per failed source. **Check:** a fake source that returns after the deadline produces a timeout error, and the next fake source still returns its row.
 3. Add `NormalizeTitle`. Fold case, trim space and collapse runs of spaces. Keep punctuation: `Blue Hour!` and `Blue Hour` are different works until you decide otherwise. **Check:** the two spellings in the lab produce one kept row.

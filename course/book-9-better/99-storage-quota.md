@@ -3,9 +3,11 @@
 **Time:** 75 min
 **Builds on:** [Lesson 58 — Downloads: the queue](../book-5-product/58-download-queue.md) and [Lesson 98 — Download pause and retry](98-download-pause-retry.md). You need: downloaded file sizes, a last-used time and a download state.
 
-A disk fills one chapter at a time. A quota rule must answer three questions before it deletes anything: how much space is used, what may be removed, and what must be kept. The answer cannot be "delete the oldest file" if that file is a chapter the reader is downloading now, or the only copy of a favourite.
+A disk fills one chapter at a time. A quota rule must answer three questions before it deletes anything: how much space is used, what may be removed, and what must be kept. The answer cannot be "delete the oldest file" if that file is a chapter the reader is downloading now, or the chapter the reader has open.
 
 This lesson uses a simple policy. Sum the bytes. If the total is over the quota, remove unprotected items with the oldest last-used time until the total fits. If the protected items alone are over quota, remove nothing and report that the quota cannot be met.
+
+A **dry run** computes what would be removed without deleting it. The reader can read the list and the freed bytes before the real cleanup. The dry run and the real run must use the same snapshot; otherwise the list can describe a different disk state.
 
 ## Type this
 
@@ -97,7 +99,7 @@ Measure first. Delete only after the measurement is visible.
 1. In `internal/downloads/manager.go`, add a usage method that walks the download directory and sums regular files. Do not count directories, temporary files or a file that is still being written. **Check:** a temp directory with two files and one subdirectory reports the sum of the two files only.
 2. Add a last-used timestamp to each downloaded chapter. Use the last page read, then the download time as a fallback. **Check:** two chapters with different read times sort in the expected order.
 3. Add a quota setting in `internal/config/config.go`. Reject a negative value and a value below a small safety floor. **Check:** save, reload and confirm the number; an invalid value leaves the old config in place.
-4. Protect three things from eviction: the chapter being downloaded, the chapter open in the reader, and any chapter marked favourite. Pass that set into the eviction function; do not mark the files themselves. **Check:** a protected item survives even when it is the oldest.
+4. Protect two things from eviction: the chapter being downloaded and the chapter open in the reader. This app has no separate favourite field. Pass that set into the eviction function; do not mark the files themselves. **Check:** both protected items survive even when one is the oldest.
 5. Add a dry-run command in `internal/downloads/manager.go` that returns the list of files it would remove and the bytes freed. The UI must show this list before a real cleanup. **Check:** the dry run does not delete a file, and the real run removes exactly the same list.
 6. If protected items alone exceed the quota, return an error with the required and available bytes. Do not delete a protected item to make the error go away. **Check:** the error names both numbers and the files remain.
 7. In `internal/ui/settings.go`, show used bytes, quota and the three largest items. Refresh after a download completes or a chapter is removed. **Check:** the numbers change after a real cleanup and match the disk.

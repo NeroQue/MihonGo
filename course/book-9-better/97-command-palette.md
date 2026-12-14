@@ -5,6 +5,8 @@
 
 A command palette is a list of things the app can do, filtered by what the reader types. It is not a second menu. Each command has one ID, one title, optional keywords and an enabled rule. The palette shows a disabled command with a reason instead of hiding it. Hiding it makes the reader think the feature is missing.
 
+A router is the value that owns the current screen. In `course/app`, `internal/ui/router.go` holds a stack of routes and the `Go`, `Replace` and `Back` operations. The palette does not keep a second route stack. It asks the router to open a palette route and asks it to go back when the palette closes. The action IDs come from `internal/reader/input.go`, so a palette command and a key press run the same action.
+
 The matching rule must be easy to explain. This lesson gives a title prefix the best score, a keyword match the next score and a title substring the lowest score. Ties are sorted by title. The result is stable, so the same query always shows the same order.
 
 ## Type this
@@ -115,16 +117,16 @@ download-all | Download all | disabled: select a series
 
 ## Your turn
 
-Build the palette from the outside in. Keep the command list in one place.
+Build the palette from the outside in. Keep the command list in one place. A **command table** is one slice of `Command` values. The palette filters that slice; it does not keep a second list for the menu or for the keyboard.
 
-1. In a new file beside `internal/ui/settings.go`, define `Command` with ID, title, keywords, an enabled function and a disabled reason. The enabled function takes the current screen state, so the palette does not copy the state. **Check:** a test with an empty state disables "Download all" with a non-empty reason, and a state with one selected series enables it.
+1. In `internal/ui/settings.go`, define `Command` with ID, title, keywords, an enabled function and a disabled reason. The enabled function takes the current screen state, so the palette does not copy the state. **Check:** a test with an empty state disables "Download all" with a non-empty reason, and a state with one selected series enables it.
 2. Add a command table that includes Settings, Theme, Search, Download all, Clear cache and Help. Give every command a unique ID and at least one keyword. **Check:** a test proves every ID is unique and every disabled command has a reason.
 3. Implement `Matches(query)` with the three scores from the lab. Treat an empty query as a score of 1 and return all commands in title order. **Check:** `set` returns Settings first, and an empty query returns all commands alphabetically.
-4. Add a palette overlay to the main window. Open it with the help key plus `P`, focus the entry, and close it with Escape. Do not leave the overlay open when the reader changes screens. **Check:** opening, typing and closing work without losing the current screen.
-5. On Enter, run the selected command once. A disabled command does nothing and keeps the palette open with its reason visible. **Check:** a fake command records one call when enabled, zero calls when disabled.
-6. In `internal/ui/reader_view.go`, route palette actions through the same action IDs as the keyboard map. Do not add a second switch for the same action. **Check:** a test changes one command and sees the same handler that the key press uses.
+4. In `internal/ui/router.go`, add a `palette` route and `OpenPalette` and `ClosePalette` methods. Route changes use the existing stack; do not keep a second boolean in a global. The view sends key input to these methods. **Check:** opening adds one route, closing returns to the same screen, and a normal `Go` while the palette is open closes it first.
+5. In `internal/ui/router.go`, add a `RunCommand` method for the selected command. On Enter, it runs the command once. A disabled command does nothing and keeps the palette route open with its reason visible. **Check:** a fake command records one call when enabled, zero calls when disabled.
+6. In `internal/ui/router.go`, map each command to an action ID from `internal/reader/input.go`. The palette and the key handler call the same action function; do not add a second switch. **Check:** a test runs the Settings command from both paths and records the same handler call.
 7. In `internal/ui/library.go`, move the current-screen state needed by the enabled checks into one method. The palette calls that method; it does not inspect widgets directly. **Check:** changing the selected series changes the Download all row after a repaint.
-8. Run `go test ./...`, `go test -race ./internal/ui ./internal/reader`, and open the palette once. **Check:** both test commands exit 0, the arrow keys move the selection, and Enter runs only the highlighted command.
+8. Run `go test ./...`, `go test -race ./internal/ui ./internal/reader`, and drive the palette through the router. **Check:** both test commands exit 0, a test opens the palette route and changes the selected index, and Enter runs only the highlighted command.
 
 ## Check your work
 
@@ -140,6 +142,6 @@ Build the palette from the outside in. Keep the command list in one place.
 - **Typing `set` shows Theme first:** the score is being applied after the sort, or the sort compares the wrong field. Sort by score descending, then title ascending.
 - **A disabled row disappears:** the search filter checks `Enabled` before building results. Filter by text only; apply enabled state when the command runs.
 - **Enter runs two commands:** the key handler is registered twice, or the palette calls the action and the underlying button also fires. Register one Enter handler and stop the event from reaching the screen.
-- **The palette stays open after a screen change:** the overlay lives in a global variable. Close it when the router changes, or scope it to the current screen.
+- **The palette stays open after a screen change:** the palette has its own route flag outside the router. Close it from the router change path, and keep one route stack.
 - **The reason says "unavailable" instead of why:** the enabled function returns only a bool. Return a bool and a reason, or keep a separate reason method that the disabled check must fill.
 - **A command works from the palette but not from its key:** the two paths use different action IDs. Use one registry; the palette is only another caller.

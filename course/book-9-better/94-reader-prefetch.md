@@ -142,7 +142,7 @@ Keep the policy pure and the I/O outside it. The pure part is easy to test; the 
 
 6. At the last page, return an empty plan. Do not start the next chapter until the reader asks to advance. **Check:** turning to the last page starts zero loads for the next chapter.
 
-7. Put the loaded image on the UI only from `fyne.Do`. Do not touch a widget from the loader goroutine. **Check:** `go test -race ./...` passes while a fake loader runs in the background.
+7. Keep the loaded image on the screen model in `internal/ui/series.go`. If your app has a Fyne window, deliver the widget update with `fyne.Do`; the loader goroutine must never touch a widget. **Check:** `go test -race ./...` passes while a fake loader runs in the background, and the model has no second image copy.
 
 8. Add a test that cancels the context after the first page. The test must assert that the second page was not requested and that the first page stayed in the cache. **Check:** the call count is one and the returned error is `context.Canceled`.
 
@@ -153,7 +153,7 @@ Keep the policy pure and the I/O outside it. The pure part is easy to test; the 
 - [ ] A page change cancels the previous window.
 - [ ] The cache key includes series, chapter and page.
 - [ ] Load concurrency and cache memory both have limits.
-- [ ] The UI is updated only on the Fyne thread.
+- [ ] The screen model keeps no second copy of the loaded image.
 
 ## If it fails
 

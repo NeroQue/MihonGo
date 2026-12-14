@@ -162,8 +162,8 @@ Write the validation and the replacement path before you open a file picker. A p
 4. Keep the old cover when the copy or rename fails. Remove the temporary file on every error path. **Check:** a fake copy error leaves the old file bytes unchanged and no temporary file behind.
 5. Build the cache key from the image bytes in `internal/cover/cover.go`. Include the hash in the key; do not use only the series name. **Check:** two different byte slices with the same file name produce different keys.
 6. Delete the old cache entry only after the new file is visible. If deletion fails, log it and keep the new cover. **Check:** a deletion error does not roll back a successful replacement.
-7. Connect the picker in `internal/ui/series.go`. Show the image before saving, but write nothing until the reader confirms. **Check:** cancel after choosing a file leaves the old cover and the old metadata unchanged.
-8. Run `go test ./...` and `go test -race ./...`, then compare the demo with `demo.txt`. **Check:** both tests exit 0 and the diff is empty.
+7. In `internal/ui/series.go`, add a cover draft to `SeriesScreen`: the candidate bytes, the old path and a `Confirmed` flag. A window picker fills the draft and can show a preview. The model writes nothing until `ConfirmCover` runs. **Check:** an unconfirmed draft leaves the old cover and the old metadata unchanged.
+8. Run the cover tests, then the full app tests and the race detector, and compare the demo. **Check:** the bad-byte, failed-rename and cache-key tests pass; the full suite exits 0; the demo is unchanged.
 
 ## Check your work
 

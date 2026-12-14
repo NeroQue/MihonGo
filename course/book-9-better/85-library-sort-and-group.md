@@ -143,13 +143,13 @@ invalid sort fallback: status
 Sort a copy, never the store's slice. The library screen may read the same slice from another goroutine.
 
 1. Add a persisted sort field to `internal/config/config.go`. Its zero value must be valid; use `status` as the default. **Check:** load a config with no sort field and it returns the default without an error.
-2. Add `SortMode` constants and a parser beside the library model. Accept only the three known values and return the default for anything else. **Check:** `ParseSort("unread")` returns `unread`; `ParseSort("bogus")` returns `status`.
+2. Add `SortMode` constants and a parser in `internal/ui/library.go`, beside `SortKey`. Accept only the three known values and return the default for anything else. **Check:** `ParseSort("unread")` returns `unread`; `ParseSort("bogus")` returns `status`.
 3. In `internal/ui/library.go`, copy the filtered rows before sorting. Sort the copy with `sort.SliceStable`. **Check:** the stored slice order is unchanged after rendering.
 4. Put the tie-breakers in one comparator: status rank, unread count, lower-case title, updated time, then ID. **Check:** two series with equal titles and unread counts still have a fixed order after two renders.
 5. Build groups from the sorted list in a fixed status order. Do not iterate a map. **Check:** ongoing, paused and completed groups always print in that order.
 6. Save the chosen sort when the reader changes it. Reload the screen and use the saved choice. **Check:** choose `title`, restart, and the menu shows `title` with the same list.
 7. Add tests for an unknown saved value, equal titles, equal unread counts and an empty library. **Check:** each test has a deterministic result and no panic.
-8. Run `go test ./...` and `go test -race ./...`, then compare the demo with `demo.txt`. **Check:** both tests exit 0 and the diff is empty.
+8. Run the sort tests, then the full app tests and the race detector, and compare the demo. **Check:** the tie-breaker, unknown-mode and empty-library tests pass; the full suite exits 0; the demo is unchanged.
 
 ## Check your work
 

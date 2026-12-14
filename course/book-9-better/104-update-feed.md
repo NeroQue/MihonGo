@@ -148,13 +148,13 @@ notice blue/c3
 
 ## Your turn
 
-Keep events separate from the chapter table.
+Keep events separate from the chapter table. A `Seen` map is the memory of chapter keys that already produced an event; it is not the event list. The list is what the reader sees, and the map is what stops a repeat.
 
 1. `internal/updates/updates.go`: add `Event` with a stable key, series ID, title, time and read flag. Add a feed value with a `Seen` map. **Check:** `go build ./internal/updates` passes and a zero feed can add one event without panicking.
 2. Change `Check` to return new events as well as the chapters. Build the key from the series ID and chapter ID. **Check:** two calls with the same chapter produce one event and one duplicate count.
 3. `internal/library/store.go`: save the feed and its seen keys. On load, keep the read flags. **Check:** a save and reload does not add the same chapter again.
-4. Mark the first sync of a new series as seen without events. Pass a flag such as `bootstrap`. **Check:** a newly added series with three chapters creates zero unread events.
-5. `internal/ui/series.go` or the library update view: show the unread count and mark one event read. **Check:** opening an event lowers the visible count by one.
+4. Mark the first sync of a new series as seen without events. A `bootstrap` flag means "this is the first look at a new series; record its chapters but do not announce them". **Check:** a newly added series with three chapters creates zero unread events.
+5. `internal/ui/series.go`: show the unread count and mark one event read in the series screen state. **Check:** opening an event lowers the visible count by one.
 6. Add a notification limit in the settings or update path. Default to one summary, not one notice per chapter. **Check:** five new chapters produce one notice and five feed rows.
 7. Add tests with a fixed clock: duplicate, read, reload, notification limit and first sync. **Check:** `go test ./internal/updates ./internal/library ./internal/ui` passes without a network.
 8. Run the demo update path twice with the same chapters. **Check:** the second run adds zero events and the duplicate count grows by the number of chapters.

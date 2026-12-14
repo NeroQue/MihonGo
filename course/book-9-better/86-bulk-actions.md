@@ -135,15 +135,13 @@ still-selected=locked-series
 Add the model and the screen in small layers. Run the named check after each layer.
 
 1. Add a `Selection` type in `internal/ui/library.go`. It holds `map[domain.SeriesID]bool`, and it has `Toggle`, `Has`, `Clear` and `IDs`. `IDs` returns a sorted slice. **Check:** a table test toggles one ID twice and sees an empty set both times; a test with three IDs sees them in a fixed order.
-2. Add the action values and a small `BulkAction` interface. It has one method that applies an action to one ID and returns an error. Do not put store calls in the screen. **Check:** a fake action records each ID exactly once.
+2. Add the action values and a small `BulkAction` interface. An interface is a contract: the screen passes one ID and gets one error, and it does not need to know how the store works. The interface has one method that applies an action to one ID and returns an error. Do not put store calls in the screen. **Check:** a fake action records each ID exactly once.
 3. Add `Apply` to the screen. It returns a report with `Done` and `Failed`. A failed ID stays selected; a successful ID is removed from the selection. **Check:** a fake backend fails the middle ID, and the report has one failure while the selection still has that ID.
 4. Add an `Undo` value that contains the action and only the successful IDs. Do not call it "rollback"; it is a new action that reverses the first one. **Check:** two successes produce an undo with two IDs, and a failure produces no undo entry for that ID.
-5. Add a confirmation step for `Remove`. The confirmation names the count and the first three titles. If the count is zero, the button is disabled. **Check:** zero selected shows a disabled button; three selected shows `Remove 3 series` in the dialog.
-6. Draw a selection bar above the grid. It shows the count, a select-all box, the action buttons and a clear button. When the selection is empty, hide the bar. **Check:** selecting one card shows the bar; clearing it hides the bar without rebuilding the whole library.
-7. Save once after a successful bulk change. Pass the changed IDs to the store, then call `Save`. If `Save` fails, put the failed IDs back in the selection and show the error. **Check:** a fake saver returns an error and the selection still contains the affected IDs.
-8. Add an undo button that calls the opposite action for each ID in the undo record. After a successful undo, clear the record. **Check:** undo of two mark-read IDs calls the backend twice and then reports no undo available.
-
-Do not put code in this section. The method names, return values and failure rules are the contract. The implementation is yours.
+5. Add a `RemovePlan` method to `LibraryScreen` in `internal/ui/library.go`. It returns the count, the first three titles and an `Allowed` flag. A window can show that plan in a dialog. If the count is zero, `Allowed` is false. **Check:** zero selected returns `Allowed: false`; three selected returns `Remove 3 series` as the plan text.
+6. Add a `SelectionSummary` method to `LibraryScreen`. It returns the count, the visible flag and the enabled action names. A window draws a bar from that value. When the selection is empty, the summary is not visible. **Check:** selecting one row makes the summary visible; clearing the set hides it without reloading the library.
+7. Save once after a successful bulk change. The save boundary is `internal/app/library.go`: the screen passes the changed IDs to the library owner, and that owner writes the store. If the save fails, put the failed IDs back in the selection and show the error. **Check:** a fake saver returns an error and the selection still contains the affected IDs.
+8. Add an undo action that calls the opposite action for each ID in the undo record. Undo is a new action, not a rollback; if it fails partway, keep the remaining IDs in the record. After a successful undo, clear the record. **Check:** undo of two mark-read IDs calls the backend twice and then reports no undo available.
 
 ## Check your work
 

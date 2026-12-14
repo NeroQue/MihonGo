@@ -11,6 +11,8 @@ The draft owns three small rules. It is dirty when the current value differs fro
 
 The lab models these rules without a window. The map is sorted before printing because Go map order is random. The same sorted order belongs in the form so the first error does not jump around.
 
+The lab stops at the border between the draft and the store. A real save has two failure points: validation can reject the draft, and the store can reject the write. The draft must stay dirty after either one. Keep the store behind a small interface so a test can return an error without touching the library file.
+
 ## Type this
 
 ```go
@@ -161,11 +163,11 @@ Build the model first. Then bind it to the form. Do not connect a key press dire
 1. Add a draft type beside the series screen in `internal/ui/series.go`. It holds the saved `SeriesMeta`, the current `SeriesMeta`, and a `map[string]string` of field errors. **Check:** `go build ./internal/ui` passes and a zero screen does not panic when its draft is read.
 2. Add setters for title, author and status. A setter changes only its field and clears that field's old error. It must not save. **Check:** edit each field in turn; the store write count stays at zero.
 3. Add `Dirty`, `Validate`, `Save` and `Cancel`. `Dirty` compares the current and saved values. `Validate` fills the error map for every bad field. **Check:** two bad fields produce two map entries, not one.
-4. Make `Save` return an error and leave the draft dirty when validation fails. On success, call the store once, then replace the saved value. **Check:** a failed validation causes zero store calls; a successful save causes exactly one.
-5. Make a store error keep the draft dirty and keep the saved value unchanged. Show the store error in the form. **Check:** a fake store that returns an error leaves the old title in the saved value and the new title in the draft.
-6. Bind the three fields in the Fyne form. Show each error under its field after a save attempt. Do not clear a typed value when validation fails. **Check:** an empty title shows its message and the status field keeps its chosen value.
-7. Add a cancel button. Cancel restores every field, clears the error map and leaves the store untouched. **Check:** change two fields, cancel, and read back the original values with zero store calls.
-8. Run `go test ./...` and `go test -race ./...`, then compare the demo with `demo.txt`. **Check:** both tests exit 0 and the diff is empty.
+4. Make `Save` return an error and leave the draft dirty when validation fails. The lab returns the error map; your app method must also return an `error` for the store. On success, call the store once, then replace the saved value. **Check:** a failed validation causes zero store calls; a successful save causes exactly one.
+5. Make a store error keep the draft dirty and keep the saved value unchanged. Put the save call in `internal/library/store.go`; show the store error in the form. **Check:** a fake store that returns an error leaves the old title in the saved value and the new title in the draft.
+6. In `internal/ui/series.go`, add form state to `SeriesScreen`: the three field values and the field-error map. A window can bind this state to its entries. Show each error beside its field after a save attempt, and do not clear a typed value when validation fails. **Check:** an empty title sets the title error and the status keeps its chosen value.
+7. Add a cancel action to the screen model. Cancel restores every field, clears the error map and leaves the store untouched. **Check:** change two fields, cancel, and read back the original values with zero store calls.
+8. Run the metadata tests, then the full app tests and the demo diff. **Check:** validation, store failure and cancel tests pass; the full suite exits 0; the demo is unchanged.
 
 ## Check your work
 

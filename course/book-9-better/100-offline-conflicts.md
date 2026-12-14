@@ -93,12 +93,12 @@ value=done version=3
 Build the queue around the record, not around the screen.
 
 1. In `internal/progress/store.go`, add a version field to each saved progress record. Increment it on every local write inside the same lock that writes the file. **Check:** two writes produce versions 2 and 3, and a reload keeps the last one.
-2. Add a pending-operation record with an idempotency key, a series ID, a base version and a payload. Save the queue before the network call. **Check:** a process restart still finds the operation in the queue.
+2. Add a pending-operation record beside the progress record in `internal/progress/store.go`. It holds an idempotency key, a series ID, a base version and a payload. Save the queue before the network call. **Check:** a process restart still finds the operation in the queue.
 3. In `internal/app/library.go`, make the offline write path append to the queue and return a local result. The screen must show "saved locally" until the operation applies. **Check:** turning the network off still saves a progress change and adds one queue row.
 4. Implement replay in order. Stop at the first conflict; do not skip it and apply later operations that depend on the same series. **Check:** a conflict leaves the later operation queued, and the queue order is unchanged.
 5. Resolve a conflict with a clear choice: keep local, keep remote, or merge non-overlapping fields. Record the choice next to the operation. Do not resolve by silently taking the larger page number. **Check:** each choice produces one final value and removes only that operation.
 6. Make duplicate delivery safe. Apply the same operation twice and assert the version increases once. **Check:** the second call returns `duplicate` and the stored value is unchanged.
-7. In `internal/ui/library.go`, show a small conflict row with both values and two buttons. The row must remain after a restart. **Check:** a saved conflict is visible, and choosing one value clears it.
+7. In `internal/ui/library.go`, add a conflict row with both values and two choices. The row is data, not transient widget state, and must remain after a restart. A window can draw the two choices. **Check:** a saved conflict is visible, and choosing one value clears it.
 8. Add a test that runs two clients against one fake server: both start at version 1, one applies, the other conflicts, then retries. **Check:** the final value matches the chosen policy and no operation is lost.
 9. Run `go test ./...`, `go test -race ./internal/app ./internal/progress`, and repeat the same operation twice through the queue. **Check:** both commands exit 0 and the duplicate does not change the version.
 

@@ -3,9 +3,11 @@
 **Time:** 75 min
 **Builds on:** [Lesson 58 — Downloads: the queue](../book-5-product/58-download-queue.md) and [Lesson 59 — Downloads: offline and resume](../book-5-product/59-download-offline.md). You need: the queue, a chapter job and the saved byte offset.
 
-A download can stop for three different reasons: the reader paused it, the connection failed, or the app closed. One boolean cannot tell those apart. A small state machine can. It also makes retry safe: a retry starts at the saved offset, not at byte zero.
+A download can stop for three different reasons: the reader paused it, the connection failed, or the app closed. One boolean cannot tell those apart. A small state machine can. It also makes retry safe: a retry starts at the saved position, not at the beginning. The wait before a retry is **backoff**; it grows after each failure so a broken server is not hit in a tight loop.
 
-The states in this lesson are `queued`, `running`, `paused`, `retrying`, `done` and `failed`. The allowed moves are deliberately narrow. A job cannot pause before it starts, and it cannot resume after it is done. An invalid move returns an error, so the UI can show the real state instead of guessing.
+The lab uses a byte stream, so one `Offset` number shows the saved position. The real app downloads one page file at a time. Its saved position is `Done`, the number of complete pages. Use `Done` where the lab uses `Offset`; the state rules are the same.
+
+A **state machine** is a set of named states and the moves allowed between them. Here the states are `queued`, `running`, `paused`, `retrying`, `done` and `failed`. The allowed moves are deliberately narrow. A job cannot pause before it starts, and it cannot resume after it is done. An invalid move returns an error, so the UI can show the real state instead of guessing.
 
 ## Type this
 
@@ -126,12 +128,12 @@ done 100/100 attempts=1
 Keep the state machine small, then connect it to the queue.
 
 1. In `internal/downloads/manager.go`, add the six states and the transition methods. Every method that is not allowed from the current state returns an error that names that state. **Check:** a table test covers every state pair and expects an error for every illegal move.
-2. Add `Offset` and `Attempts` to the saved job. Save after each successful chunk. On load, a running job becomes paused, not running. **Check:** close and reopen a job and confirm it starts paused at the saved offset.
+2. Add `Done` and `Attempts` to the saved job. `Done` counts complete pages, not bytes. Save after each page. On load, a running job becomes paused, not running. **Check:** close and reopen a job with four complete pages and confirm it starts paused at `Done: 4`.
 3. Add a backoff function with a 1-second first wait, a double after each failure, and a cap. Attempt three becomes failed, not an endless retry. **Check:** the table prints 1, 2, 4, 8, 8 and then failed.
-4. Make the retry use the offset. A retry must not call the downloader with `Range: bytes=0-`. **Check:** a fake fetcher records the requested start byte and sees 40 after the first resume.
-5. Add pause and resume buttons to the download row in `internal/ui/library.go`. The buttons read the state; they do not keep their own copy of it. **Check:** after pause, the button label changes and a second click cannot start a second worker.
+4. Make the retry use `Done`. It must not fetch page 1 again. If your fetcher uses a byte range, use its saved byte `Offset` instead; in this page-based app, `Done` is the offset. **Check:** a fake fetcher records each page it is asked for and sees page 5 after four complete pages.
+5. Add pause and resume state to the download row in `internal/ui/library.go`. The row reads the job state and exposes the allowed action; it does not keep a second copy. A window can render a button from that value. **Check:** after pause, the row reports `resume`, and a second pause call cannot start a second worker.
 6. Cancel the job when the reader removes the chapter. Cancellation must free the worker and leave the partial file in a recoverable state. **Check:** the queue length returns to zero and a new download can start without waiting.
-7. Add a test with a fetcher that fails twice and succeeds on the third attempt. Assert the bytes are not duplicated. **Check:** the final file length equals the expected chapter size, not the sum of the retries.
+7. Add a test with a fetcher that fails twice and succeeds on the third attempt. Assert the page files are not duplicated. **Check:** the chapter directory has one file per page and the page count equals the expected total, not the sum of the retries.
 8. Run `go test ./...`, `go test -race ./internal/downloads`, and download one chapter with a fake fetcher. **Check:** both commands exit 0 and the job reaches `done` with a non-zero attempts count.
 
 ## Check your work
@@ -145,9 +147,9 @@ Keep the state machine small, then connect it to the queue.
 
 ## If it fails
 
-- **The retry starts at zero:** the downloader builds a fresh request and ignores `Offset`. Set the range from the job and assert the first byte in a fake fetch.
+- **The retry starts at page one:** the downloader loops from zero and ignores `Done`. Start at `Done`, skip files that already exist, and assert the first requested page in a fake fetch.
 - **Pause says paused but bytes keep arriving:** the worker checks the state only once at the start. Check it before each write, or cancel the request context on pause.
 - **The job retries forever:** `Attempts` is reset on every retry. Increment it on failure and compare it with the cap before changing to `retrying`.
 - **A saved job starts itself on load:** the load path calls `Start`. Load into `paused` and wait for the reader to resume.
-- **The file grows after a failed write:** the offset is updated before the write succeeds. Write, flush, then update the offset.
+- **The page count grows after a failed write:** `Done` is updated before the page write succeeds. Write the page, close it, then update `Done`.
 - **Two workers write the same file:** the UI starts a new goroutine on every click. Keep one worker per job ID in the manager and reject a second start.

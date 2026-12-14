@@ -109,7 +109,7 @@ go run main.go
 
 ## Your turn
 
-Keep the timer out of the widget. The widget sends activity and ticks; the model owns the duration.
+Keep the timer out of the widget. The widget sends activity and ticks; the model owns the duration. This course app has models, not a Fyne window. `SeriesScreen` is the small screen model that turns values into display text; your window can render the same row later.
 
 1. Add a session record to `internal/progress/store.go` with the series ID, the chapter ID, the total seconds and the last update time. Do not store a running flag as proof of activity. **Check:** an old record with no session fields loads as zero seconds.
 
@@ -123,7 +123,7 @@ Keep the timer out of the widget. The widget sends activity and ticks; the model
 
 6. Add a configurable idle limit in `internal/config/config.go`. Accept 30 seconds to 15 minutes; reject zero and negative values. **Check:** an invalid value keeps the last good limit and the reader still runs.
 
-7. In `internal/ui/reader_view.go`, show the session total in the footer. Do not calculate it in the footer; read it from the model. **Check:** the footer moves only when the model's duration changes.
+7. In `internal/ui/series.go`, add the session total to the status row that already shows progress. Read the total from the timer model; do not calculate it in the row. **Check:** the row changes only when the model's duration changes, and the chapter values stay the same.
 
 8. Add a test with a five-minute jump forward and a one-minute jump backward in wall time. Use a fake clock that keeps a monotonic step. **Check:** the backward jump never makes the total smaller, and `go test -race ./...` passes.
 

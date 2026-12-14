@@ -4,6 +4,8 @@ The core course ends with a working reader, a release and two extension books. T
 
 Each lesson takes one feature from the first question to a wired change. You get the data model, the edge cases, the tests to write, and the app files that own the feature. You do not get the finished code. The **Type this** lab proves the idea in one small program; the numbered tasks ask you to put it in Yomu and prove it there.
 
+The `internal/ui` files in `course/app` are screen models, not Fyne widgets. When a lesson names one, add state and a method to the model. A desktop window can render that state later; it is not a second source of truth. A few lessons say this directly; keep the rule for every screen task.
+
 Do this book after the capstone, or after Book 8. You can take the lessons in order or pick one feature and finish it. The order below is deliberate: metadata, library actions and progress come before downloads and source infrastructure, because those later features reuse the earlier records.
 
 ## The lessons

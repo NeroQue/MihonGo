@@ -5,7 +5,9 @@
 
 A shortcut is a promise. If two actions claim the same key, one of them silently loses. This lesson builds a small registry that owns the promise. It rejects a duplicate key, lists every action in a help table, and gives the reader one place to look when a key does nothing.
 
-The registry is data, not a chain of `if` statements. Each action has an ID, a label and one key. The ID is stable; the label can change. The key is the part users see. Store all three so the help panel and the key handler cannot drift apart.
+The registry is data, not a chain of `if` statements. A registry is one table that answers "which action does this key run?" and "what keys does this action use?". Each action has an ID, a label and one key. The ID is stable; the label can change. The key is the part users see. Store all three so the help panel and the key handler cannot drift apart.
+
+In `course/app`, the key handler is `FromKey` in `internal/reader/input.go`. It turns a key name into an action. The model has no Fyne window; the screen model in `internal/ui/series.go` is where the help rows become text. Keep the registry in the reader package so tests can use it without a window.
 
 ## Type this
 
@@ -102,13 +104,13 @@ Space | page-down | Page down
 
 Wire the registry into the reader, one layer at a time. Stop at each check.
 
-1. In `internal/reader/input.go`, add a stable `ActionID` string type and constants for previous, next, page-down, zoom-in, zoom-out and help. **Check:** `go test ./internal/reader` passes, and a table test proves the six IDs are different.
-2. Add a `KeyBinding` type and a registry with `Bind`, `Lookup` and `Help`. Reject an empty action, an empty key and a duplicate key with an error that names both actions. **Check:** binding `next` to `Right` twice returns an error, and `Lookup("Right")` still returns the first action.
-3. In `internal/ui/reader_view.go`, replace the key switch with a lookup. Keep the existing RTL rule: Left is previous in left-to-right mode and next in right-to-left mode. **Check:** one test covers both directions for Left and Right, and a page counter changes on each key.
-4. Add a help action. Its panel reads `Help` from the same registry and prints one row per key, sorted by key. Do not write a second list in the view. **Check:** adding a new binding changes both the key handler and the help panel with no view edit.
-5. In `internal/config/config.go`, add optional key overrides. Validate an override before saving: unknown action and duplicate key are errors, not silent replacements. **Check:** save, reload and confirm the override; a bad override leaves the previous config unchanged.
+1. In `internal/reader/input.go`, add a stable `ActionID` string type and constants for previous, next, page-down, zoom-in, zoom-out and help. A named string type stops a display label from being passed where an action ID is required. Keep the existing `Action` value too: the ID is for help and config, while `Action` is what `Apply` consumes. **Check:** `go test ./internal/reader` passes, and a table test proves the six IDs are different.
+2. In the same file, add a `KeyBinding` type and a registry with `Bind`, `Lookup` and `Help`. A binding is one row: action ID, label, key and the existing `Action`. Reject an empty action, an empty key and a duplicate key with an error that names both actions. **Check:** binding `next` to `Right` twice returns an error, and `Lookup("Right")` still returns the first binding with its `Action`.
+3. Replace the `switch` in `FromKey` with `Lookup`: read the binding and return its `Action`. Keep the direction rule in one function: after lookup, swap `NextPage` and `PrevPage` when `reader.State.Direction == reader.RTL`. The state index is the page counter; no window is needed. **Check:** one table test covers both directions for Left and Right, and `State.Index` changes on each page action.
+4. Add a help action. Put `HelpRows` on `SeriesScreen` in `internal/ui/series.go`; it reads `Help` from the same registry and returns one row per key, sorted by key. Do not write a second list in the screen. **Check:** adding a new binding changes both the key lookup and `HelpRows` with no screen edit.
+5. In `internal/config/config.go`, add optional key overrides. An override replaces one default key for an action while keeping the action ID. Validate an override before saving: unknown action and duplicate key are errors, not silent replacements. **Check:** save, reload and confirm the override; a bad override leaves the previous config unchanged.
 6. Add a conflict test table in `internal/reader` with these cases: same key twice, empty key, empty action, and a valid rebind that removes the old key first. **Check:** every case returns the expected error or binding, and no test opens a window.
-7. Run `go test ./...` and `go test -race ./internal/reader ./internal/ui`. Then open the reader and press Left, Right, Space and the help key once each. **Check:** both commands exit 0, the page follows the RTL setting, and the help panel lists exactly the keys you pressed.
+7. Run `go test ./...` and `go test -race ./internal/reader ./internal/ui`. Then call `FromKey` for Left, Right, Space and the help key, apply each action to a `reader.State`, and read `SeriesScreen.HelpRows`. **Check:** both commands exit 0, the index follows the RTL setting, and the help rows list exactly those keys.
 
 ## Check your work
 
@@ -125,5 +127,5 @@ Wire the registry into the reader, one layer at a time. Stop at each check.
 - **Right and Left are reversed in RTL mode:** the registry maps physical keys to actions, but the reader still decides direction. Apply the RTL swap after lookup, not before it.
 - **A bad override replaces the working key:** validate the whole map into a temporary value first. Assign it to `Config` only after every override passes.
 - **The help panel order changes between runs:** you iterate over a map without sorting. Sort the keys before you build the rows.
-- **The test passes but the window ignores the key:** the window canvas has no focus, or `SetOnTypedKey` is set on a different window. Set the handler on the reader window after it is created.
+- **The test passes but the screen ignores the key:** the screen still calls `FromKey` directly or has its own switch. Make the screen call the registry lookup, and keep one direction helper in the reader package.
 - **A rebind removes the old key but not the old action:** delete the old key entry and insert the new one in the same validated step; do not keep two entries for one action.

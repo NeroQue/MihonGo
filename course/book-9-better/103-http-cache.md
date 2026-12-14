@@ -177,7 +177,7 @@ Add the cache without changing the public source behavior.
 5. Normalize the cache key: lower-case the host, keep the path and query, drop the fragment. Do not cache two different users under one key. **Check:** `https://EXAMPLE.test/a?q=1` and a different query are separate entries.
 6. Add tests with a fake `RoundTripper`: fresh hit, 304, expired body, 500 with stale, 404 without stale and a cache miss. **Check:** `go test ./internal/httpclient` passes with no live network.
 7. Add a small cap and eviction rule. A cache that grows without a limit is a memory leak. **Check:** an entry beyond the cap is removed and a later request fetches again.
-8. Run one source request twice with the same fake response. **Check:** the second call has the same body and the expected state label.
+8. `internal/sources/source.go`: give the source a small client interface that exposes the cached `Get`, then call it from `Pages` or `Search`. The interface lets a test pass a fake client and lets the app pass the real one; the source does not depend on cache internals. Do not build a second cache in the source; the source names the URL and the client owns the saved response. **Check:** two source calls inside the TTL make one fake HTTP request and return the same page list.
 
 ## Check your work
 
