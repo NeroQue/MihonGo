@@ -23,7 +23,7 @@ Two small types carry this lesson. `Command` is one row of the palette: an ID, a
 
 `matches` scores one command against one query and returns the score with a boolean. `search` collects the matches, sorts them by score and then by title, and returns a new slice.
 
-Without a score, the list order follows map order and the reader sees a different list for the same word on every open. Without the boolean, a zero score and a miss look the same, and `search` appends a command that did not match. The reader then picks a row that fails when pressed.
+Without a score, the order follows the table as it happens to sit, so adding one command moves the rows the reader learned. The same word then opens a different list. Without the boolean, a zero score and a miss look the same, and `search` appends a command that did not match. The reader then picks a row that fails when pressed.
 
 ```go
 package main
@@ -131,7 +131,7 @@ download-all | Download all | disabled: select a series
 
 ### Step 1: the score says why a row matched
 
-A title prefix scores 3, an exact keyword 2, and any other contains 1. `search` sorts by score and then by title, so `down` puts `Download chapter` above `Mark as downloaded`.
+A title prefix scores 3, an exact keyword 2, and any other contains 1. A command that cannot run here still appears, greyed, with its reason: a row that vanishes looks like a missing feature. `search` sorts by score and then by title, so `down` puts `Download chapter` above `Mark as downloaded`.
 
 A flat list ordered by insertion makes the best match land wherever the table happens to place it. The reader cannot tell why one row came first, and stops trusting the order. Sorting by title alone puts `Archive` above `Download` for the query `down`, which is worse than no order at all.
 

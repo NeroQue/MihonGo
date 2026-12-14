@@ -236,8 +236,8 @@ One layer, one test. `httptest` is a Go package that starts a small local HTTP s
 1. Add a fetcher with a 2 MiB body cap and a non-200 error. Test both with `httptest`. **Check:** the oversized and failed responses return errors before JSON decoding.
 2. Fetch and validate the index: version 1, unique IDs, names, three-part versions and http/https manifest URLs. **Check:** a repeated ID, a missing version part and a `file:` URL all fail.
 3. Fetch one manifest. Validate it, then compare its ID and version with the index entry. **Check:** a mismatch fails before the store changes.
-4. Add a store with `Add`, `Remove`, `List` and atomic `Save`. **Check:** a reload keeps the installed list and a duplicate ID does not appear twice.
-5. Put the repository, store and registry behind `Manager`, then wire the index and installed list into `internal/ui/settings.go`. **Check:** install and remove survive a reopen, and the buttons call the manager, not the store.
+4. In `internal/extensions/manager.go`, add the installed list with `Add`, `Remove` and `List`, saved through the atomic writer from Lesson 32. **Check:** a reload keeps the installed list and a duplicate ID does not appear twice.
+5. Put the repository and the installed list behind one `Manager`, then wire the index and installed list into `internal/ui/settings.go`. **Check:** install and remove survive a reopen, and the buttons call the manager, not the stored file.
 
 ## Check your work
 
