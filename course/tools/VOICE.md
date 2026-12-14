@@ -184,8 +184,7 @@ Keep the whole file under 250 lines. The hard limit is 260, checked by
 ## Check before you report
 
 ```bash
-cd /workspace/chats/cdb5061ce257a04ee6adf593
-export PATH="$HOME/toolchain/go/bin:$PATH"
+cd path/to/MihonGo
 python3 course/tools/check_voice.py <your lesson numbers>
 ```
 
