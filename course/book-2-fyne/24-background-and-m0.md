@@ -98,7 +98,7 @@ A queue also means the hand-back is not instant: the slow goroutine can finish f
 
 ### Step 3: why the passes are in this order
 
-The passes follow the data: first the covers and their cards, then the shell that holds them, then the slow work and its hand-back. A pass that calls a function the next pass has not added yet cannot build, so this order keeps the program runnable after every addition. That is also why the passes do not start with the goroutine: the thing it updates must exist first. The status label and the `load` declaration belong to the window, not to one screen; pass 2 says why. When a pass fails, the failure names the idea that pass added, which is easier to fix than a whole file.
+The passes follow the data: first the covers and their cards, then the shell that holds them, then the slow work and its hand-back. A pass that calls a function the next pass has not added yet cannot build, so this order keeps the program runnable after every addition. That is also why the passes do not start with the goroutine: the thing it updates must exist first. The status label and the `load` declaration belong to the window, not to one screen; pass 2 says why. When a pass fails, the failure names the idea that pass added, which is easier to fix than a whole file. A small addition is also easier to test than a finished program.
 
 ## Your turn
 
