@@ -1,0 +1,182 @@
+# 83. Custom covers
+
+**Time:** 60 min
+**Builds on:** [Lesson 81 — Series metadata](81-series-metadata.md), [Lesson 22 — Images and covers](../book-2-fyne/22-images-and-covers.md) and [Lesson 35 — PDF, images and covers](../book-3-core/35-pdf-images-covers.md). You need: the saved series and a cover path.
+
+A custom cover is a file the reader chooses, not a URL the app trusts. Check it before you copy it. Read the first bytes to find the real format. Do not trust the file extension: a file named `cover.png` can contain a GIF. Set a size limit. Decode the image header to check its width and height before the app allocates a large buffer.
+
+Copy the new file beside the old one and rename it into place. On one filesystem, `os.Rename` replaces the old file in one step. If the process stops before the rename, the old cover is still there. Do not write directly over the old cover; a half-written file is worse than no new cover.
+
+The cache needs a key built from the image bytes, not only from the path. If the reader replaces `cover.png` with a different image, the path stays the same and a path-only cache serves the old picture. A content hash changes when the bytes change. Copy the hash into the cache key. Keep the old cache entry until the new cover is safely in place; then drop it.
+
+The lab uses a small in-memory filesystem. It validates the header, writes a temporary file, renames it, and compares cache keys. It does not touch your disk. The real store uses the same order with `os.CreateTemp` and `os.Rename`.
+
+## Type this
+
+```go
+package main
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"fmt"
+	"strings"
+)
+
+const maxCoverBytes = 8 << 20
+
+type Cover struct {
+	Name string
+	Data []byte
+}
+
+func (c Cover) Validate() error {
+	if len(c.Data) < 8 {
+		return fmt.Errorf("%s: file is too small", c.Name)
+	}
+	if len(c.Data) > maxCoverBytes {
+		return fmt.Errorf("%s: file is larger than 8 MiB", c.Name)
+	}
+	png := bytes.HasPrefix(c.Data, []byte("\x89PNG\r\n\x1a\n"))
+	jpeg := bytes.HasPrefix(c.Data, []byte("\xff\xd8\xff"))
+	if !png && !jpeg {
+		return fmt.Errorf("%s: not a PNG or JPEG", c.Name)
+	}
+	return nil
+}
+
+func (c Cover) Key() string {
+	sum := sha256.Sum256(c.Data)
+	return fmt.Sprintf("%x", sum)
+}
+
+type FS interface {
+	WriteTemp(path string, data []byte) error
+	Rename(oldPath, newPath string) error
+	Remove(path string) error
+}
+
+type memFS struct {
+	files map[string][]byte
+	ops   []string
+}
+
+func newMemFS() *memFS {
+	return &memFS{files: map[string][]byte{}}
+}
+
+func (m *memFS) WriteTemp(path string, data []byte) error {
+	m.files[path] = append([]byte(nil), data...)
+	m.ops = append(m.ops, "write "+path)
+	return nil
+}
+
+func (m *memFS) Rename(oldPath, newPath string) error {
+	data, ok := m.files[oldPath]
+	if !ok {
+		return fmt.Errorf("missing temporary file")
+	}
+	delete(m.files, oldPath)
+	m.files[newPath] = data
+	m.ops = append(m.ops, "rename "+oldPath+" -> "+newPath)
+	return nil
+}
+
+func (m *memFS) Remove(path string) error {
+	delete(m.files, path)
+	return nil
+}
+
+func SaveCover(fs FS, cover Cover, destination string) (string, error) {
+	if err := cover.Validate(); err != nil {
+		return "", err
+	}
+	temp := destination + ".tmp"
+	if err := fs.WriteTemp(temp, cover.Data); err != nil {
+		return "", err
+	}
+	if err := fs.Rename(temp, destination); err != nil {
+		fs.Remove(temp)
+		return "", err
+	}
+	return "cache/" + cover.Key()[:12], nil
+}
+
+func main() {
+	fs := newMemFS()
+	png := []byte("\x89PNG\r\n\x1a\ncover-v1")
+	cover := Cover{Name: "blue-hour.png", Data: png}
+	fmt.Println("valid:", cover.Validate() == nil)
+
+	key, err := SaveCover(fs, cover, "covers/blue-hour.png")
+	if err != nil {
+		panic(err)
+	}
+	fmt.Println("saved:", "covers/blue-hour.png")
+	fmt.Println("ops:", strings.Join(fs.ops, "; "))
+
+	cache := map[string]bool{}
+	oldKey := cover.Key()[:12]
+	cache[oldKey] = true
+	changed := Cover{Name: "blue-hour.png", Data: append(append([]byte{}, png...), '2')}
+	fmt.Println("same bytes same key:", oldKey == cover.Key()[:12])
+	fmt.Println("changed bytes new key:", oldKey != changed.Key()[:12])
+	fmt.Println("old cache entry kept:", cache[oldKey])
+	fmt.Println("cache prefix:", key[:6])
+
+	bad := Cover{Name: "broken.png", Data: []byte("GIF89a not really")}
+	fmt.Println("bad:", bad.Validate())
+}
+```
+
+`SaveCover` writes `destination + ".tmp"`, not a random directory. The temporary file must be on the same filesystem as the destination; `os.Rename` is atomic only within one filesystem. If the rename crosses devices, the store must fall back to copy, sync, and remove, and it must report that slower path.
+
+A failed rename removes the temporary file. It does not touch the old cover. A successful rename makes the new file visible under the final name. The cache key is derived from the new bytes, so an old cached image cannot be returned for a changed cover.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+valid: true
+saved: covers/blue-hour.png
+ops: write covers/blue-hour.png.tmp; rename covers/blue-hour.png.tmp -> covers/blue-hour.png
+same bytes same key: true
+changed bytes new key: true
+old cache entry kept: true
+cache prefix: cache/
+bad: broken.png: not a PNG or JPEG
+```
+
+## Your turn
+
+Write the validation and the replacement path before you open a file picker. A picker that accepts every file makes the later checks harder to see.
+
+1. Add a cover candidate type in `internal/cover/cover.go`. It holds a name and bytes. Add a validator for empty, oversized and unknown-format files using magic bytes, not the extension. **Check:** a PNG header passes, a GIF body fails, and a 9 MiB file fails before decoding.
+2. Decode the image configuration in `internal/formats/formats.go` after the header check. Reject a width or height of zero, and set a maximum pixel count. **Check:** a tiny valid image passes and an image over the pixel limit is refused.
+3. Add a cover path to the persisted series in `internal/library/store.go`. Copy the chosen file to a temporary name in the cover directory, then rename to the final name. **Check:** after success, the final file exists and no `.tmp` file remains.
+4. Keep the old cover when the copy or rename fails. Remove the temporary file on every error path. **Check:** a fake copy error leaves the old file bytes unchanged and no temporary file behind.
+5. Build the cache key from the image bytes in `internal/cover/cover.go`. Include the hash in the key; do not use only the series name. **Check:** two different byte slices with the same file name produce different keys.
+6. Delete the old cache entry only after the new file is visible. If deletion fails, log it and keep the new cover. **Check:** a deletion error does not roll back a successful replacement.
+7. Connect the picker in `internal/ui/series.go`. Show the image before saving, but write nothing until the reader confirms. **Check:** cancel after choosing a file leaves the old cover and the old metadata unchanged.
+8. Run `go test ./...` and `go test -race ./...`, then compare the demo with `demo.txt`. **Check:** both tests exit 0 and the diff is empty.
+
+## Check your work
+
+- [ ] The validator checks bytes, size and image dimensions.
+- [ ] The new cover is written to a temporary file and renamed into place.
+- [ ] A failed replacement leaves the old cover intact.
+- [ ] The cache key changes when the image bytes change.
+- [ ] Cancel after choosing a file does not change the saved cover.
+
+## If it fails
+
+- **A valid JPEG is rejected:** the check looks for a full PNG header only. Test the JPEG prefix `\xff\xd8\xff` separately.
+- **The old cover disappears after an error:** the code writes directly to the final path. Write to `.tmp` and rename only after the copy succeeds.
+- **The app shows the old picture after a replacement:** the cache key uses only the path. Add a hash of the bytes or a version to the key.
+- **A `.tmp` file remains:** one error path returns without removing it. Defer cleanup and remove the temporary name on every failure.
+- **A huge image freezes the window:** the app decodes before checking the file size. Reject the size and header first, then decode the dimensions.

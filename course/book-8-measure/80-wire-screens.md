@@ -1,0 +1,120 @@
+# 80. Wire the screens
+
+**Time:** 75 min
+**Builds on:** [Lesson 72 — The repository index](../book-7-extend/72-repository-index.md), [Lesson 75 — A design pass](../book-7-extend/75-design-pass.md), [Lesson 78 — The statistics screen](78-statistics-screen.md) and [Lesson 79 — Source health](79-source-health.md). You need: the manager, the theme, the cards and the health report.
+
+The models only matter when the screens use them. The settings screen must call the real manager. The library screen must build cards from the real store and the selected theme.
+
+Do not keep a second copy of the installed list or the theme name. Read them from the manager and `ThemeByName`.
+
+## Type this
+
+```go
+package main
+
+import "fmt"
+
+type Manager interface {
+	Installed() []string
+	Install(id string) error
+	Remove(id string) error
+}
+
+type Card struct {
+	Title    string
+	Subtitle string
+}
+
+type Screen struct {
+	RepoURL string
+	Theme   string
+	Manager Manager
+	Cards   []Card
+}
+
+func (s *Screen) Install(id string) error {
+	if s.RepoURL == "" {
+		return fmt.Errorf("set a repository URL first")
+	}
+	return s.Manager.Install(id)
+}
+
+func (s *Screen) View() string {
+	return fmt.Sprintf("repo=%s theme=%s sources=%d cards=%d", s.RepoURL, s.Theme, len(s.Manager.Installed()), len(s.Cards))
+}
+
+type memoryManager struct {
+	installed []string
+}
+
+func (m *memoryManager) Installed() []string { return m.installed }
+func (m *memoryManager) Install(id string) error {
+	m.installed = append(m.installed, id)
+	return nil
+}
+func (m *memoryManager) Remove(id string) error {
+	m.installed = nil
+	return nil
+}
+
+func main() {
+	screen := &Screen{
+		RepoURL: "https://repo.test/index.json",
+		Theme:   "dark",
+		Manager: &memoryManager{},
+		Cards:   []Card{{Title: "Blue Hour", Subtitle: "1 chapter · 50%"}},
+	}
+	if err := screen.Install("example"); err != nil {
+		fmt.Println("install:", err)
+		return
+	}
+	fmt.Println(screen.View())
+}
+```
+
+The screen owns the repository URL and the theme name. It does not own the installed list. That list comes from the manager. If you add a source twice, the manager decides whether that is an update or an error.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+repo=https://repo.test/index.json theme=dark sources=1 cards=1
+```
+
+## Your turn
+
+Wire one layer at a time. Run the named test after each layer.
+
+1. `internal/ui/settings.go`: keep `Current` and `Draft`. Add fields for the manager interface, repository URL, theme and `HealthChecker`. **Check:** `go build ./internal/ui` passes, and a zero `SettingsScreen` does not panic when read.
+2. Add `SetRepository` and `SetTheme`. Each setter changes one field and does not save the whole config by itself. **Check:** a test sets each value and reads back only that value.
+3. Add `InstallExtension` and `InstalledExtensions`, and call the manager for both. The manager owns the lock and saves the store before the registry changes. **Check:** a fake manager sees one install call and returns the new list.
+4. Add `RemoveExtension`. If the manager returns a save error, the manifest must stay in memory so the list still matches the registry. **Check:** a failed remove returns the error and still lists one source.
+5. `Sources` must list installed manifests even when a probe fails. When no fetcher is configured, list them as `not checked`. **Check:** a failed fake source still returns one row.
+6. `internal/ui/library.go`: add a `Theme` and a `Cards` method. Set the theme through `SetTheme`. `Cards` reads chapters and progress from the store; it does not read a second list. If a read fails, keep the error in `CardErr`; do not show `0 chapters` as if it were real data. **Check:** a dark theme and one stored series produce one dark-theme card; a broken chapter read sets `CardErr`.
+7. `internal/ui/health.go`: make `HealthScreen.Rows` call `SourceHealth.Row`. **Check:** the output contains the checked time.
+8. `cmd/yomu`: install from the fixture repository, search, log three reading events, save, reload, print the stats summary, run health with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 1 probe, 0 failed` and the checked source row.
+9. Test the settings path through the real manager and a real store. Install, check the registry, reload the store, remove, then reload again. Do not use a live repository. **Check:** the reload after install has one manifest; the reload after remove has none.
+10. Run `go test ./...` and `go test -race ./...`. Then run the demo and compare every line with `demo.txt`. **Check:** both test commands exit 0 and the diff is empty.
+11. Do not run a network probe inside a button callback. Start a goroutine for `Install`, `Remove` or `Sources`, then use `fyne.Do` to set the rows. **Check:** the window stays responsive while a slow fake probe is running; the rows appear after it returns.
+
+## Check your work
+
+- [ ] The settings screen has one source of truth: the manager.
+- [ ] The library cards use the selected theme and the saved chapters.
+- [ ] The source row shows the name, version, state and checked time.
+- [ ] A failed probe stays visible.
+- [ ] The demo is deterministic; two runs print the same output.
+- [ ] No test contacts a real network.
+
+## If it fails
+
+- **The source list is empty:** check that `Installed()` returns the store list, not a local slice in the screen.
+- **Every card says 0 chapters:** the repository does not implement the card read methods, or the store has no chapters.
+- **The checked time changes:** pass a fixed `Now` to every checker in the demo and the test.
+- **The card theme is light after choosing dark:** call `SetTheme` before `Load`, or make `Load` keep the chosen theme.
+- **The demo test fails on one line:** print the output, find the first different line, and fix that layer before changing the expected file.

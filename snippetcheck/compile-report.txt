@@ -1,0 +1,210 @@
+# Compile and course report
+date: 2026-12-14
+
+$ go version
+go version go1.23.9 linux/amd64
+
+# 1. The core course check
+
+$ python3 course/tools/check_lessons.py
+Course check
+  main lessons                 56
+  four sections                56/56
+  within 260 lines             56/56 (max 259: book-7-extend/73-use-an-extension.md)
+  prerequisites                56/56
+  typed Go programs            47 built, 47 ran, 47 output match
+  command/config lessons       9
+  command/config checks        9/9
+  workflow YAML                2/2 structure only, not a full parse
+  ordered tasks                56/56
+  step checks                  56/56
+  Check your work              56/56
+  If it fails                  56/56
+  unique help sections         56/56
+  CURRICULUM rows              80/80
+  book README rows             80/80
+  checklist lessons            80/80
+  milestones                   10/10
+  start here                   present
+  start totals                 8/8
+  app build                    pass
+  app tests                    pass
+  app demo                     pass
+  app files                    58
+  app file refs                70/70
+  local links                  451 resolved
+
+PASS: 80 lessons, one shape, one number, one time, all typed programs run.
+exit: 0
+
+# 1b. The optional Book 9 feature check
+
+$ python3 course/tools/check_improvements.py
+Improvement check
+  feature lessons              25
+  six sections                 25/25
+  five ordered tasks           25/25
+  task checks                  25/25
+  Check your work              25/25
+  If it fails                  25/25
+  unique help sections         25/25
+  typed Go labs                25/25 built and matched
+  max lines                    200 (book-9-better/103-http-cache.md)
+  app file refs                61 existing, 4 new
+  book README rows             25/25
+  course map rows              25/25
+  checklist rows               25/25
+
+PASS: 25 optional feature lessons, one shape, all labs run.
+exit: 0
+
+# 2. The 58-file reference app
+
+The main-path Type this programs are standalone labs. The real files they name
+are in course/app. That tree is one compiled owner for the domain types, store,
+sources, reader, UI state, downloads, progress, backup, extensions, statistics
+and the theme/card model. It has no external dependencies.
+
+$ cd course/app && go build ./... && go vet ./...
+exit: 0
+
+$ gofmt -l cmd internal
+(empty)
+exit: 0
+
+$ go test ./...
+ok   example.com/yomu/cmd/yomu
+ok   example.com/yomu/internal/backup
+ok   example.com/yomu/internal/config
+ok   example.com/yomu/internal/domain
+ok   example.com/yomu/internal/extensions
+ok   example.com/yomu/internal/formats
+ok   example.com/yomu/internal/library
+ok   example.com/yomu/internal/progress
+ok   example.com/yomu/internal/reader
+ok   example.com/yomu/internal/stats
+ok   example.com/yomu/internal/ui
+exit: 0
+
+$ go test -race ./...
+ok   example.com/yomu/cmd/yomu
+ok   example.com/yomu/internal/backup
+ok   example.com/yomu/internal/config
+ok   example.com/yomu/internal/domain
+ok   example.com/yomu/internal/extensions
+ok   example.com/yomu/internal/formats
+ok   example.com/yomu/internal/library
+ok   example.com/yomu/internal/progress
+ok   example.com/yomu/internal/reader
+ok   example.com/yomu/internal/stats
+ok   example.com/yomu/internal/ui
+exit: 0
+
+$ go run ./cmd/yomu
+scan: Blue Hour, 1 chapter, 2 pages
+cover: true
+loaded: Blue Hour, 1 chapter
+stats: 6 pages · 3 min · 3-day streak
+progress: 1 for Blue Hour
+search: 1 result, 0 error
+reader: 1/3
+router: series, back true
+library rows: 1
+series row: Chapter 1 | 2 pages | read 2/2
+search screen: 1 result
+extension: Example Source 1.0.0
+extension search: 2 found, 0 errors
+health: 1 probe, 0 failed
+theme: dark, accent #7BC4B2
+card: Blue Hour | 1 chapter · 50%
+settings: light
+sources: 1 installed
+source: Example Source · 1.0.0 · ok · checked 2026-01-15 12:00 UTC
+backup: 1 series, 1 chapter
+updates: 2 new chapter
+download: done, 2 pages
+cache: 5 bytes
+http retries: 2
+version: dev (none, unknown)
+exit: 0
+The course check compares this exact output with course/app/demo.txt. The
+cmd/yomu test runs the command and compares the same file.
+
+The extension path is end to end: a repository index and manifest are fetched,
+the manifest is validated, the store is saved, the source is registered, and
+the next registry search includes the extension. The manager test does this
+against an httptest repository. The demo does it against fixed repository data.
+An installed extension is declarative: it cannot run code. Page and cover URLs
+must be http/https; the source drops any other scheme.
+
+Reading events are saved in the same library record file as series, chapters and
+progress. The backup file includes them, and an import calls `Save` after a
+merge that changed something. A reload test proves the imported series and
+events survived. Stats use a caller-supplied clock and UTC days. A timed session
+with no page turn still gets a daily row; a zero-page, zero-second record is not
+activity. The health probe uses the installed source and the same fetcher; it is
+tested with a fake fetcher, so no live network is contacted. The source row
+shows the checked time in UTC, and a source with no probe shows `not checked`.
+The settings test uses the real manager and store, then reloads the store to
+prove the install and the remove were written to disk.
+
+The library card model keeps a read error in `CardErr` instead of showing
+`0 chapters` as if it were real data. The settings screen comment and Lesson 80
+tell the Fyne layer to run network probes off the UI goroutine and apply rows
+with `fyne.Do`.
+
+# 3. The snippet harness
+
+$ cd snippetcheck && python3 tools/extract.py
+total 222 Counter({'file': 145, 'fyne': 59, 'body': 15, 'sketch': 3})
+
+$ python3 tools/gen.py
+generated 144 packages, skipped 1
+SKIP  43 course/06-files-and-images.md                 build-tag excerpt, no Go declarations
+
+$ gofmt -w gen && go build ./...
+exit: 0
+
+# 4. Optional deep dives
+
+These 15 pages are extra background, not part of the 80-lesson path. They have
+an optional banner and do not need to be read in order. The checker runs with
+--skip-scaffold, so it does not require them to be linked from the course
+README. It still checks every link, anchor, template section and F-ID.
+
+$ python3 snippetcheck/tools/check_course.py --skip-scaffold
+scaffold enumeration: skipped (main-path labs are self-contained)
+modules linked: skipped (legacy deep dives)
+markdown files checked: 140
+F-IDs: 49 defined, 49 referenced
+shared type definitions: {'Page': 1, 'PageSource': 1}
+
+OK: links, anchors, template order, milestones, F-IDs, shared types and scaffold names all consistent
+exit: 0
+
+# 5. What is not run here
+
+- The 9 command/config lessons are checked for shell syntax and workflow
+  structure. The workflow files are linted for tabs, indentation, mapping keys
+  and balanced flow brackets; this is not a full YAML parse. Lesson 33's config commands
+  and JSON read, Lesson 62's `go test`, `go vet` and `go test -race` gates, and
+  Lesson 68's local `go list -m all` were executed in this workspace and passed.
+  Lessons 25 and 26 need a network clone, Lesson 69 needs a release tag and
+  upload, and Lesson 70 is a manual product walkthrough. Lesson 65 is a CI
+  workflow and needs GitHub. Lesson 66's build, archive, extract and checksum
+  commands were executed against the reference app and passed.
+- The 59 Fyne blocks need the Fyne module and a display. The eight Book 2
+  windows were type-checked earlier against Fyne 2.8.4 with test.NewApp and
+  CGO_ENABLED=0. A full window needs a C toolchain, graphics headers and a
+  display.
+- The learner's own app is not compiled here. It is their work. The reference
+  app proves the target behavior; the 72 Type labs (47 core + 25 feature)
+  prove each taught program.
+- A live public extension repository was not contacted. The install and health
+  paths use a fixed repository and an httptest repository.
+- The original MihonGo app at the repository root is a separate program. It
+  does not build in this VM because the GL and X11 development headers are not
+  installed:
+    Package gl was not found in the pkg-config search path.
+    X11/Xlib.h: No such file or directory
+  The course harness does not build that app.

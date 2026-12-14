@@ -1,0 +1,121 @@
+# 100. Offline conflicts
+
+**Time:** 75 min
+**Builds on:** [Lesson 61 — Export and import](../book-5-product/61-export-import.md) and [Lesson 57 — Progress and history](../book-5-product/57-progress-history.md). You need: saved progress, a stable record ID and a version number.
+
+Offline use is not only reading a downloaded page. The reader can also change progress, add a bookmark or mark a chapter read while the network is down. Those changes must reach the store later without overwriting a newer change from another device.
+
+This lesson uses two guards. An idempotency key makes a replay harmless: the server remembers a key it already applied. A base version makes a conflict visible: an operation built from version 1 cannot apply to version 2. The queue keeps the operation until it applies or the reader resolves the conflict.
+
+## Type this
+
+The server starts at version 1. Operation `a` applies and moves the value to version 2. Operation `b` still has base 1, so it conflicts. The program retries `b` with base 2, then replays `a` and shows that the duplicate is skipped.
+
+```go
+package main
+
+import "fmt"
+
+type Op struct {
+	ID     string
+	Key    string
+	Series string
+	Base   int
+	Value  string
+}
+
+type Server struct {
+	Version map[string]int
+	Value   map[string]string
+	Applied map[string]bool
+}
+
+func NewServer() *Server {
+	return &Server{
+		Version: map[string]int{"blue": 1},
+		Value:   map[string]string{"blue": "unread"},
+		Applied: make(map[string]bool),
+	}
+}
+
+func (s *Server) Apply(op Op) (int, string) {
+	if s.Applied[op.Key] {
+		return s.Version[op.Series], "duplicate"
+	}
+	current := s.Version[op.Series]
+	if op.Base != current {
+		return current, "conflict"
+	}
+	s.Version[op.Series] = current + 1
+	s.Value[op.Series] = op.Value
+	s.Applied[op.Key] = true
+	return s.Version[op.Series], "applied"
+}
+
+func main() {
+	s := NewServer()
+	a := Op{ID: "a", Key: "read-blue-1", Series: "blue", Base: 1, Value: "read"}
+	b := Op{ID: "b", Key: "finish-blue-1", Series: "blue", Base: 1, Value: "done"}
+
+	version, status := s.Apply(a)
+	fmt.Printf("a: %s version=%d\n", status, version)
+	version, status = s.Apply(b)
+	fmt.Printf("b: %s current=%d\n", status, version)
+	b.Base = version
+	version, status = s.Apply(b)
+	fmt.Printf("b retry: %s version=%d\n", status, version)
+	version, status = s.Apply(a)
+	fmt.Printf("a replay: %s version=%d\n", status, version)
+	fmt.Printf("value=%s version=%d\n", s.Value["blue"], s.Version["blue"])
+}
+```
+
+The key is not the operation ID. Two devices can both create operation `a` with different contents. The idempotency key describes the effect: `finish-blue-1` can apply only once. The base version is checked after the duplicate key, so a replay returns the current version without applying twice.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+a: applied version=2
+b: conflict current=2
+b retry: applied version=3
+a replay: duplicate version=3
+value=done version=3
+```
+
+## Your turn
+
+Build the queue around the record, not around the screen.
+
+1. In `internal/progress/store.go`, add a version field to each saved progress record. Increment it on every local write inside the same lock that writes the file. **Check:** two writes produce versions 2 and 3, and a reload keeps the last one.
+2. Add a pending-operation record with an idempotency key, a series ID, a base version and a payload. Save the queue before the network call. **Check:** a process restart still finds the operation in the queue.
+3. In `internal/app/library.go`, make the offline write path append to the queue and return a local result. The screen must show "saved locally" until the operation applies. **Check:** turning the network off still saves a progress change and adds one queue row.
+4. Implement replay in order. Stop at the first conflict; do not skip it and apply later operations that depend on the same series. **Check:** a conflict leaves the later operation queued, and the queue order is unchanged.
+5. Resolve a conflict with a clear choice: keep local, keep remote, or merge non-overlapping fields. Record the choice next to the operation. Do not resolve by silently taking the larger page number. **Check:** each choice produces one final value and removes only that operation.
+6. Make duplicate delivery safe. Apply the same operation twice and assert the version increases once. **Check:** the second call returns `duplicate` and the stored value is unchanged.
+7. In `internal/ui/library.go`, show a small conflict row with both values and two buttons. The row must remain after a restart. **Check:** a saved conflict is visible, and choosing one value clears it.
+8. Add a test that runs two clients against one fake server: both start at version 1, one applies, the other conflicts, then retries. **Check:** the final value matches the chosen policy and no operation is lost.
+9. Run `go test ./...`, `go test -race ./internal/app ./internal/progress`, and repeat the same operation twice through the queue. **Check:** both commands exit 0 and the duplicate does not change the version.
+
+## Check your work
+
+- [ ] A local write and its queue entry are saved together.
+- [ ] The queue survives a restart.
+- [ ] A duplicate key does not apply twice.
+- [ ] A base-version conflict stops dependent operations.
+- [ ] The reader can see and resolve the conflict.
+- [ ] No operation is removed before it applies or is resolved.
+
+## If it fails
+
+- **The same progress change applies twice:** the key is built from the operation ID or a timestamp. Build it from the record and the intended effect, such as `finish-blue-1`.
+- **A replay returns a conflict instead of duplicate:** the duplicate check runs after the base-version check. Check `Applied` first.
+- **The queue loses an operation on restart:** the in-memory append happens before the save, and the save fails. Save the queue and the local value in one transaction, or reject the local change.
+- **A later operation applies over a conflict:** replay continues after the first error. Stop the series at that operation and leave the rest queued.
+- **The conflict row disappears after a reload:** the row is built from transient UI state. Persist the conflict with both values and the operation key.
+- **Two clients overwrite each other with the same value:** a matching value is not proof of safety. Still check the key and version; the next operation may depend on the version.

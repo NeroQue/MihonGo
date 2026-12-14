@@ -1,0 +1,184 @@
+# 82. Metadata editor
+
+**Time:** 75 min
+**Builds on:** [Lesson 81 — Series metadata](81-series-metadata.md) and [Lesson 53 — Settings drafts](../book-5-product/53-settings-draft.md). You need: validated `SeriesMeta` and the draft pattern from settings.
+
+An editor must not write to the store on every key press. Keep two values: the saved metadata and the draft the reader is changing. The difference between them is the dirty state. Cancel copies the saved value back. Save validates first, writes once, and only then replaces the saved value.
+
+Use a map for field errors, not one error string. A form with an empty title and an unknown status should mark both fields. A single message makes the reader fix one problem, save, and discover the next. A map lets the form put the message beside each input.
+
+The draft owns three small rules. It is dirty when the current value differs from the saved value. It is valid when every field passes its own check. It saves only when the map is empty. The store can still fail after validation; on that error the draft stays dirty and the saved value stays unchanged.
+
+The lab models these rules without a window. The map is sorted before printing because Go map order is random. The same sorted order belongs in the form so the first error does not jump around.
+
+## Type this
+
+```go
+package main
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+type Meta struct {
+	Title  string
+	Author string
+	Status string
+}
+
+type Draft struct {
+	saved   Meta
+	current Meta
+	errors  map[string]string
+}
+
+func NewDraft(saved Meta) *Draft {
+	return &Draft{
+		saved:   saved,
+		current: saved,
+		errors:  map[string]string{},
+	}
+}
+
+func (d *Draft) SetTitle(value string) {
+	d.current.Title = value
+	delete(d.errors, "title")
+}
+
+func (d *Draft) SetAuthor(value string) {
+	d.current.Author = value
+	delete(d.errors, "author")
+}
+
+func (d *Draft) SetStatus(value string) {
+	d.current.Status = value
+	delete(d.errors, "status")
+}
+
+func (d *Draft) Dirty() bool {
+	return d.current != d.saved
+}
+
+func (d *Draft) Validate() map[string]string {
+	errors := map[string]string{}
+	title := strings.TrimSpace(d.current.Title)
+	author := strings.TrimSpace(d.current.Author)
+	if title == "" {
+		errors["title"] = "title is required"
+	}
+	if len([]rune(author)) > 80 {
+		errors["author"] = "author is longer than 80 characters"
+	}
+	switch d.current.Status {
+	case "ongoing", "completed", "paused", "dropped", "planned":
+	default:
+		errors["status"] = "choose a status"
+	}
+	d.errors = errors
+	return errors
+}
+
+func (d *Draft) ErrorList() []string {
+	keys := make([]string, 0, len(d.errors))
+	for key := range d.errors {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	list := make([]string, 0, len(keys))
+	for _, key := range keys {
+		list = append(list, key+": "+d.errors[key])
+	}
+	return list
+}
+
+func (d *Draft) Save() (Meta, map[string]string) {
+	errors := d.Validate()
+	if len(errors) > 0 {
+		return d.saved, errors
+	}
+	d.saved = d.current
+	return d.saved, nil
+}
+
+func (d *Draft) Cancel() {
+	d.current = d.saved
+	d.errors = map[string]string{}
+}
+
+func main() {
+	draft := NewDraft(Meta{Title: "Blue Hour", Author: "R. Vale", Status: "ongoing"})
+
+	draft.SetTitle("")
+	draft.SetStatus("reading")
+	fmt.Println("dirty after edit:", draft.Dirty())
+	draft.Validate()
+	fmt.Println("errors:", strings.Join(draft.ErrorList(), "; "))
+
+	saved, errors := draft.Save()
+	fmt.Println("save blocked:", len(errors) > 0)
+	fmt.Println("saved title:", saved.Title)
+
+	draft.SetTitle("Blue Hour")
+	draft.SetStatus("ongoing")
+	saved, errors = draft.Save()
+	if len(errors) > 0 {
+		panic("valid draft did not save")
+	}
+	fmt.Println("saved:", saved.Title, "|", saved.Status)
+	draft.SetTitle("Temporary")
+	draft.Cancel()
+	fmt.Println("dirty after cancel:", draft.Dirty())
+}
+```
+
+`Draft.Save` returns the old saved value when validation fails. That makes the failure visible and prevents a caller from using a half-updated value. The real save handler still has one more step: call the store. If the store returns an error, do not assign the draft to the saved value.
+
+`Cancel` does not call the store. It only copies the saved value back. A cancel that writes is a save with a different button label.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+dirty after edit: true
+errors: status: choose a status; title: title is required
+save blocked: true
+saved title: Blue Hour
+saved: Blue Hour | ongoing
+dirty after cancel: false
+```
+
+## Your turn
+
+Build the model first. Then bind it to the form. Do not connect a key press directly to the store.
+
+1. Add a draft type beside the series screen in `internal/ui/series.go`. It holds the saved `SeriesMeta`, the current `SeriesMeta`, and a `map[string]string` of field errors. **Check:** `go build ./internal/ui` passes and a zero screen does not panic when its draft is read.
+2. Add setters for title, author and status. A setter changes only its field and clears that field's old error. It must not save. **Check:** edit each field in turn; the store write count stays at zero.
+3. Add `Dirty`, `Validate`, `Save` and `Cancel`. `Dirty` compares the current and saved values. `Validate` fills the error map for every bad field. **Check:** two bad fields produce two map entries, not one.
+4. Make `Save` return an error and leave the draft dirty when validation fails. On success, call the store once, then replace the saved value. **Check:** a failed validation causes zero store calls; a successful save causes exactly one.
+5. Make a store error keep the draft dirty and keep the saved value unchanged. Show the store error in the form. **Check:** a fake store that returns an error leaves the old title in the saved value and the new title in the draft.
+6. Bind the three fields in the Fyne form. Show each error under its field after a save attempt. Do not clear a typed value when validation fails. **Check:** an empty title shows its message and the status field keeps its chosen value.
+7. Add a cancel button. Cancel restores every field, clears the error map and leaves the store untouched. **Check:** change two fields, cancel, and read back the original values with zero store calls.
+8. Run `go test ./...` and `go test -race ./...`, then compare the demo with `demo.txt`. **Check:** both tests exit 0 and the diff is empty.
+
+## Check your work
+
+- [ ] Typing changes the draft, not the saved value.
+- [ ] Every invalid field gets its own message.
+- [ ] A failed save keeps the draft dirty and the store unchanged.
+- [ ] Cancel restores all fields and clears all errors.
+- [ ] A successful save writes once and updates the saved value.
+
+## If it fails
+
+- **The store saves on every key press:** the entry callback calls `Save` directly. Point it at a setter that only changes the draft.
+- **Only one error appears:** `Validate` returns on its first bad field. Fill the map for every field, then return it.
+- **The typed value disappears after a failed save:** the handler reloads the form from the saved value. Keep the draft on failure and show the errors.
+- **Cancel leaves one field changed:** `Cancel` copies field by field and misses one. Assign the whole saved struct, then replace the error map.
+- **A valid draft still reports an error:** trim only for validation, but compare the original current value when checking dirty state. Do not trim the reader's input in place.

@@ -1,0 +1,160 @@
+# 71. The extension manifest
+
+**Time:** 60 min
+**Builds on:** [Lesson 33 — Settings and paths](../book-3-core/33-settings-and-paths.md) and [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md). You need: a config folder and the source contract.
+
+An extension adds a source without a new build of the app. The safe version is **data**, not a downloaded program. A small JSON manifest says where the source lives and which four URLs it uses.
+
+This is a new declarative format. It is not a Tachiyomi or Mihon extension: those are compiled programs, and running one safely needs a sandbox. This course keeps extensions as data so the app stays portable and the risk stays small.
+
+This is how a repository can offer extensions on every platform. The app reads the manifest, checks it, and talks to the same HTTP endpoints as any other source.
+
+The full field table, the index format and the four response shapes are in [the extension format reference](../reference/extensions.md).
+
+## Type this
+
+```go
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"regexp"
+	"strings"
+)
+
+type Endpoints struct {
+	Search   string `json:"search"`
+	Series   string `json:"series"`
+	Chapters string `json:"chapters"`
+	Pages    string `json:"pages"`
+}
+
+type Manifest struct {
+	ID        string    `json:"id"`
+	Name      string    `json:"name"`
+	Version   string    `json:"version"`
+	BaseURL   string    `json:"baseURL"`
+	Language  string    `json:"language,omitempty"`
+	NSFW      bool      `json:"nsfw,omitempty"`
+	Endpoints Endpoints `json:"endpoints"`
+}
+
+var (
+	idPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
+	versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
+)
+
+func (m Manifest) Validate() error {
+	if !idPattern.MatchString(m.ID) {
+		return fmt.Errorf("extension: invalid id %q", m.ID)
+	}
+	if strings.TrimSpace(m.Name) == "" {
+		return fmt.Errorf("extension %s: empty name", m.ID)
+	}
+	if !versionPattern.MatchString(m.Version) {
+		return fmt.Errorf("extension %s: invalid version %q", m.ID, m.Version)
+	}
+	u, err := url.Parse(m.BaseURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return fmt.Errorf("extension %s: invalid base URL", m.ID)
+	}
+	for name, endpoint := range map[string]string{
+		"search":   m.Endpoints.Search,
+		"series":   m.Endpoints.Series,
+		"chapters": m.Endpoints.Chapters,
+		"pages":    m.Endpoints.Pages,
+	} {
+		if !strings.HasPrefix(endpoint, "/") || strings.ContainsAny(endpoint, " \t") {
+			return fmt.Errorf("extension %s: bad %s endpoint", m.ID, name)
+		}
+	}
+	return nil
+}
+
+const good = `{
+  "id": "example",
+  "name": "Example Source",
+  "version": "1.0.0",
+  "baseURL": "https://example.test",
+  "language": "en",
+  "endpoints": {
+    "search": "/search?q={query}&page={page}",
+    "series": "/series/{id}",
+    "chapters": "/series/{id}/chapters",
+    "pages": "/chapters/{id}/pages"
+  }
+}`
+
+const bad = `{
+  "id": "Example Source",
+  "name": "Bad",
+  "version": "1.0.0",
+  "baseURL": "https://example.test",
+  "endpoints": {
+    "search": "/search",
+    "series": "/series/{id}",
+    "chapters": "/series/{id}/chapters",
+    "pages": "/chapters/{id}/pages"
+  }
+}`
+
+func main() {
+	var m Manifest
+	if err := json.Unmarshal([]byte(good), &m); err != nil {
+		fmt.Println("decode:", err)
+		return
+	}
+	if err := m.Validate(); err != nil {
+		fmt.Println("good:", err)
+		return
+	}
+	fmt.Printf("%s %s: %d endpoints\n", m.ID, m.Version, 4)
+
+	var b Manifest
+	if err := json.Unmarshal([]byte(bad), &b); err != nil {
+		fmt.Println("decode:", err)
+		return
+	}
+	fmt.Println("bad:", b.Validate())
+}
+```
+
+The ID is lower-case and stable. It is the prefix for every remote ID, so a user can install two sources that both call a series `blue` without a collision. The version has three numbers so the app can compare updates without guessing.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+example 1.0.0: 4 endpoints
+bad: extension: invalid id "Example Source"
+```
+
+## Your turn
+
+The manifest is data, so every rule is a test.
+
+1. Add `internal/extensions/manifest.go` with `Manifest` and `Endpoints`. **Check:** a valid fixture decodes with all four endpoints.
+2. Add `Validate` for the ID, name, version, base URL and endpoints. **Check:** each bad fixture returns a different, useful error.
+3. Write one test for a valid manifest and one for each rejection. Run `go test ./internal/extensions`. **Check:** every rejection test fails for the intended reason, not a shared error.
+4. Store installed manifests in `internal/extensions/repository.go`. **Check:** a save and reload keeps the endpoints unchanged.
+
+## Check your work
+
+- [ ] The ID rejects capitals and an empty value.
+- [ ] The version has exactly three number groups.
+- [ ] The base URL is `http` or `https` and has a host.
+- [ ] All four endpoints start with `/`.
+
+## If it fails
+
+- **A capital ID passes:** the pattern is case-sensitive; check it before `strings.ToLower`.
+- **An empty endpoint passes:** check `HasPrefix(endpoint, "/")` for every field, not only search.
+- **The error names the wrong field:** validate one field at a time and include its name.
+- **A downloaded manifest runs code:** stop. This format is data only; there is no loader.

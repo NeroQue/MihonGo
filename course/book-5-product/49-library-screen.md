@@ -1,0 +1,120 @@
+# 49. The library screen
+
+**Time:** 75 min
+**Builds on:** [Lesson 48 — Library state and filter](48-library-state.md). You need: `apply`, the full list and the shown list.
+
+## Type this
+
+One state goes in. A list of rows comes out. The function never fetches and never reads a widget.
+
+In the app, this is `internal/ui/library.go`.
+
+```go
+package main
+
+import "fmt"
+
+type Status int
+
+const (
+	Idle Status = iota
+	Loading
+	Ready
+	Failed
+)
+
+type Series struct {
+	Title  string
+	Unread int
+}
+
+type State struct {
+	Status Status
+	Err    string
+	Query  string
+	All    []Series
+	Shown  []Series
+}
+
+func render(s State) []string {
+	switch s.Status {
+	case Idle:
+		return []string{"No series yet. Choose a folder."}
+	case Loading:
+		return []string{"Loading..."}
+	case Failed:
+		return []string{"Could not load: " + s.Err}
+	}
+	rows := make([]string, 0, len(s.Shown))
+	for _, series := range s.Shown {
+		rows = append(rows, fmt.Sprintf("%s (%d unread)", series.Title, series.Unread))
+	}
+	if len(rows) == 0 {
+		return []string{"No match for " + s.Query}
+	}
+	return rows
+}
+
+func main() {
+	s := State{Status: Idle}
+	fmt.Println(render(s)[0])
+
+	s = State{Status: Loading}
+	fmt.Println(render(s)[0])
+
+	s = State{Status: Failed, Err: "permission denied"}
+	fmt.Println(render(s)[0])
+
+	s = State{
+		Status: Ready,
+		All:    []Series{{Title: "Blue Hour", Unread: 3}, {Title: "Paper Moon"}},
+		Shown:  []Series{{Title: "Blue Hour", Unread: 3}},
+	}
+	for _, row := range render(s) {
+		fmt.Println(row)
+	}
+
+	s.Query = "zzz"
+	s.Shown = nil
+	fmt.Println(render(s)[0])
+}
+```
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+No series yet. Choose a folder.
+Loading...
+Could not load: permission denied
+Blue Hour (3 unread)
+No match for zzz
+```
+
+## Your turn
+
+The model already knows how to render each state.
+
+1. In `internal/ui/library.go`, replace the text rows with a `widget.List`. The list length comes from `State.Shown`. **Check:** the window shows one row for each shown series, not a blank list.
+2. Build each row from the series title and unread count. Add one button with the label `Open`. Its callback pushes the series route. **Check:** clicking Open on the second row opens that series, not the first one.
+3. Show the empty state when there are no series, the loading state while a scan runs, and the error state when a scan fails. Do not show `No match` for an empty library; that is a different state. **Check:** each of the four states shows its own sentence.
+4. Test the model with all four states before you open the window. Then open the window and check each state by hand. **Check:** the empty state appears before any folder is added, and the error state appears when the scan returns an error.
+
+## Check your work
+
+- [ ] The list length matches `State.Shown`.
+- [ ] Open carries the selected series ID into the route.
+- [ ] Empty, loading, error and ready are four different screens.
+- [ ] A filter refresh updates the rows without reopening the window.
+
+## If it fails
+
+- **The list is blank:** return the row count from `Len`, and make `CreateItem` return a real widget.
+- **The Open button opens the wrong series:** capture the row value inside the callback. Do not use the loop variable after the loop ends.
+- **Every state says `No match`:** check `Status` before you check the length of `Shown`.
+- **The list does not update after a filter:** call `Refresh` after you replace `Shown`.

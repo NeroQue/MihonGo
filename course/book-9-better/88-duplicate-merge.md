@@ -1,0 +1,195 @@
+# 88. Duplicate merge
+
+**Time:** 75 min
+**Builds on:** [Lesson 49 — The library screen](../book-5-product/49-library-screen.md) and [Lesson 50 — Continue reading and async load](../book-5-product/50-continue-and-async.md). You need: library rows, chapter counts and saved progress.
+
+Two rows can point at the same series. One may come from a folder, another from a source, and their titles may differ by case, spaces or punctuation. Deleting one row without a plan loses chapters, tags and progress.
+
+A merge has three separate steps. **Detection** finds candidates. **Planning** decides which row stays and what data wins. **Applying** writes the result once, with a backup.
+
+Keep the plan visible before you apply it. The user must see the primary title, the chapters that will move, and the rows that will disappear. A merge is not a good place for a silent guess.
+
+## Type this
+
+The lab finds three rows with the same normalized title and author. It keeps the row with the most chapters, unions the tags, counts the chapters, and applies the plan twice to show that the second apply changes nothing.
+
+```go
+package main
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+	"unicode"
+)
+
+type Series struct {
+	ID       string
+	Title    string
+	Author   string
+	Tags     []string
+	Chapters int
+}
+
+func norm(s string) string {
+	var b strings.Builder
+	for _, r := range strings.ToLower(s) {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsSpace(r) {
+			b.WriteRune(r)
+		} else {
+			b.WriteRune(' ')
+		}
+	}
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
+func key(s Series) string {
+	return norm(s.Title) + "|" + norm(s.Author)
+}
+
+type Plan struct {
+	Key      string
+	Primary  Series
+	Remove   []string
+	Tags     []string
+	Chapters int
+}
+
+func BuildPlan(group []Series) (Plan, bool) {
+	if len(group) < 2 {
+		return Plan{}, false
+	}
+	work := append([]Series(nil), group...)
+	slices.SortFunc(work, func(a, b Series) int {
+		if a.Chapters != b.Chapters {
+			if a.Chapters > b.Chapters {
+				return -1
+			}
+			return 1
+		}
+		return strings.Compare(a.ID, b.ID)
+	})
+	plan := Plan{Key: key(work[0]), Primary: work[0]}
+	tags := make(map[string]bool)
+	for _, s := range work {
+		plan.Chapters += s.Chapters
+		if s.ID != plan.Primary.ID {
+			plan.Remove = append(plan.Remove, s.ID)
+		}
+		for _, tag := range s.Tags {
+			tag = norm(tag)
+			if tag != "" {
+				tags[tag] = true
+			}
+		}
+	}
+	for tag := range tags {
+		plan.Tags = append(plan.Tags, tag)
+	}
+	slices.Sort(plan.Tags)
+	slices.Sort(plan.Remove)
+	return plan, true
+}
+
+func Apply(plan Plan, all map[string]Series) int {
+	merged := plan.Primary
+	merged.Tags = append([]string(nil), plan.Tags...)
+	merged.Chapters = plan.Chapters
+	if old, ok := all[merged.ID]; ok && slices.Equal(old.Tags, merged.Tags) && old.Chapters == merged.Chapters {
+		clean := true
+		for _, id := range plan.Remove {
+			if _, exists := all[id]; exists {
+				clean = false
+				break
+			}
+		}
+		if clean {
+			return 0
+		}
+	}
+	all[merged.ID] = merged
+	for _, id := range plan.Remove {
+		delete(all, id)
+	}
+	return 1
+}
+
+func main() {
+	rows := []Series{
+		{ID: "s1", Title: "Blue Hour", Author: "Ana", Tags: []string{"drama", "classic"}, Chapters: 6},
+		{ID: "s2", Title: "blue-hour", Author: "ANA", Tags: []string{"drama", "mystery"}, Chapters: 2},
+		{ID: "s3", Title: "Blue  Hour", Author: "Ana", Tags: []string{"mystery"}, Chapters: 1},
+	}
+	groups := make(map[string][]Series)
+	for _, s := range rows {
+		groups[key(s)] = append(groups[key(s)], s)
+	}
+	plan, ok := BuildPlan(groups["blue hour|ana"])
+	if !ok {
+		fmt.Println("no duplicates")
+		return
+	}
+	fmt.Printf("groups=%d key=%s\n", len(groups), plan.Key)
+	fmt.Printf("primary=%s merged-chapters=%d tags=%s remove=%s\n",
+		plan.Primary.ID, plan.Chapters, strings.Join(plan.Tags, ", "), strings.Join(plan.Remove, ", "))
+
+	state := make(map[string]Series)
+	for _, s := range rows {
+		state[s.ID] = s
+	}
+	fmt.Printf("applied=%d\n", Apply(plan, state))
+	fmt.Printf("again=%d\n", Apply(plan, state))
+}
+```
+
+`norm` drops punctuation, folds case and collapses spaces. `key` joins the normalized title and author. That is deliberately conservative: if two rows have different authors, they do not merge without a user decision.
+
+The primary is the row with the most chapters. A tie falls back to the ID, which makes the result stable. Tags are unioned, not replaced. Chapter counts are summed because the plan will move every chapter to the primary row.
+
+`Apply` compares the merged value with the current primary and checks that every removed row is gone. If both conditions are true, it returns zero. That is idempotency: a retry after a save error does not count as a second change.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+groups=1 key=blue hour|ana
+primary=s1 merged-chapters=9 tags=classic, drama, mystery remove=s2, s3
+applied=1
+again=0
+```
+
+## Your turn
+
+Build detection first, then show the plan, then apply it. Do not merge automatically.
+
+1. Add a normalized key function next to the library model in `internal/library/store.go`. It must fold case, trim, collapse spaces and ignore punctuation. **Check:** `Blue Hour`, `blue-hour` and `BLUE  HOUR` produce the same key.
+2. Group series by title and author. Keep groups with two or more rows, and sort the group IDs. **Check:** two rows with the same title but different authors stay in separate groups.
+3. Build a merge plan. Put the row with the most chapters first; break a tie with the ID; list the rows to remove; copy the primary title. **Check:** running the same input twice produces the same primary and removal order.
+4. Union the tags. Normalize each tag, drop empty tags, and sort the result. Do not keep duplicate tags. **Check:** `Drama`, `drama ` and `mystery` produce two tags in fixed order.
+5. Sum chapter counts in the plan. In the apply step, move every chapter to the primary series ID and rewrite its `SeriesID`. **Check:** the primary has nine chapters and no chapter keeps a removed series ID.
+6. Decide the progress rule. Keep the primary progress if it has a later `UpdatedAt`; otherwise keep the removed row with the most pages read. **Check:** a test with two progress records keeps exactly one, with the later page.
+7. Apply the plan in one save and make apply idempotent. Write the backup before the change, update the primary, delete the removed rows and their progress, then save. If the save fails, restore the backup; a second apply returns zero changes and does not touch the store. **Check:** a fake saver that fails leaves the original three rows intact, and a second apply sees one save, not two.
+8. Add a confirmation screen. It shows the primary title, the chapter total, the tag union and the rows that will disappear. **Check:** cancel changes nothing; confirm calls apply once.
+
+## Check your work
+
+- [ ] The duplicate key uses normalized title and author.
+- [ ] The primary choice is stable when chapter counts tie.
+- [ ] Tags are unioned and sorted, not replaced.
+- [ ] Every chapter points at the primary after the merge.
+- [ ] One progress record survives, and it is the chosen one.
+- [ ] A failed save restores the original rows.
+
+## If it fails
+
+- **Two different authors merge:** the key must include the author. Do not key on title alone.
+- **The primary changes between runs:** sort ties by ID, not by map order.
+- **A chapter points at a deleted series:** update `SeriesID` for every chapter before deleting the old rows.
+- **Tags disappear after merge:** start with a set and union all rows; do not copy only the primary tags.
+- **The second apply deletes another row:** check that removed IDs are absent before returning zero, and never reuse the removal list as a delete list without validation.
+- **A failed save leaves half a merge:** save a backup first and restore it on error. Do not delete rows before the new state is written.

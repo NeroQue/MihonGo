@@ -1,0 +1,197 @@
+# 102. Health scheduler
+
+**Time:** 60 min
+**Builds on:** [Lesson 79 — Source health](../book-8-measure/79-source-health.md) and [Lesson 80 — Wire the screens](../book-8-measure/80-wire-screens.md). You need: a health probe, a source list and a clock you can replace in tests.
+
+A health probe is useful only if it runs again later. A **scheduler** decides when the next probe is due. It stores three things for each source: the last check, the next check and the number of failures in a row.
+
+Do not probe every source at the same moment. Add **jitter**, a small stable delay per source. Jitter spreads the requests and makes a restart less likely to hit every source at once.
+
+When a probe fails, wait longer before the next try. This is **backoff**. A failure should not turn into a tight retry loop. Cap the wait so a source is not abandoned forever.
+
+The scheduler must not hold a lock while the network call runs. Take the due list, release the lock, probe, then record each result. Otherwise one slow source blocks every row and every button.
+
+## Type this
+
+This program creates two schedules, records one success and one failure, and asks which source is due next. Times are UTC and fixed. In the app, this state belongs beside `internal/extensions/health.go`.
+
+```go
+package main
+
+import (
+	"fmt"
+	"sort"
+	"time"
+)
+
+type Entry struct {
+	ID       string
+	Last     time.Time
+	Next     time.Time
+	Failures int
+}
+
+type Scheduler struct {
+	Interval   time.Duration
+	MaxBackoff time.Duration
+	Jitter     func(string) time.Duration
+	Entries    map[string]*Entry
+}
+
+func NewScheduler(interval, max time.Duration, jitter func(string) time.Duration) *Scheduler {
+	if max < interval {
+		max = interval
+	}
+	return &Scheduler{
+		Interval:   interval,
+		MaxBackoff: max,
+		Jitter:     jitter,
+		Entries:    make(map[string]*Entry),
+	}
+}
+
+func (s *Scheduler) Add(id string, now time.Time) {
+	s.Entries[id] = &Entry{ID: id, Next: now}
+}
+
+func (s *Scheduler) jitter(id string) time.Duration {
+	if s.Jitter == nil {
+		return 0
+	}
+	return s.Jitter(id)
+}
+
+func (s *Scheduler) Due(ids []string, now time.Time) []string {
+	ordered := append([]string(nil), ids...)
+	sort.Strings(ordered)
+	var due []string
+	for _, id := range ordered {
+		entry := s.Entries[id]
+		if entry != nil && !entry.Next.After(now) {
+			due = append(due, id)
+		}
+	}
+	return due
+}
+
+func (s *Scheduler) Record(id string, ok bool, at time.Time) {
+	entry := s.Entries[id]
+	if entry == nil {
+		s.Add(id, at)
+		entry = s.Entries[id]
+	}
+	if ok {
+		entry.Failures = 0
+		entry.Next = at.Add(s.Interval + s.jitter(id))
+	} else {
+		entry.Failures++
+		backoff := s.Interval * 2
+		for i := 1; i < entry.Failures && backoff < s.MaxBackoff; i++ {
+			backoff *= 2
+		}
+		if backoff > s.MaxBackoff {
+			backoff = s.MaxBackoff
+		}
+		entry.Next = at.Add(backoff + s.jitter(id))
+	}
+	entry.Last = at
+}
+
+func (s *Scheduler) Line(id string) string {
+	entry := s.Entries[id]
+	state := "ok"
+	if entry.Failures > 0 {
+		state = fmt.Sprintf("failed %d", entry.Failures)
+	}
+	return fmt.Sprintf("%s: %s next %s last %s", id, state, stamp(entry.Next), stamp(entry.Last))
+}
+
+func stamp(t time.Time) string {
+	return t.UTC().Format("2006-01-02 15:04:05 UTC")
+}
+
+func printDue(s *Scheduler, ids []string, now time.Time) {
+	due := s.Due(ids, now)
+	fmt.Printf("due %s:", stamp(now))
+	for i, id := range due {
+		if i > 0 {
+			fmt.Print(",")
+		}
+		fmt.Printf(" %s", id)
+	}
+	fmt.Println()
+}
+
+func main() {
+	base := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	s := NewScheduler(time.Minute, 8*time.Minute, func(id string) time.Duration {
+		if id == "alpha" {
+			return time.Second
+		}
+		return 2 * time.Second
+	})
+	s.Add("alpha", base)
+	s.Add("beta", base)
+
+	printDue(s, []string{"beta", "alpha"}, base)
+	s.Record("alpha", true, base)
+	s.Record("beta", false, base)
+	fmt.Println(s.Line("alpha"))
+	fmt.Println(s.Line("beta"))
+	printDue(s, []string{"beta", "alpha"}, base.Add(61*time.Second))
+}
+```
+
+`Due` sorts the IDs, so a map of entries cannot change the output order. `Add` makes a source due immediately; the first probe is not delayed by jitter. `Record` writes the last check and the next check together, so the row cannot show one without the other.
+
+The first failure waits two intervals. The second waits four, and so on, until `MaxBackoff`. The jitter is added after the cap; a capped source still spreads out by its stable offset.
+
+In the app, a ticker asks for due sources every few seconds. It must pass a context to each probe and skip the next tick while that probe is still running. Two probes for one source would race on the same entry.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+due 2026-01-15 12:00:00 UTC: alpha, beta
+alpha: ok next 2026-01-15 12:01:01 UTC last 2026-01-15 12:00:00 UTC
+beta: failed 1 next 2026-01-15 12:02:02 UTC last 2026-01-15 12:00:00 UTC
+due 2026-01-15 12:01:01 UTC: alpha
+```
+
+## Your turn
+
+Keep the scheduler separate from the probe.
+
+1. `internal/extensions/health.go`: add an `Entry` and a `Scheduler` beside `HealthChecker`. The scheduler owns interval, maximum backoff, jitter, and a map from source ID to entry. **Check:** `go build ./internal/extensions` passes with no new network call.
+2. Add `Add`, `Due` and `Record`. `Due` returns IDs in sorted order. `Record` updates `Last`, `Next` and `Failures` under one lock. **Check:** a source added at a fixed time is due at that time, and a success sets a later next time.
+3. Add a stable jitter function. It takes the source ID and returns the same duration on every call. Do not use `math/rand` without a seed you store. **Check:** two calls for one ID return the same value; two different IDs can differ.
+4. Make the first failure wait two intervals, then double up to a maximum. Reset the failure count after a success. **Check:** failure one, two and the capped failure print the expected next times.
+5. `internal/ui/settings.go`: show the last check and the next check for each source. A source that has never been checked must say `never`, not a zero date. **Check:** the row contains both labels and the never-checked case does not show a year zero.
+6. `internal/app/library.go` or the settings owner: run a ticker. Collect due IDs, release the lock, probe with a timeout, then record every result. Do not start a second probe for an ID that is still running. **Check:** a slow fake probe leaves the UI responsive and produces one row after it returns.
+7. Add tests with a fixed clock: success, failure, cap, jitter and a source that is not due. **Check:** `go test ./internal/extensions ./internal/ui` passes without a network.
+8. Run the app's health path twice with the fixed clock. **Check:** both runs print the same next and last times.
+
+## Check your work
+
+- [ ] A new source is due once, then waits for its interval.
+- [ ] A failed source waits longer, up to the cap.
+- [ ] A success resets the failure count.
+- [ ] Two runs with the same clock produce the same times.
+- [ ] A source that was never checked says `never`.
+- [ ] No probe holds the scheduler lock during the call.
+- [ ] A slow probe cannot start twice for the same source.
+
+## If it fails
+
+- **Every source is due on every tick:** `Record` never updates `Next`, or the loop ignores `Due` and probes the full list. Probe only the returned IDs.
+- **The next time changes on each run:** jitter uses an unseeded random source or the current clock. Pass the ID and a stored seed; keep the clock injected.
+- **The failure wait never grows:** the backoff is reset before it is used, or the loop starts from the wrong count. Compute from `Failures`, then assign it.
+- **The wait grows without limit:** cap it with `MaxBackoff` after the doubling loop.
+- **The UI freezes while a source is down:** the probe runs inside the button or under the scheduler lock. Move the call outside the lock and update the row with `fyne.Do`.
+- **A source has two probes at once:** the ticker does not track in-flight IDs. Mark one in flight, skip it on the next tick, and clear the mark when the result is recorded.
+- **The time is different for two users:** format a UTC time. Do not print a local zone without its offset.

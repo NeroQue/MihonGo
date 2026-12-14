@@ -1,0 +1,145 @@
+# 97. Command palette
+
+**Time:** 75 min
+**Builds on:** [Lesson 96 — Keyboard map and help](96-keyboard-map.md). You need: action IDs, the reader key handler and a place to show a searchable list.
+
+A command palette is a list of things the app can do, filtered by what the reader types. It is not a second menu. Each command has one ID, one title, optional keywords and an enabled rule. The palette shows a disabled command with a reason instead of hiding it. Hiding it makes the reader think the feature is missing.
+
+The matching rule must be easy to explain. This lesson gives a title prefix the best score, a keyword match the next score and a title substring the lowest score. Ties are sorted by title. The result is stable, so the same query always shows the same order.
+
+## Type this
+
+The query `set` finds the settings command. The query `down` finds a disabled download command and shows why it cannot run. The disabled command stays visible because the reader may need to select a series first.
+
+```go
+package main
+
+import (
+	"fmt"
+	"sort"
+	"strings"
+)
+
+type Command struct {
+	ID       string
+	Title    string
+	Keywords []string
+	Enabled  bool
+	Reason   string
+}
+
+type Match struct {
+	Command Command
+	Score   int
+}
+
+func matches(c Command, query string) (int, bool) {
+	q := strings.ToLower(strings.TrimSpace(query))
+	if q == "" {
+		return 1, true
+	}
+	title := strings.ToLower(c.Title)
+	if strings.HasPrefix(title, q) {
+		return 3, true
+	}
+	for _, word := range c.Keywords {
+		if strings.EqualFold(word, q) {
+			return 2, true
+		}
+	}
+	if strings.Contains(title, q) {
+		return 1, true
+	}
+	for _, word := range c.Keywords {
+		if strings.Contains(strings.ToLower(word), q) {
+			return 1, true
+		}
+	}
+	return 0, false
+}
+
+func search(commands []Command, query string) []Match {
+	var out []Match
+	for _, c := range commands {
+		if score, ok := matches(c, query); ok {
+			out = append(out, Match{Command: c, Score: score})
+		}
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].Score != out[j].Score {
+			return out[i].Score > out[j].Score
+		}
+		return out[i].Command.Title < out[j].Command.Title
+	})
+	return out
+}
+
+func printMatches(label, query string, commands []Command) {
+	fmt.Println(label)
+	for _, m := range search(commands, query) {
+		state := "ready"
+		if !m.Command.Enabled {
+			state = "disabled: " + m.Command.Reason
+		}
+		fmt.Printf("%s | %s | %s\n", m.Command.ID, m.Command.Title, state)
+	}
+}
+
+func main() {
+	commands := []Command{
+		{ID: "settings", Title: "Open settings", Keywords: []string{"preferences", "config"}, Enabled: true},
+		{ID: "theme", Title: "Toggle theme", Keywords: []string{"dark", "light"}, Enabled: true},
+		{ID: "download-all", Title: "Download all", Keywords: []string{"queue", "offline"}, Enabled: false, Reason: "select a series"},
+	}
+	printMatches("query: set", "set", commands)
+	printMatches("query: down", "down", commands)
+}
+```
+
+The `Enabled` flag and the `Reason` are separate fields. A command can be enabled and still have a stale reason string; treat the reason as required only when the command is disabled. The view should show the reason, not a generic "not available".
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+query: set
+settings | Open settings | ready
+query: down
+download-all | Download all | disabled: select a series
+```
+
+## Your turn
+
+Build the palette from the outside in. Keep the command list in one place.
+
+1. In a new file beside `internal/ui/settings.go`, define `Command` with ID, title, keywords, an enabled function and a disabled reason. The enabled function takes the current screen state, so the palette does not copy the state. **Check:** a test with an empty state disables "Download all" with a non-empty reason, and a state with one selected series enables it.
+2. Add a command table that includes Settings, Theme, Search, Download all, Clear cache and Help. Give every command a unique ID and at least one keyword. **Check:** a test proves every ID is unique and every disabled command has a reason.
+3. Implement `Matches(query)` with the three scores from the lab. Treat an empty query as a score of 1 and return all commands in title order. **Check:** `set` returns Settings first, and an empty query returns all commands alphabetically.
+4. Add a palette overlay to the main window. Open it with the help key plus `P`, focus the entry, and close it with Escape. Do not leave the overlay open when the reader changes screens. **Check:** opening, typing and closing work without losing the current screen.
+5. On Enter, run the selected command once. A disabled command does nothing and keeps the palette open with its reason visible. **Check:** a fake command records one call when enabled, zero calls when disabled.
+6. In `internal/ui/reader_view.go`, route palette actions through the same action IDs as the keyboard map. Do not add a second switch for the same action. **Check:** a test changes one command and sees the same handler that the key press uses.
+7. In `internal/ui/library.go`, move the current-screen state needed by the enabled checks into one method. The palette calls that method; it does not inspect widgets directly. **Check:** changing the selected series changes the Download all row after a repaint.
+8. Run `go test ./...`, `go test -race ./internal/ui ./internal/reader`, and open the palette once. **Check:** both test commands exit 0, the arrow keys move the selection, and Enter runs only the highlighted command.
+
+## Check your work
+
+- [ ] One command table feeds the palette and the keyboard actions.
+- [ ] Matching is case-insensitive and has a stable order.
+- [ ] Disabled commands show a specific reason.
+- [ ] Escape closes the palette and returns focus to the previous screen.
+- [ ] Enter cannot run a disabled command.
+- [ ] No test opens a real window or contacts the network.
+
+## If it fails
+
+- **Typing `set` shows Theme first:** the score is being applied after the sort, or the sort compares the wrong field. Sort by score descending, then title ascending.
+- **A disabled row disappears:** the search filter checks `Enabled` before building results. Filter by text only; apply enabled state when the command runs.
+- **Enter runs two commands:** the key handler is registered twice, or the palette calls the action and the underlying button also fires. Register one Enter handler and stop the event from reaching the screen.
+- **The palette stays open after a screen change:** the overlay lives in a global variable. Close it when the router changes, or scope it to the current screen.
+- **The reason says "unavailable" instead of why:** the enabled function returns only a bool. Return a bool and a reason, or keep a separate reason method that the disabled check must fill.
+- **A command works from the palette but not from its key:** the two paths use different action IDs. Use one registry; the palette is only another caller.

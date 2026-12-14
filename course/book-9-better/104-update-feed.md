@@ -1,0 +1,182 @@
+# 104. Update feed
+
+**Time:** 75 min
+**Builds on:** [Lesson 60 — Library updates](../book-5-product/60-library-updates.md) and [Lesson 57 — Progress and history](../book-5-product/57-progress-history.md). You need: a chapter list, a way to save events and a clock.
+
+A library update is a **new chapter event**. The event says which series changed, which chapter is new and when the app learned it. It is not a copy of the chapter. The chapter belongs to the series; the event is the notification that the chapter arrived.
+
+Use the chapter ID as the identity. A chapter number can change when a source fixes a typo, but the ID should not. Store a key such as `seriesID/chapterID`. If that key is already seen, the event is a duplicate. Ignore it; do not add a second row and do not notify again.
+
+A feed has an **unread** state. Opening the feed is not the same as reading every item. Mark an item read when the reader opens it, or when the user presses a clear button. Keep the read flag with the event so it survives a restart.
+
+Notifications have a limit. If ten chapters arrive, do not show ten system notifications. Show the newest one, or a summary. The full list stays in the feed.
+
+## Type this
+
+This program adds chapters in three passes, ignores repeated IDs, marks one item read and limits the notification list. In the app, the event model belongs in `internal/updates/updates.go`.
+
+```go
+package main
+
+import (
+	"fmt"
+	"sort"
+	"time"
+)
+
+type Chapter struct {
+	ID    string
+	Title string
+}
+
+type Event struct {
+	Key      string
+	SeriesID string
+	Title    string
+	At       time.Time
+	Read     bool
+}
+
+type Feed struct {
+	Events     []Event
+	Seen       map[string]bool
+	Duplicates int
+}
+
+func NewFeed() *Feed {
+	return &Feed{Seen: make(map[string]bool)}
+}
+
+func (f *Feed) Add(series string, chapters []Chapter, at time.Time) []Event {
+	var fresh []Event
+	for _, chapter := range chapters {
+		key := series + "/" + chapter.ID
+		if f.Seen[key] {
+			f.Duplicates++
+			continue
+		}
+		f.Seen[key] = true
+		event := Event{Key: key, SeriesID: series, Title: chapter.Title, At: at}
+		f.Events = append(f.Events, event)
+		fresh = append(fresh, event)
+	}
+	return fresh
+}
+
+func (f *Feed) Unread() int {
+	count := 0
+	for _, event := range f.Events {
+		if !event.Read {
+			count++
+		}
+	}
+	return count
+}
+
+func (f *Feed) MarkRead(key string) bool {
+	for i := range f.Events {
+		if f.Events[i].Key == key {
+			f.Events[i].Read = true
+			return true
+		}
+	}
+	return false
+}
+
+func (f *Feed) Notices(limit int) []Event {
+	var unread []Event
+	for _, event := range f.Events {
+		if !event.Read {
+			unread = append(unread, event)
+		}
+	}
+	sort.SliceStable(unread, func(i, j int) bool {
+		if unread[i].At.Equal(unread[j].At) {
+			return unread[i].Key > unread[j].Key
+		}
+		return unread[i].At.After(unread[j].At)
+	})
+	if limit >= 0 && len(unread) > limit {
+		unread = unread[:limit]
+	}
+	return unread
+}
+
+func main() {
+	base := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	feed := NewFeed()
+	for _, event := range feed.Add("blue", []Chapter{{"c1", "Page one"}, {"c2", "Page two"}}, base) {
+		fmt.Println("new", event.Key)
+	}
+	for _, event := range feed.Add("blue", []Chapter{{"c2", "Page two"}, {"c3", "Page three"}}, base.Add(time.Minute)) {
+		fmt.Println("new", event.Key)
+	}
+	feed.Add("blue", []Chapter{{"c1", "Page one"}, {"c2", "Page two"}, {"c3", "Page three"}}, base.Add(2*time.Minute))
+	fmt.Printf("duplicates=%d\n", feed.Duplicates)
+	fmt.Printf("unread=%d\n", feed.Unread())
+	feed.MarkRead("blue/c2")
+	fmt.Printf("unread=%d\n", feed.Unread())
+	for _, event := range feed.Notices(1) {
+		fmt.Println("notice", event.Key)
+	}
+}
+```
+
+The second pass adds only `c3`. The third pass adds nothing and counts three more duplicates. The run's duplicate count is four: one from the second pass and three from the third. The feed keeps one event per key, even when a source returns the same chapter with a changed title.
+
+`Notices` sorts by time, newest first, then by key. The limit is applied after the sort, so the single notice is the newest unread chapter. A limit of `-1` means no limit; a limit of `0` means no notifications.
+
+In the real app, the first chapter sync of a new series is not an update. Mark its chapters seen without creating events. Otherwise a new library shows a notification for every chapter the user just added.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+new blue/c1
+new blue/c2
+new blue/c3
+duplicates=4
+unread=3
+unread=2
+notice blue/c3
+```
+
+## Your turn
+
+Keep events separate from the chapter table.
+
+1. `internal/updates/updates.go`: add `Event` with a stable key, series ID, title, time and read flag. Add a feed value with a `Seen` map. **Check:** `go build ./internal/updates` passes and a zero feed can add one event without panicking.
+2. Change `Check` to return new events as well as the chapters. Build the key from the series ID and chapter ID. **Check:** two calls with the same chapter produce one event and one duplicate count.
+3. `internal/library/store.go`: save the feed and its seen keys. On load, keep the read flags. **Check:** a save and reload does not add the same chapter again.
+4. Mark the first sync of a new series as seen without events. Pass a flag such as `bootstrap`. **Check:** a newly added series with three chapters creates zero unread events.
+5. `internal/ui/series.go` or the library update view: show the unread count and mark one event read. **Check:** opening an event lowers the visible count by one.
+6. Add a notification limit in the settings or update path. Default to one summary, not one notice per chapter. **Check:** five new chapters produce one notice and five feed rows.
+7. Add tests with a fixed clock: duplicate, read, reload, notification limit and first sync. **Check:** `go test ./internal/updates ./internal/library ./internal/ui` passes without a network.
+8. Run the demo update path twice with the same chapters. **Check:** the second run adds zero events and the duplicate count grows by the number of chapters.
+
+Do not use the chapter title as the key. Titles get edited. Do not use only the chapter number; two sources can number a chapter differently. Store both values for display, but deduplicate on the ID.
+
+## Check your work
+
+- [ ] A repeated chapter creates no second event.
+- [ ] A new chapter creates one event.
+- [ ] Read state survives a reload.
+- [ ] The unread count matches the rows.
+- [ ] A notification limit caps system notices.
+- [ ] The first sync of a series does not notify.
+- [ ] The newest unread event is the one limited to one notice.
+
+## If it fails
+
+- **Every sync adds the whole chapter list:** the seen map is rebuilt on each call or is not saved. Load it with the feed and save it after new events.
+- **The first sync floods the feed:** the bootstrap flag is missing. Mark the initial chapters seen before you compare.
+- **Read count goes negative or never drops:** `MarkRead` updates a copy of the event. Iterate by index and write back to `f.Events[i]`.
+- **Two chapters get one key:** the key uses only the series ID or only the chapter number. Include the chapter ID.
+- **The limit shows the oldest items:** the list is not sorted before the slice, or it is sorted oldest first. Sort newest first, then cut.
+- **Notifications repeat after restart:** the event is saved but the seen key is not. Persist both, or rebuild seen from events at load.
+- **A title edit creates a new event:** the key contains the title. Remove the title from the key.

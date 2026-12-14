@@ -1,0 +1,200 @@
+# 103. HTTP cache
+
+**Time:** 75 min
+**Builds on:** [Lesson 37 — One HTTP client: retry](../book-4-sources/37-http-retry.md) and [Lesson 45 — Cancellation and caches](../book-4-sources/45-cancel-and-cache.md). You need: the HTTP client, a response body and an injected clock.
+
+A cache saves a response so the next request can be cheaper. A **time to live** (TTL) says how long the saved copy is fresh. Before the TTL ends, return the copy and make no request. After it ends, the copy is stale.
+
+A stale copy is not useless. The server may reply `304 Not Modified`. That means the copy is still correct. The request sends a **validator**: `If-None-Match` with the saved ETag, or `If-Modified-Since` with the saved Last-Modified time. A 304 has no body, so keep the saved body and start a new TTL.
+
+If the network fails while the copy is stale, **stale-if-error** can show the old body with a warning. Use this only for temporary failures: a timeout, a connection error or a 5xx. A 404 or a 401 is an answer; do not hide it behind old data.
+
+## Type this
+
+This program runs one cache through a miss, a fresh hit, a 304, a failed refresh and a real update. Nothing touches the network. In the app, the cache belongs in `internal/httpclient/client.go`.
+
+```go
+package main
+
+import (
+	"errors"
+	"fmt"
+	"time"
+)
+
+type Response struct {
+	Status       int
+	Body         []byte
+	ETag         string
+	LastModified string
+}
+
+type Validators struct {
+	ETag         string
+	LastModified string
+}
+
+type Entry struct {
+	Body         []byte
+	ETag         string
+	LastModified string
+	StoredAt     time.Time
+	ExpiresAt    time.Time
+}
+
+type Cache struct {
+	Entries map[string]Entry
+	Now     func() time.Time
+}
+
+func (c *Cache) Load(url string, ttl time.Duration, fetch func(Validators) (Response, error)) ([]byte, string, error) {
+	now := c.Now()
+	entry, ok := c.Entries[url]
+	if ok && now.Before(entry.ExpiresAt) {
+		return entry.Body, "fresh", nil
+	}
+
+	response, err := fetch(Validators{ETag: entry.ETag, LastModified: entry.LastModified})
+	if err != nil {
+		if ok {
+			return entry.Body, "stale-if-error", nil
+		}
+		return nil, "error", err
+	}
+
+	switch response.Status {
+	case 304:
+		if !ok || len(entry.Body) == 0 {
+			return nil, "error", errors.New("cache: 304 without a saved body")
+		}
+		entry.StoredAt = now
+		entry.ExpiresAt = now.Add(ttl)
+		if response.ETag != "" {
+			entry.ETag = response.ETag
+		}
+		if response.LastModified != "" {
+			entry.LastModified = response.LastModified
+		}
+		c.Entries[url] = entry
+		return entry.Body, "revalidated", nil
+	case 200:
+		entry = Entry{
+			Body:         response.Body,
+			ETag:         response.ETag,
+			LastModified: response.LastModified,
+			StoredAt:     now,
+			ExpiresAt:    now.Add(ttl),
+		}
+		c.Entries[url] = entry
+		if ok {
+			return entry.Body, "updated", nil
+		}
+		return entry.Body, "fetched", nil
+	default:
+		return nil, "error", fmt.Errorf("cache: status %d", response.Status)
+	}
+}
+
+func stamp(t time.Time) string {
+	return t.UTC().Format("15:04")
+}
+
+func main() {
+	base := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	now := base
+	cache := &Cache{Entries: make(map[string]Entry), Now: func() time.Time { return now }}
+	fetches := 0
+	fetch := func(v Validators) (Response, error) {
+		fetches++
+		switch fetches {
+		case 1:
+			return Response{Status: 200, Body: []byte("v1"), ETag: `"one"`}, nil
+		case 2:
+			if v.ETag != `"one"` {
+				return Response{}, errors.New("missing etag")
+			}
+			return Response{Status: 304}, nil
+		case 3:
+			return Response{}, errors.New("temporary network error")
+		default:
+			return Response{Status: 200, Body: []byte("v2"), ETag: `"two"`}, nil
+		}
+	}
+
+	load := func(label string) {
+		body, state, err := cache.Load("https://example.test/chapters", time.Minute, fetch)
+		if err != nil {
+			fmt.Printf("%s %s %v\n", label, state, err)
+			return
+		}
+		fmt.Printf("%s %s %s\n", label, state, body)
+	}
+
+	load(stamp(now))
+	now = base.Add(30 * time.Second)
+	load(stamp(now))
+	now = base.Add(90 * time.Second)
+	load(stamp(now))
+	now = base.Add(2*time.Minute + 30*time.Second)
+	load(stamp(now))
+	now = base.Add(3 * time.Minute)
+	load(stamp(now))
+	fmt.Printf("fetches=%d\n", fetches)
+}
+```
+
+The cache key is the full URL. A query string is part of the key; a different query is a different resource. Do not include a password or a token in the key or in a log line. If a request needs an authorization header, the cached response belongs to that identity, not to everyone.
+
+The TTL starts when the body is stored or when a 304 confirms it. It does not start when the request was sent. A slow request must not get a longer life by accident.
+
+The fetch function returns an error for a temporary failure. A production client decides which status codes count as temporary. Keep that decision in one function and test it.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+12:00 fetched v1
+12:00 fresh v1
+12:01 revalidated v1
+12:02 stale-if-error v1
+12:03 updated v2
+fetches=4
+```
+
+## Your turn
+
+Add the cache without changing the public source behavior.
+
+1. `internal/httpclient/client.go`: add an `Entry` with body, ETag, Last-Modified, stored time and expiry. Add a cache map and a clock function to `Client`. **Check:** `go build ./internal/httpclient` passes and a zero value with a nil cache still sends the request.
+2. In `Get`, return a fresh entry before building a request. **Check:** two calls inside the TTL make one fake request, and both return the same body.
+3. Add `If-None-Match` from the ETag and `If-Modified-Since` from the stored time. On 304, return the saved body and refresh the expiry. **Check:** the fake transport sees the validator header and the call returns the first body.
+4. Add stale-if-error for a transport error and for 5xx. Do not use it for 404 or 401. **Check:** a timeout with a cached body returns the body plus a stale state; a 404 returns the 404 error.
+5. Normalize the cache key: lower-case the host, keep the path and query, drop the fragment. Do not cache two different users under one key. **Check:** `https://EXAMPLE.test/a?q=1` and a different query are separate entries.
+6. Add tests with a fake `RoundTripper`: fresh hit, 304, expired body, 500 with stale, 404 without stale and a cache miss. **Check:** `go test ./internal/httpclient` passes with no live network.
+7. Add a small cap and eviction rule. A cache that grows without a limit is a memory leak. **Check:** an entry beyond the cap is removed and a later request fetches again.
+8. Run one source request twice with the same fake response. **Check:** the second call has the same body and the expected state label.
+
+## Check your work
+
+- [ ] A fresh entry makes no request.
+- [ ] A 304 keeps the saved body and renews the TTL.
+- [ ] A temporary failure can return a stale body.
+- [ ] A 404 is not hidden by stale data.
+- [ ] A different query is a different cache entry.
+- [ ] The cache has a size limit.
+- [ ] Tests use a fake transport, not a live site.
+
+## If it fails
+
+- **Every request still goes out:** the cache is checked after `Do`, or the entry key is built differently on read and write. Check before the request and use one key function.
+- **A 304 returns an empty page:** you replaced the body with the 304 body. A 304 has no body; keep the old entry and update only the time and validators.
+- **The cache never expires:** `ExpiresAt` is zero or is set from the wrong clock. Use the injected clock and add the TTL to the stored time.
+- **A 404 shows an old chapter list:** stale-if-error is too broad. Return the error for every 4xx except the cases you explicitly allow.
+- **Two users see each other's data:** the key ignores the account or the authorization scope. Include the identity in the key, or disable the cache for that request.
+- **Memory keeps growing:** no maximum and no eviction. Add a cap and remove the least recently used entry.
+- **The test sleeps for a minute:** the test uses the real clock. Inject `Now` and move it forward.

@@ -1,0 +1,159 @@
+# 105. Backup rotation and verified restore
+
+**Time:** 75 min
+**Builds on:** [Lesson 32 — Atomic writes and backup](../book-3-core/32-atomic-and-backup.md) and [Lesson 61 — Export and import](../book-5-product/61-export-import.md). You need: the backup format, a checksum helper and a retention setting.
+
+A backup you cannot restore is not a backup. A **rotation** keeps a fixed number of recent copies and removes the older ones. A **checksum** is a short fingerprint of the file contents. If one byte changes, the fingerprint changes.
+
+Write the backup first, then write its checksum beside it. Use a temporary file and rename it into place, so a crash cannot leave half a backup with a valid-looking name. The checksum file is small and must describe the exact bytes that were written.
+
+Before an import, verify the checksum. If it does not match, stop. Do not parse a damaged file and hope the JSON decoder catches the damage. A checksum failure is a clear message: the copy is corrupt.
+
+A restore test is part of the feature. Read the newest backup into a temporary store, import it, and check a few known rows. Do this before you delete the old copies. A rotation that removes the only good copy is worse than no rotation.
+
+## Type this
+
+This program keeps two of three in-memory backups, verifies the newest and shows that a changed byte fails both verification and restore. It uses no real files; the app writes the same bytes to disk. In the app, this belongs in `internal/backup/backup.go`.
+
+```go
+package main
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"sort"
+	"time"
+)
+
+type Backup struct {
+	Name      string
+	CreatedAt time.Time
+	Data      []byte
+	Sum       string
+}
+
+func Checksum(data []byte) string {
+	sum := sha256.Sum256(data)
+	return hex.EncodeToString(sum[:])
+}
+
+func (b Backup) Verify() bool {
+	return b.Sum != "" && b.Sum == Checksum(b.Data)
+}
+
+func Rotate(list []Backup, keep int) ([]Backup, []Backup) {
+	if keep < 1 {
+		keep = 1
+	}
+	ordered := append([]Backup(nil), list...)
+	sort.SliceStable(ordered, func(i, j int) bool {
+		return ordered[i].CreatedAt.After(ordered[j].CreatedAt)
+	})
+	if len(ordered) <= keep {
+		return ordered, nil
+	}
+	return ordered[:keep], ordered[keep:]
+}
+
+func Restore(list []Backup, name string) (Backup, error) {
+	for _, backup := range list {
+		if backup.Name != name {
+			continue
+		}
+		if !backup.Verify() {
+			return Backup{}, errors.New("backup: checksum mismatch")
+		}
+		return backup, nil
+	}
+	return Backup{}, errors.New("backup: not found")
+}
+
+func main() {
+	base := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	items := []Backup{
+		{Name: "backup-12:00", CreatedAt: base, Data: []byte("one")},
+		{Name: "backup-12:01", CreatedAt: base.Add(time.Minute), Data: []byte("two")},
+		{Name: "backup-12:02", CreatedAt: base.Add(2 * time.Minute), Data: []byte("three")},
+	}
+	for i := range items {
+		items[i].Sum = Checksum(items[i].Data)
+	}
+
+	kept, removed := Rotate(items, 2)
+	for _, backup := range kept {
+		fmt.Println("kept:", backup.Name)
+	}
+	for _, backup := range removed {
+		fmt.Println("removed:", backup.Name)
+	}
+
+	fmt.Println("verify latest:", kept[0].Verify())
+	kept[0].Data = []byte("three!")
+	_, err := Restore(kept, kept[0].Name)
+	fmt.Println("restore corrupt:", err)
+	restored, err := Restore(kept, "backup-12:01")
+	fmt.Println("restore ok:", restored.Name, err)
+}
+```
+
+`Rotate` sorts a copy, so the caller's slice is not reordered. It keeps the newest `keep` items. A `keep` below one is treated as one; a policy that keeps zero backups is almost always a mistake.
+
+The checksum covers only the data, not the name or time. If the name and time matter, write a small manifest inside the backup and checksum the whole file. Then the manifest cannot change without detection.
+
+`Restore` checks the checksum before it returns data. The app should do the same before `json.Unmarshal`, then import into a temporary store. If the import fails, keep the current library.
+
+The last line prints `restore ok: backup-12:01 <nil>`. The `%v` of a nil error is `<nil>`. If you print `err` with `%v`, that is the exact text; an empty string is not the same.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+kept: backup-12:02
+kept: backup-12:01
+removed: backup-12:00
+verify latest: true
+restore corrupt: backup: checksum mismatch
+restore ok: backup-12:01 <nil>
+```
+
+## Your turn
+
+Add one safety layer at a time.
+
+1. `internal/backup/backup.go`: add a checksum function with SHA-256 and a `Verify` method. Keep the existing `File` format. **Check:** `go build ./internal/backup` passes and a known byte slice produces a 64-character hex string.
+2. Add `Rotate` with a retention count. Sort newest first, keep the count and return the removed list. **Check:** four backups with a keep of two leave the two newest names and remove the two oldest.
+3. Change `Export` to write the data to a temporary file, sync or close it, rename it, then write `path + ".sha256"` with the checksum. **Check:** a completed export has both files, and the checksum file matches the backup bytes.
+4. Change `Import` to read the sidecar checksum and verify before decoding JSON. Return a clear checksum error. **Check:** one changed byte in a copy makes import fail before any store method runs.
+5. Add a restore test through a temporary store. Import the verified backup, read two known series, then remove the temporary copy. **Check:** the restored store has the expected two rows and the real store was not changed.
+6. `internal/config/config.go`: add a backup retention value with a safe default. Do not let a zero or negative value delete every backup. **Check:** the zero value keeps at least one backup.
+7. Add tests for no rotation, partial rotation, corrupt checksum, missing sidecar and a missing file. **Check:** `go test ./internal/backup ./internal/config` passes.
+8. Run the backup path twice in the app's test folder. **Check:** the second run keeps the newest copy, removes the oldest and leaves the newest checksum valid.
+
+Do not store the checksum inside the same file you are checking unless the manifest covers the whole file. A file cannot contain its own unchanged checksum and still detect a change to that checksum.
+
+## Check your work
+
+- [ ] The newest backups are the ones kept.
+- [ ] The checksum matches the exact bytes written.
+- [ ] A changed byte fails verification before import.
+- [ ] The real store is unchanged by a failed restore.
+- [ ] A zero retention value keeps at least one backup.
+- [ ] A restore test reads real rows from a temporary copy.
+- [ ] The oldest backup is removed only after the newest one is verified.
+
+## If it fails
+
+- **The checksum never matches:** one side hashes the JSON text and the other hashes the file with a trailing newline. Hash the exact bytes you write, or write the same normalized bytes on both sides.
+- **Rotation removes the newest backup:** the sort is oldest first and the keep slice takes the head. Sort newest first before slicing.
+- **A zero keep deletes everything:** `keep` is used directly as a slice bound. Treat values below one as one.
+- **Import parses a corrupt file:** the checksum check is after `json.Unmarshal`, or the sidecar is not read. Verify before decoding.
+- **The old data is gone after a failed restore:** the test imported into the real store. Restore into a temporary store and swap only after the import and checks pass.
+- **The sidecar is missing:** a backup without a checksum cannot be verified. Do not treat it as valid; report the missing file and keep the current data.
+- **The restore says `%!v(MISSING)`:** the print has the wrong number of arguments. Print the name and the error as separate values.

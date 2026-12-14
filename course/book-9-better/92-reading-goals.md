@@ -1,0 +1,142 @@
+# 92. Reading goals
+
+**Time:** 75 min
+**Builds on:** [Lesson 77 — The statistics report](../book-8-measure/77-statistics-report.md) and [Lesson 91 — Chapter read state](91-chapter-read-state.md). You need: page events with timestamps and the read-state rule.
+
+A reading goal is not one number. “Twenty pages a day” needs a day boundary. “One hundred pages a week” needs a week boundary. The reader may travel, so the boundary belongs to a timezone, not to the computer's current offset. A day also has a beginning and an end: at 10:00 the day is only part done, and the app must not call the goal failed yet.
+
+This lesson keeps timestamps in UTC and converts them to the goal's location only when it groups pages. That rule prevents the common bug where a page read at 02:00 UTC counts on a different local day for two users. The local date string is the bucket key. The week starts on Monday. Use `time.Date` in the target location to find midnight, because a day can be 23 or 25 hours long when the clocks change.
+
+The goal has two targets. The daily target is for the local day that contains `now`. The weekly target is for the local week that contains `now`. A page counts once in each total. The report also says whether the current day is partial. A partial day can be behind and still be on track; only a day that has ended can be called missed.
+
+## Type this
+
+```go
+package main
+
+import (
+	"fmt"
+	"time"
+)
+
+type Goal struct {
+	Daily  int
+	Weekly int
+	Loc    *time.Location
+}
+
+type Entry struct {
+	At    time.Time
+	Pages int
+}
+
+func dayKey(t time.Time, loc *time.Location) string {
+	return t.In(loc).Format("2006-01-02")
+}
+
+func startOfWeek(t time.Time, loc *time.Location) time.Time {
+	local := t.In(loc)
+	offset := (int(local.Weekday()) + 6) % 7
+	local = local.AddDate(0, 0, -offset)
+	return time.Date(local.Year(), local.Month(), local.Day(), 0, 0, 0, 0, loc)
+}
+
+func report(g Goal, entries []Entry, now time.Time) (today, week int, partial bool) {
+	todayKey := dayKey(now, g.Loc)
+	start := startOfWeek(now, g.Loc)
+	end := start.AddDate(0, 0, 7)
+
+	for _, entry := range entries {
+		local := entry.At.In(g.Loc)
+		if dayKey(local, g.Loc) == todayKey {
+			today += entry.Pages
+		}
+		if !local.Before(start) && local.Before(end) {
+			week += entry.Pages
+		}
+	}
+
+	localNow := now.In(g.Loc)
+	midnight := time.Date(localNow.Year(), localNow.Month(), localNow.Day()+1, 0, 0, 0, 0, g.Loc)
+	return today, week, localNow.Before(midnight)
+}
+
+func main() {
+	loc := time.FixedZone("UTC-5", -5*60*60)
+	goal := Goal{Daily: 20, Weekly: 100, Loc: loc}
+	now := time.Date(2026, 3, 10, 15, 0, 0, 0, time.UTC)
+
+	entries := []Entry{
+		{At: time.Date(2026, 3, 8, 2, 0, 0, 0, time.UTC), Pages: 10},
+		{At: time.Date(2026, 3, 9, 2, 0, 0, 0, time.UTC), Pages: 10},
+		{At: time.Date(2026, 3, 10, 2, 0, 0, 0, time.UTC), Pages: 8},
+		{At: time.Date(2026, 3, 10, 12, 0, 0, 0, time.UTC), Pages: 12},
+		{At: time.Date(2026, 3, 10, 14, 30, 0, 0, time.UTC), Pages: 2},
+	}
+
+	today, week, partial := report(goal, entries, now)
+	fmt.Printf("today %s: %d/%d\n", dayKey(now, loc), today, goal.Daily)
+	fmt.Printf("week %s: %d/%d\n", startOfWeek(now, loc).Format("2006-01-02"), week, goal.Weekly)
+	fmt.Printf("partial day: %t\n", partial)
+	fmt.Printf("daily met: %t\n", today >= goal.Daily)
+	fmt.Printf("weekly met: %t\n", week >= goal.Weekly)
+}
+```
+
+The entry at 02:00 UTC on 9 March is 21:00 on 8 March in the fixed zone. It belongs to Sunday, not Monday. The two entries on 10 March add 12 and 2 pages to the daily total. The Monday entry adds 8 to the week. The result is 14 pages today and 22 pages this week. The day is partial, so 14 of 20 is not a failure.
+
+The fixed zone keeps this lab reproducible. In the app, the user chooses a real location name. Use `time.LoadLocation` when loading settings and keep the location on the goal, not on every page event. Store the event time in UTC.
+
+## Run this
+
+```bash
+go run main.go
+```
+
+## See this
+
+```text
+today 2026-03-10: 14/20
+week 2026-03-09: 22/100
+partial day: true
+daily met: false
+weekly met: false
+```
+
+## Your turn
+
+The goal belongs in settings, the page events belong in progress or stats, and the screen only formats the result. Keep those owners separate.
+
+1. Add `DailyGoal` and `WeeklyGoal` to `internal/config/config.go`. Use zero for “no goal”. Validate that a negative value is rejected and that a value above 2000 is rejected with a clear error. **Check:** a config with `DailyGoal: -1` fails to load and keeps the previous value.
+
+2. Add a timezone name to the config. Empty means the local zone. On load, call `time.LoadLocation` once and store the location; do not call it for every page. **Check:** `UTC` and `Europe/Berlin` produce different day keys for one fixed timestamp.
+
+3. In `internal/stats/stats.go`, add a range report that takes a goal and a slice of page events. It must not read the clock. Pass `now` and the location as arguments. **Check:** the same events and `now` always produce the same totals.
+
+4. Implement the Monday week start with `time.Date`, not by subtracting `7*24` hours. A week around a daylight-saving change is not always 168 hours. **Check:** a test in a zone with a spring change still starts on Monday at 00:00 local time.
+
+5. Add a partial-day flag to the report. The screen must show “in progress” when the day is partial and the target is not met. **Check:** at 10:00 with 14/20 pages the UI says “in progress”, not “missed”.
+
+6. Add a history view with one row per local day for the last 30 days. Each row shows pages, the target and one of met, missed or partial. **Check:** a day with no events and a zero goal says “no goal”, not “missed”.
+
+7. In `internal/ui/stats.go`, add the goal summary above the chart. Do not recalculate totals in the widget; call the report function. **Check:** changing the daily goal changes the label but not the page totals.
+
+8. Write tests for a page at 23:30 local, a page at 00:30 local and a Sunday page. Run `go test ./...` and `go test -race ./...`. **Check:** both commands pass and each page lands in exactly one day and one week.
+
+## Check your work
+
+- [ ] A page is grouped by its local date, not its UTC date.
+- [ ] The week starts on Monday at local midnight.
+- [ ] A partial day is not reported as missed.
+- [ ] A zero goal disables that target without an error.
+- [ ] The report takes its clock and location as inputs.
+- [ ] The screen formats the report instead of rebuilding it.
+
+## If it fails
+
+- **The daily total changes when the clock changes:** the code calls `time.Now` inside the report. Pass `now` from one place and use it for every bucket.
+- **A Sunday page lands in next week:** the week offset is wrong. Go uses Sunday as weekday 0; use `(weekday+6)%7` days before the current day.
+- **A page near midnight lands on two days:** the code compares timestamps with `Before` and `After` but ignores the location. Convert to the goal location before you format the date key.
+- **The week is 167 or 169 hours:** the code adds `7*24h`. Build the end with `start.AddDate(0, 0, 7)` instead.
+- **A day with no pages says missed:** the screen treats “no data” as zero progress. Check whether the day has ended and whether a goal exists before you choose the label.
+- **The app panics after a timezone change:** the saved location name is invalid. Keep the last valid location and show the setting error; do not replace it with a nil location.
