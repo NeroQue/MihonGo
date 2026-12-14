@@ -23,7 +23,7 @@ You replace the practice programs with the real data model, store and files.
 
 You need Book 1 and a working M0 window. You also need Git. Run `git --version`; if the command is missing, install Git from [git-scm.com](https://git-scm.com/downloads) and open a new terminal.
 
-The original project is a public repository. You do not need an account to clone it. You will read it in a separate folder; you will not paste its code into Yomu.
+The original project is a private repository. Use the copy you cloned in START-HERE; it is already on your disk. You will read it in a separate folder; you will not paste its code into Yomu.
 
 Book 3 uses maps and locks in the store. Lesson 30 explains maps, and Lesson 31 explains the lock, before you use them. If either idea is new, read that section twice and type its lab.
 
