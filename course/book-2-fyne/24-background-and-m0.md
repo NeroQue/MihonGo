@@ -25,7 +25,7 @@ Do not paste a finished file. Start from the file you had at the end of Lesson 2
 
 ### Pass 1: the data and the cards
 
-Add `canvas` to the imports. Lesson 23 already imports `container` and `widget`; check they are there. Theme 23 also added `image/color`; add it only if it is missing. Do not add `theme` or `time` yet: pass 2 and pass 3 use them, and Go rejects an import that nothing uses.
+Add `canvas` to the imports. Lesson 23 already imports `container` and `widget`; check they are there. Theme 23 also added `image/color`; add it only if it is missing. Do not add `time` yet: pass 3 uses it, and Go rejects an import that nothing uses.
 
 Below your theme, add a `cover` struct with three fields: `title string`, `author string` and `colour color.Color`. Add a package-level `covers` slice with six entries. Use the six titles and authors from Lesson 21 and the same colours if you kept them; each colour is a `color.NRGBA` with red, green, blue and alpha bytes.
 
