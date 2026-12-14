@@ -584,6 +584,39 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
         if word in body:
             fail("%s names %s, which the shipped app does not have" % (name, word))
 
+# Every Go fence in lessons 31-36 is compiled, not only Type this. A fence
+# that is deliberately a fragment must say so in its info string.
+fence_total = 0
+fence_fragments = 0
+for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
+             "33-settings-and-paths.md", "34-folders-and-cbz.md",
+             "35-pdf-images-covers.md", "36-first-library-rows.md"):
+    body = read(os.path.join(COURSE, "book-3-core", name))
+    for idx, m in enumerate(re.finditer(r"```go([^\n]*)\n(.*?)```", body, re.S)):
+        info = m.group(1).strip()
+        code = m.group(2)
+        if "fragment" in info:
+            fence_fragments += 1
+            continue
+        fence_total += 1
+        if not code.lstrip().startswith("package "):
+            fail("%s has an unmarked Go fragment (use ```go fragment): fence %d" %
+                 (name, idx + 1))
+            continue
+        outdir = os.path.join(work, "fence_%s_%02d" % (name[:2], idx))
+        if os.path.isdir(outdir):
+            shutil.rmtree(outdir)
+        os.makedirs(outdir)
+        open(os.path.join(outdir, "main.go"), "w", encoding="utf-8").write(code)
+        env = dict(os.environ)
+        env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
+        b = subprocess.run(["go", "build", "main.go"], cwd=outdir, env=env,
+                           capture_output=True, text=True, timeout=120)
+        if b.returncode != 0:
+            fail("Go fence does not compile: %s fence %d: %s" %
+                 (name, idx + 1, b.stderr[:300]))
+counts["all Go fences"] = "%d compiled, %d marked fragments" % (fence_total, fence_fragments)
+
 # Resolve every backticked package symbol against the Go source. Package
 # names come from the tree, not a list here, so a move or rename needs no edit.
 packages = {}

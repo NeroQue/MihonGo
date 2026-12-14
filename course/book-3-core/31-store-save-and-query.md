@@ -187,9 +187,28 @@ save error: <nil> bytes: true
 ### Step 3: PutChapter replaces by ID
 
 ```go
-for i := range list {
-    if list[i].ID == v.ID {
-        list[i] = v
+package main
+
+import "fmt"
+
+type Chapter struct {
+	ID string
+}
+
+func replace(list []Chapter, v Chapter) []Chapter {
+	for i := range list {
+		if list[i].ID == v.ID {
+			list[i] = v
+			return list
+		}
+	}
+	return append(list, v)
+}
+
+func main() {
+	list := replace([]Chapter{{ID: "1"}, {ID: "2"}}, Chapter{ID: "1"})
+	fmt.Println(len(list), list[0].ID)
+}
 ```
 
 The loop uses the index, not the copied value. `list[i] = v` changes the element in the slice. A loop with `for _, ch := range list` changes only the copy, and the stored page count stays wrong after the rescan. A chapter with a new ID is appended. A chapter with an ID already present is replaced. A rescan of the same folder therefore updates page counts and does not add duplicates. Two appends would double the chapter list on every scan, and the reader would see the same chapter twice.

@@ -80,27 +80,17 @@ series: 1
 
 ## How it works
 
-### Step 1: create the temporary file
+### Step 1: New binds the path once
 
-`os.Create(tmp)` makes an empty file or cuts an existing one to zero, and opens it for writing. It returns a file handle and an error. Every later call uses the handle, so an error here means nothing else can run.
+`library.New(path)` stores the path in the store and calls `Load()`. A path with no file is not an error: the store starts with an empty `fileV1`. The program prints `new` only indirectly through its first failure branch. If the folder cannot be read, `New` returns the error, and no later call should pretend the store is ready. A path that points at a directory fails the same way, so the message must name the file.
 
-The name `library.json.tmp` is built from the target path. The two files always sit in the same folder. That is what makes the rename cheap and safe.
+### Step 2: PutSeries then Save writes the file
 
-### Step 2: write, sync, close
+`PutSeries` checks the title and writes the series into `s.data.Series`. `Save()` takes the read lock, marshals `s.data`, makes the parent folder, keeps the previous file as `.bak`, writes `.tmp`, calls `Sync`, closes it and renames it. The program prints `saved: true` only when the file exists and has bytes. A save error leaves the old file and the backup in place, so the library is not lost.
 
-`f.Write(data)` writes the bytes and reports how many it wrote. A short write with no error is possible on some devices, which is why the count is worth checking in a real store. For a file on disk, an error from `Write` is the case to handle.
+### Step 3: a second New loads the file
 
-`f.Sync()` asks the operating system to flush the file to the device. Without it, the rename can finish while the bytes are still only in memory. A power cut then leaves a correctly named file with wrong or missing contents.
-
-`f.Close()` releases the handle. Its error is checked because a full disk can report the failure at close time, not at write time.
-
-Each failure path closes the file before it returns. That keeps the handle from leaking. The temporary file stays behind on purpose, and the next save overwrites it.
-
-### Step 3: rename over the target
-
-`os.Rename(tmp, path)` replaces the target in one step on the same filesystem. This is the moment the new library becomes visible. Before it, readers see the old file. After it, they see the new one.
-
-On Windows the rename fails if the target is open by another process. A retry loop or a short pause fixes it. The lesson keeps the single attempt so the failure is visible.
+The program calls `library.New(path)` again, so `Load()` reads the main file, decodes it with `json.Unmarshal` and fills `s.data`. It prints `series: 1`. A truncated main file moves to the backup; if the backup is also bad, the error names both attempts. Neither `Save()` nor `Load()` takes a path argument, because `New` already bound it.
 
 ### Step 4: keep the old file as a backup
 
@@ -114,7 +104,7 @@ One backup is enough for the failure this course cares about: a single bad save.
 
 `Load` reads the main path, then `decode` calls `json.Unmarshal`. A truncated file fails there, and `Load` tries the backup.
 
-When the main file is missing or invalid, the function tries the backup. When both fail, the error names both attempts: `library: main file is invalid and no backup: ...` or `library: main and backup are invalid: ...`. A message that says only `permission denied` hides which file failed.
+When the main file is missing or invalid, the function tries the backup. If the two files are unusable, the message names both attempts: `library: main file is invalid and no backup: ...` or `library: main and backup are invalid: ...`. A message that says only `permission denied` hides which file failed.
 
 The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped. A caller that needs the original uses `errors.Is` on the first error alone, which is why the message spells out both.
 
