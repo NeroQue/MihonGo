@@ -63,7 +63,7 @@ Add `time` to the imports now. Inside the Load covers callback, after `load.Disa
 
 ### Final check: the whole shell
 
-Compare your file against the checks below and against the four passes. If a line is missing, add it; if your version differs but passes every check, keep yours.
+Compare your file against the checks below and against the three passes. If a line is missing, add it; if your version differs but passes every check, keep yours.
 
 ## Run this
 
