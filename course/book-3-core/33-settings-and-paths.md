@@ -11,6 +11,8 @@ If the app writes `library.json` into the folder you started it from, that file 
 
 So the app asks the operating system for two fixed places. One holds settings, which are small and personal. The other holds the library, which can grow to gigabytes. They stay separate because a user who copies their config to a new machine does not want to copy every image with it.
 
+Three calls cover this in `internal/config`. `Path() (string, error)` asks the OS and returns the config file name. `Default() Config` fills the fields a missing file needs, and it cannot fail. `Load(path string) (Config, error)` reads the file at the path you give it. Only `Path` returns an error on its own; `Load` reports a read or JSON error and falls back to default values when the file is absent.
+
 You write the config file from a shell first, so you can see the shape with your own eyes. Then you move the same work into `internal/config/config.go`. The check is simple: delete the config file, start the app, and it must come up with defaults instead of an error.
 
 ## Type this
@@ -93,6 +95,16 @@ The app builds three paths from one root: the config file, the cache folder and 
 ### Step 6: a first run is not a failure
 
 `os.ReadFile` returns an error when the file is missing, and that error wraps `os.ErrNotExist`. `errors.Is(err, os.ErrNotExist)` tells two cases apart: no file yet means "use the defaults", while a corrupt file means "tell the user". A first run that treats a missing file as a crash teaches the reader to distrust the app on day one.
+
+## The shipped calls
+
+This block names the three config calls. The gate compiles each type against the shipped package.
+
+```go api
+var _ func() (string, error) = config.Path
+var _ func() config.Config = config.Default
+var _ func(string) (config.Config, error) = config.Load
+```
 
 ## Your turn
 

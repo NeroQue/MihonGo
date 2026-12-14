@@ -11,6 +11,8 @@ Every format has a **signature**: a few fixed bytes at the start of the file. A 
 
 You also choose a cover. The rules are ordered: `cover.jpg`, then `cover.jpeg`, then `cover.png`, then the first image in the list. An ordered list means every series gets the same cover on every machine, and a user who adds a proper cover file gets it without a setting.
 
+The shipped `cover.Find(series, chapters)` returns the path string. An empty string means no cover, and that is not an error; the grid draws its placeholder. `cover.CacheKey(path)` turns a cleaned path into a short key. `work.NewCache(maxBytes)` makes the byte cache, and `Get`/`Put` move cover bytes through it.
+
 PDF support is a licence question, not a coding question. The usual Go PDF library is AGPL or paid. The app keeps PDF off, prints a clear error, and leaves the decision recorded in `docs/adr/`. You build detection and covers here. You do not add the dependency.
 
 ## Type this
@@ -48,7 +50,7 @@ func detect(data []byte) string {
 	}
 }
 
-func chooseCover(names []string) string {
+func Find(names []string) string {
 	for _, want := range []string{"cover.jpg", "cover.jpeg", "cover.png"} {
 		for _, name := range names {
 			if name == want {
@@ -86,7 +88,7 @@ func main() {
 	fmt.Println("png:", detect(pngData))
 	decoded, _, err := image.Decode(bytes.NewReader(pngData))
 	fmt.Println("size:", decoded.Bounds().Dx(), "x", decoded.Bounds().Dy(), "error:", err)
-	fmt.Println("cover:", chooseCover([]string{"001.jpg", "cover.png", "cover.jpg"}))
+	fmt.Println("cover:", Find([]string{"001.jpg", "cover.png", "cover.jpg"}))
 
 	pdfSupported := false
 	fmt.Println("pdf supported:", pdfSupported)
@@ -130,7 +132,7 @@ A ZIP entry and a whole ZIP file start with the same four bytes. That is why the
 
 ### Step 3: the cover list is ordered, so the result is stable
 
-`chooseCover` tries names in a fixed order, and for each name it scans the list once. A map from name to page would lose the order. The fallback picks the first image in natural page order, which is the first page the reader would see anyway.
+`Find` tries names in a fixed order, and for each name it scans the list once. A map from name to page would lose the order. The fallback picks the first image in natural page order, which is the first page the reader would see anyway.
 
 A wildcard match would be shorter to write and wrong. `cover-2024.jpg` would become the cover of every series that happens to hold that name, which is a surprise the reader cannot undo.
 
@@ -143,6 +145,16 @@ A wildcard match would be shorter to write and wrong. `cover-2024.jpg` would bec
 `""` is a valid string, so a caller can pass it to the grid and draw a blank card without noticing. A caller that tests `if cover != ""` cannot tell a missing cover from a chosen one, so the mistake travels one layer further before it shows. Task 3 changes the result to `(string, error)` for that reason. An error forces the caller to choose a placeholder once, in one place.
 
 A missing file and a file that is not an image both end here. The caller cannot tell them apart from an empty string, and the user sees the same grey card for two different problems.
+
+## The shipped calls
+
+These are the cover and cache calls this lesson builds. The gate compiles each type against the shipped package.
+
+```go api
+var _ func(domain.Series, []domain.Chapter) string = cover.Find
+var _ func(string) string = cover.CacheKey
+var _ func(int) *work.Cache = work.NewCache
+```
 
 ## Your turn
 

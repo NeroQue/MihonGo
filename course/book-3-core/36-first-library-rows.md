@@ -147,6 +147,15 @@ Derive finished from `Page == Total` and a series with no saved total looks unfi
 
 Return widgets from `Rows` instead and the test needs a display. The check then fails on a build server with no screen, which is the one place it must pass.
 
+## The shipped calls
+
+This block names the store calls this lesson builds. The gate compiles each type against the shipped package.
+
+```go api
+var _ func(*library.Store, int) ([]domain.Progress, error) = (*library.Store).Continue
+var _ = &LibraryScreen{}
+```
+
 ## Your turn
 
 Keep each change small enough to test alone.

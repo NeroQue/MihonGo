@@ -11,6 +11,8 @@ Order is the whole problem. `os.ReadDir` returns names sorted by text, so `10.jp
 
 The lab builds its own folder and its own CBZ in a temporary directory, scans both, and prints the page lists. Nothing depends on files you happen to own, and one `go run main.go` is enough. The app version returns `domain.PageRef` values with a zero-based index, and the scan stays lazy so a 200-page archive does not unpack on the library screen.
 
+The shipped package `internal/formats` uses three functions. `Detect(path)` reads the first bytes and returns a `Kind`. `Pages(path)` returns `[]domain.PageRef` with indexes from zero. `ScanSeries(root)` returns one `domain.Series` and its `[]domain.Chapter`. Each takes a path and returns an error beside its result, and none unpacks an archive on disk.
+
 ## Type this
 
 A local chapter has two shapes: a folder of images, or a ZIP file with a `.cbz` name. Both must give the same ordered list of page names, because the reader does not care which shape it opened.
@@ -162,6 +164,16 @@ An archive is a file from the internet. It can claim a million entries while bei
 The page number in a file name is not the index. `Index: i` in the sorted loop gives `0, 1, 2` even when the names are `1.jpg, 2.jpg, 10.jpg`. The reader uses the index to move one page forward, so a gap or a repeated value turns into a page that never appears.
 
 Counting from one is the easy mistake. The first Left press then shows a page that does not exist, and the reader thinks the chapter is broken.
+
+## The shipped calls
+
+These are the three format calls this lesson builds. The gate compiles each type against the shipped package.
+
+```go api
+var _ func(string) (formats.Kind, error) = formats.Detect
+var _ func(string) ([]domain.PageRef, error) = formats.Pages
+var _ func(string) (domain.Series, []domain.Chapter, error) = formats.ScanSeries
+```
 
 ## Your turn
 

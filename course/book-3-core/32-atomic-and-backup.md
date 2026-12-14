@@ -5,7 +5,9 @@
 
 ## What you build
 
-Lesson 31 gave the store a `Save` method that builds the bytes of `fileV1`. The shipped store now binds the path once in `New(path)` and `Save()` writes the file. The obvious write is wrong.
+Lesson 31's lab gave the store a path in `NewStore(path)` and a `Save() error` that writes `fileV1` to that path. The shipped store now binds the path once in `New(path)` and `Save()` writes the file. The obvious write is wrong.
+
+The lab below keeps free functions `save(path, data)` and `load(path)` so you can see each byte move. The app binds the path once in `New(path)`. Its `Save()` takes no argument, returns `error`, and writes to that bound path. Its `Load()` also takes no argument, returns `error`, and reads the path plus the backup.
 
 `os.WriteFile(path, data, 0o644)` opens the target and cuts it to zero length before it writes anything. For a few milliseconds the file on disk is empty. If the power goes off, the app crashes or the user kills the process in that window, the library is gone. The old contents are already destroyed, and the new contents never arrived.
 
@@ -173,6 +175,16 @@ The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped
 `defer os.RemoveAll(dir)` deletes the folder when `main` returns. That is why the program leaves no test files behind. The path is never printed, because it changes on every run and the output would stop matching.
 
 `os.WriteFile(path, []byte("{"), 0o644)` writes one broken brace on purpose. It plays the part of a crash that left half a JSON object. The next call recovers the backup.
+
+## The shipped calls
+
+The app uses these exact names. Read each line as a promise: the left side is the function type, and the right side is the shipped symbol. The lesson gate compiles this block against `course/app`.
+
+```go api
+var _ func(string) (*library.Store, error) = library.New
+var _ func(*library.Store) error = (*library.Store).Save
+var _ func(*library.Store) error = (*library.Store).Load
+```
 
 ## Your turn
 

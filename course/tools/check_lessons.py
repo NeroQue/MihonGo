@@ -573,7 +573,7 @@ counts["local links"] = "%d resolved" % links_ok
 # back to SaveTo/LoadFrom, the old config helpers, or a screen constructor.
 drift = ["SaveTo", "LoadFrom", "`ConfigDir`", "`DataDir`", "`LibraryDir()`",
          "func LibraryScreen(", "ui.LibraryScreen(store", "Save(path",
-         "seriesV1", "chapterV1", "`s.series", "`s.chapters"]
+         "seriesV1", "chapterV1", "chooseCover", "`s.series", "`s.chapters"]
 for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
              "33-settings-and-paths.md", "34-folders-and-cbz.md",
              "35-pdf-images-covers.md", "36-first-library-rows.md"):
@@ -581,75 +581,9 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
     for word in drift:
         if word in body:
             fail("%s names %s, which the shipped app does not have" % (name, word))
-required = [
-    ("internal/library/store.go", "func (s *Store) Save() error"),
-    ("internal/library/store.go", "func (s *Store) Load() error"),
-    ("internal/library/store.go", "func (s *Store) Continue(limit int)"),
-    ("internal/config/config.go", "func Path()"),
-    ("internal/config/config.go", "func Default()"),
-    ("internal/config/config.go", "func Load(path string)"),
-    ("internal/formats/formats.go", "func Detect("),
-    ("internal/formats/formats.go", "func Pages("),
-    ("internal/formats/formats.go", "func ScanSeries("),
-    ("internal/cover/cover.go", "func Find("),
-    ("internal/work/cache.go", "func NewCache("),
-    ("internal/ui/library.go", "type LibraryScreen struct"),
-]
-for rel, symbol in required:
-    if symbol not in read(os.path.join(ROOT, "course", "app", rel)):
-        fail("shipped %s is missing %s" % (rel, symbol))
-counts["book 3 API"] = "%d symbols checked" % len(required)
 
-# Compile the exact shipped signatures. A rename or a changed receiver
-# fails here before a reader meets it in a lesson.
-contract = os.path.join(ROOT, "course", "app", "internal", "ui", "zz_api_contract_test.go")
-open(contract, "w", encoding="utf-8").write("""package ui
-
-import (
-	"testing"
-
-	"example.com/yomu/internal/config"
-	"example.com/yomu/internal/cover"
-	"example.com/yomu/internal/domain"
-	"example.com/yomu/internal/formats"
-	"example.com/yomu/internal/library"
-	"example.com/yomu/internal/work"
-)
-
-func TestShippedAPIContract(t *testing.T) {
-	var _ func(string) (*library.Store, error) = library.New
-	var _ func(*library.Store) error = (*library.Store).Save
-	var _ func(*library.Store) error = (*library.Store).Load
-	var _ func(*library.Store, domain.SeriesID) error = (*library.Store).Delete
-	var _ func(*library.Store, int) ([]domain.Progress, error) = (*library.Store).Continue
-	var _ func() (string, error) = config.Path
-	var _ func() config.Config = config.Default
-	var _ func(string) (config.Config, error) = config.Load
-	var _ func(string) (formats.Kind, error) = formats.Detect
-	var _ func(string) ([]domain.PageRef, error) = formats.Pages
-	var _ func(string) (domain.Series, []domain.Chapter, error) = formats.ScanSeries
-	var _ func(domain.Series, []domain.Chapter) string = cover.Find
-	var _ func(string) string = cover.CacheKey
-	var _ func(int) *work.Cache = work.NewCache
-	var _ = &LibraryScreen{}
-	var _ func(*LibraryScreen) error = (*LibraryScreen).Load
-	var _ func(*LibraryScreen, string) = (*LibraryScreen).SetTheme
-	var _ func(*LibraryScreen) []string = (*LibraryScreen).Rows
-	var _ func(*LibraryScreen) []Card = (*LibraryScreen).Cards
-}
-""")
-env = dict(os.environ)
-env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
-check = subprocess.run(["go", "test", "./internal/ui", "-run", "TestShippedAPIContract", "-count=1"],
-                       cwd=os.path.join(ROOT, "course", "app"), env=env,
-                       capture_output=True, text=True, timeout=120)
-os.remove(contract)
-if check.returncode != 0:
-    fail("shipped API contract does not compile: " + (check.stderr or check.stdout)[-400:])
-else:
-    counts["shipped API compile"] = "18 signatures"
-
-# Every exported symbol a lesson names must exist in the shipped tree.
+# Resolve every backticked package symbol against the Go source, with no
+# list of names in the checker. A rename then needs no edit here.
 src_all = ""
 for dp, _, fs in os.walk(os.path.join(ROOT, "course", "app")):
     for fn in fs:
@@ -663,6 +597,51 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
         if sym not in src_all:
             fail("%s names %s.%s, which no shipped file defines" % (name, pkg, sym))
 counts["lesson symbols"] = "checked against shipped source"
+
+# Extract the page-owned API snippets and compile them against the app.
+api_blocks = []
+for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
+             "33-settings-and-paths.md", "34-folders-and-cbz.md",
+             "35-pdf-images-covers.md", "36-first-library-rows.md"):
+    body = read(os.path.join(COURSE, "book-3-core", name))
+    for m in re.finditer(r"```go api\n(.*?)```", body, re.S):
+        api_blocks.append(m.group(1))
+if not api_blocks:
+    fail("no go api snippets in lessons 31-36")
+else:
+    contract = os.path.join(ROOT, "course", "app", "internal", "ui", "zz_page_snippets_test.go")
+    source = """package ui
+
+import (
+	"testing"
+
+	"example.com/yomu/internal/config"
+	"example.com/yomu/internal/cover"
+	"example.com/yomu/internal/domain"
+	"example.com/yomu/internal/formats"
+	"example.com/yomu/internal/library"
+	"example.com/yomu/internal/work"
+)
+
+func TestPageSnippets(t *testing.T) {
+	_ = testing.Short
+""" + "\n".join(api_blocks) + """
+}
+"""
+    try:
+        open(contract, "w", encoding="utf-8").write(source)
+        env = dict(os.environ)
+        env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
+        check = subprocess.run(["go", "test", "./internal/ui", "-run", "TestPageSnippets", "-count=1"],
+                               cwd=os.path.join(ROOT, "course", "app"), env=env,
+                               capture_output=True, text=True, timeout=120)
+        if check.returncode != 0:
+            fail("page snippets do not compile: " + (check.stderr or check.stdout)[-500:])
+        else:
+            counts["page snippets"] = "%d blocks compiled" % len(api_blocks)
+    finally:
+        if os.path.exists(contract):
+            os.remove(contract)
 
 # The voice and growth rules live in their own script. Run it from here so a
 # lesson cannot pass the course check with filler prose or a forward feature.

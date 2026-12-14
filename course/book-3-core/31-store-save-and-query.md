@@ -33,6 +33,8 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -61,11 +63,12 @@ type fileV1 struct {
 
 type Store struct {
 	mu   sync.RWMutex
+	path string
 	data fileV1
 }
 
-func NewStore() *Store {
-	return &Store{data: fileV1{Version: 1, Series: []Series{}, Chapters: map[string][]Chapter{}}}
+func NewStore(path string) *Store {
+	return &Store{path: path, data: fileV1{Version: 1, Series: []Series{}, Chapters: map[string][]Chapter{}}}
 }
 
 func (s *Store) PutSeries(v Series) error {
@@ -119,14 +122,19 @@ func (s *Store) Chapters(id SeriesID) []Chapter {
 	return out
 }
 
-func (s *Store) Save() ([]byte, error) {
+func (s *Store) Save() error {
 	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return json.MarshalIndent(s.data, "", "  ")
+	data, err := json.MarshalIndent(s.data, "", "  ")
+	s.mu.RUnlock()
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(s.path, data, 0o644)
 }
 
 func main() {
-	s := NewStore()
+	dir, _ := os.MkdirTemp("", "yomu-store-")
+	s := NewStore(filepath.Join(dir, "library.json"))
 	_ = s.PutSeries(Series{ID: "local:green", Title: "Green Road"})
 	_ = s.PutSeries(Series{ID: "local:blue", Title: "Blue Hour"})
 	_ = s.PutChapter(Chapter{ID: "b2", SeriesID: "local:blue", Number: "2", PageCount: 18})
@@ -144,8 +152,9 @@ func main() {
 		numbers = append(numbers, ch.Number)
 	}
 	fmt.Println(strings.Join(numbers, " "))
-	data, err := s.Save()
-	fmt.Println("save error:", err, "bytes:", len(data) > 0)
+	err := s.Save()
+	info, _ := os.Stat(s.path)
+	fmt.Println("save error:", err, "bytes:", info != nil && info.Size() > 0)
 }
 ```
 
@@ -200,6 +209,17 @@ The sort tries `strconv.Atoi` on both numbers. `10` and `2` become integers, so 
 `Save` encodes `fileV1`, not `Store`. The fields already hold `domain.Series` and `domain.Chapter`, so no second type is needed. The chapter map key is `string(id)` because JSON object keys are text. Encode `Store` directly and the mutex, the maps and the private fields all try to reach the file.
 
 `MarshalIndent` returns a new byte slice. The lab prints whether the slice has bytes. The app writes those bytes to disk with the atomic writer in Lesson 32.
+
+## The shipped calls
+
+This block names the store calls this lesson builds. The gate compiles each type against the shipped package.
+
+```go api
+var _ func(string) (*library.Store, error) = library.New
+var _ func(*library.Store, domain.SeriesID) error = (*library.Store).Delete
+var _ func(*library.Store) error = (*library.Store).Save
+var _ func(*library.Store) error = (*library.Store).Load
+```
 
 ## Your turn
 
