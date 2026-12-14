@@ -119,7 +119,7 @@ data, err := json.MarshalIndent(ch, "", "  ")
 
 The three arguments are the value, a prefix for every line (empty), and the indent (two spaces). The result is a `[]byte` of JSON.
 
-`json.Marshal` is the compact version and returns one long line. Use `MarshalIndent` for a file a person may open. Both return an error, because a value can contain something JSON cannot represent, such as a channel.
+`json.Marshal` is the compact version and returns one long line. Use `MarshalIndent` for a file a person may open. Both return an error, because a value can contain something JSON cannot represent, such as a function value.
 
 The order of keys follows the order of the fields in the struct. That is why the output in `## See this` is stable and can be compared by eye.
 
