@@ -236,7 +236,7 @@ A fake like this is useful for two reasons. The output is the same on every mach
 
 1. Add a `Progress` type with `SeriesID`, `ChapterID`, `Page` and `Total`. Add `PutProgress(Progress) error` to `Repository`. **Check:** the compiler names `memoryRepo` as incomplete until you add the method with the exact parameter type.
 2. Give `memoryRepo` a `progress map[SeriesID]Progress` and create it in `newRepo`. Store one record and print its `Page`. **Check:** the printed page equals the page you stored.
-3. Add a test for the idempotent path: call `AddLocal` twice, then assert the series count is `1`. **Check:** `go test ./...` passes, and the test fails if you remove the `Get` check.
+3. Add a test for the idempotent path: call `AddLocal` twice, then assert the series count is `1` and the chapter count is `1`. **Check:** `go test ./...` passes, and removing the `Get` check makes the chapter count `2`, because the second add appends the chapter again.
 4. In `~/code/yomu`, make `internal/app` with `package app`. Put `ports.go` there: the `Repository`, `Scanner` and `Saver` interfaces from your lab, with `PutProgress` added to `Repository`. In the same folder put `library.go`: the `Library` struct with its three fields, and `AddLocal` copied from the lab. Do not create the store method yet; Lesson 30 creates the store and 32 adds its file writes, so the method arrives there. **Check:** `cd ~/code/yomu && go build ./...` compiles.
 5. Make `Library.AddLocal` return a wrapped error with the folder name, using `%w`. **Check:** a failed scan prints `add "/books/missing": ...` and `errors.Is` still finds the scanner error.
 
