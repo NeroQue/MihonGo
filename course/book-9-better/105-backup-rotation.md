@@ -17,11 +17,11 @@ A backup you cannot restore is not a backup. Two parts make the file trustworthy
 
 The checksum is the SHA-256 of the backup bytes, stored beside the file. Verification recomputes it and compares. Rotation sorts by creation time, keeps the newest `keep` files and returns the rest for deletion.
 
-The app files are `internal/backup/backup.go`. The lab verifies two backups, corrupts one and rotates a list of four down to two.
+The app file is `internal/backup/backup.go`. The lab verifies its newest backup, corrupts the copy it kept and rotates three copies down to two.
 
 ## Type this
 
-One name carries the safety. `Backup` is one copy of the library: a name, the bytes and a checksum of those bytes. `Verify` recomputes the checksum and compares it with the stored value, so a file that changed on disk is caught before it is used.
+One name carries the safety. `Backup` is one copy of the library: a name, the time it was made, the bytes and a checksum of those bytes. `Verify` recomputes the checksum and compares it with the stored value, so a file that changed on disk is caught before it is used.
 
 The program holds three backups and verifies the newest. `Rotate` sorts by time, keeps the newest copies and returns the older ones as a list. It returns the list instead of deleting, so the caller decides when bytes leave the disk.
 

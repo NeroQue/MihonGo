@@ -234,7 +234,7 @@ The callback runs on the app goroutine, so `load.Disable()` and `status.SetText`
 1. Change the startup status to `Ready: 6 series`. **Check:** the bottom bar shows that exact text before you click anything.
 2. Make the slow work two seconds. **Check:** while the button reads `Loading...`, click `Search`; the centre changes at once and the status updates afterwards.
 3. Add a `History` button between `Search` and `Settings`, with a placeholder. **Check:** the sidebar reads Library, Search, History, Settings, and each button changes the centre.
-4. Give the title a larger text size from the theme. **Check:** the title is larger than the body text and still fits the header.
+4. Give the title a larger text size from the theme. A widget asks for a named size by setting `SizeName`, and your theme's `Size` method answers that name. Set `title.SizeName = theme.SizeNameSubHeadingText`, call `title.Refresh()`, and make `Size` return a larger number than the default when it receives that name. **Check:** the header title is larger than the body text and still fits the header.
 
 ## Check your work
 

@@ -204,7 +204,7 @@ All setup goes before this line. Code after it runs only when the window closes.
 
 1. Change the greeting to `Yomu 0.1`. **Check:** the centre of the window shows `Yomu 0.1` and nothing else.
 2. Change the size to `900, 600`. **Check:** the window is narrower and shorter than before, and the label stays in the middle.
-3. Add a second label with your name. Put both labels in `container.NewVBox` and wrap the box in `NewCenter`. **Check:** two lines appear, one above the other, both centred at 900 and at 1400 pixels wide.
+3. Add a second label with your name. `container.NewVBox` stacks its children from top to bottom, so put both labels in one and wrap the box in `NewCenter`. **Check:** two lines appear, one above the other, both centred at 900 pixels wide and still centred after you resize the window.
 4. Change the window title to `Yomu - Library`. **Check:** the title bar changes and the labels inside the window do not.
 
 ## Check your work

@@ -96,8 +96,8 @@ If version 1 does not merge duplicate series, write that sentence in `docs/v1-sc
 The demo is the proof, not a feature tour.
 
 1. Write a ten-minute script with seven stops: empty library, CBZ, right-to-left reading, webtoon, search, offline download and kill-and-resume. **Check:** the script fits the time when you read it aloud.
-2. Give the demo to one person who did not write the app. **Check:** they write one sentence for each stop in `docs/FAQ.md`, saying what that stop proved.
-3. Write down the first question you could not answer. Add it to `docs/FAQ.md`. **Check:** the note contains the question and what you checked.
+2. Give the demo to one person who did not write the app. **Check:** they write one sentence for each stop in `docs/QA.md`, saying what that stop proved.
+3. Write down the first question you could not answer. Add it to `docs/QA.md`. **Check:** the note contains the question and what you checked.
 4. Fix the gap or write the limitation, without adding a feature to hide it. **Check:** the next demo can answer the question or state the limit plainly.
 
 ## Check your work
@@ -105,7 +105,7 @@ The demo is the proof, not a feature tour.
 - [ ] The demo has seven stops and a time limit.
 - [ ] The listener saw an empty library before any data.
 - [ ] The kill-and-resume stop used a real restart.
-- [ ] The first unanswered question is in `docs/FAQ.md`.
+- [ ] The first unanswered question is in `docs/QA.md`.
 
 ## If it fails
 

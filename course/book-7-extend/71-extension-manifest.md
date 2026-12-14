@@ -11,7 +11,7 @@ The app still has to decide which files are worth sending to the engine. A repos
 
 The engine installs what you ask it to install. The app reads the repository index from GitHub, shows the names, and sends one package name when the user picks a row.
 
-This lesson builds the check that runs before that request. The entry fields are the real ones: `pkg`, `apk`, `lang`, `code`, `version`, `nsfw`, `sources`. The app file is `internal/engine/queries.go`, which holds `Extension` and `Source`; `internal/engine/client.go` holds the calls.
+This lesson builds the check that runs before that request. The entry fields are the real ones: `pkg`, `apk`, `lang`, `code`, `version`, `nsfw`, `sources`. The app file is `internal/engine/queries.go`, which holds `Extension` and `Source`; `internal/engine/client.go` holds the calls. Your app does not have that folder yet: make `internal/engine` and a file `queries.go` in it before you start the tasks, then put `Extension`, `Source` and `Validate` there. Later lessons add to the same files.
 
 ## Type this
 

@@ -3,7 +3,7 @@
 **Time:** 75 min
 **Builds on:** [Lesson 72 — The repository index](72-repository-index.md), [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: the installed store, the source contract and a chapter list.
 
-Search and chapters are the two calls that turn a catalogue into something a reader can open. The engine does the scraping, but the answer is JSON with its own field names, and the app has to decode it. A `Series` here is one search hit with an integer ID, while the app's own series IDs are text, so the source string travels with the hit and the two together name a series.
+Search and chapters are the two calls that turn a catalogue into something a reader can open. The engine speaks GraphQL: the app sends one POST with a `query` text and a `variables` map, and the answer holds `data` or `errors`. A `mutation` is a GraphQL request that may change something on the engine, and each source call is one. [The extension reference](../reference/extensions.md) lists every call and its fields. The engine does the scraping, but the answer is JSON with its own field names, and the app has to decode it. A `Series` here is one search hit with an integer ID, while the app's own series IDs are text, so the source string travels with the hit and the two together name a series.
 
 The failure that hurts most is a silent one: a field name that does not match gives an empty title or an ID of zero, and the card shows a blank row that looks like a network problem. The lab writes a `Client` with a `call` method, then `Search` and `Chapters`, and runs them against a fake engine that answers in the real shapes. `Series` and `Chapter` come back filled, and the program prints one hit and one chapter list.
 
@@ -11,7 +11,7 @@ The failure that hurts most is a silent one: a field name that does not match gi
 
 The search screen needs a list of hits, and the series screen needs the chapters of one hit. The engine returns both from mutations, not queries, because each call can touch the network on the source side.
 
-`internal/engine/queries.go` holds the two calls the app uses, and `internal/domain/domain.go` holds the text IDs that the rest of the app already understands. This lesson builds the client shape that makes those two calls possible, with one place for the request and the error.
+`internal/engine/queries.go` holds the two calls the app uses, and `internal/domain/domain.go` holds the text IDs that the rest of the app already understands. The file you made in Lesson 71 is where `Search` and `Chapters` go. This lesson builds the client shape that makes those two calls possible, with one place for the request and the error.
 
 ## Type this
 

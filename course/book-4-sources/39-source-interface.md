@@ -20,7 +20,7 @@ An **interface** is a list of method signatures. It says what a value can do, no
 
 Two sources exist by this lesson, so the search screen needs one shape for both. Without `Source`, every screen that searches carries a branch per source, and a third source means editing every screen. `fakeSource` is the second implementation. It proves the interface is real, and it tests the screen with no network.
 
-`Page[T]` is a generic type. The `[T any]` part is a type parameter: the caller fills `T` with `Series`, and a chapter list fills the same struct with `Chapter`. One shape serves both lists.
+`Page[T]` is a generic type: one declaration that works for more than one element type. The `[T any]` part is a type parameter. `T` is a placeholder the compiler replaces with a real type, and `any` means the placeholder accepts every type. The caller fills `T` with `Series`, and a chapter list fills the same struct with `Chapter`. One shape serves both lists.
 
 ```go
 package main

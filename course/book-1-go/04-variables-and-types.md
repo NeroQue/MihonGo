@@ -148,27 +148,27 @@ The last print shows the result: `true 0 false`. The comparison `empty == ""` is
 
 ### Step 6: read a type error
 
-Types become visible when you break one. Change one line:
+Types become visible when you break one. Keep `pages := 20` and add this line under it:
 
 ```go
-pages := "twenty"
+pages = "twenty"
 ```
 
 Go stops before running anything:
 
 ```text
-./main.go:7:11: cannot use "twenty" (untyped string constant) as int value in assignment
+./main.go:8:10: cannot use "twenty" (untyped string constant) as int value in assignment
 ```
 
-The message names the file, the line, the column, the value's real type and the type the variable already has. `pages` was an `int` in the line above, so a string cannot replace it. Change the line back to `20`.
+The message names the file, the line, the column, the text's real type and the type the name already has. `pages` is an `int` from its `:=` line, and `=` cannot change a type. Only a new name with `:=` can hold a string now. Delete the line you added.
 
 ## Your turn
 
-1. Add `author := "A. Writer"` next to the other variables. **Check:** the program still builds and `go vet .` prints no error about an unused variable.
+1. Add `author := "A. Writer"` next to the other variables, then run the program. **Check:** the build stops with `declared and not used: author`, because Go rejects a name that nothing reads.
 2. Print the author with `Println` in the first print line. **Check:** the first output line now ends with `A. Writer`.
 3. Add a `Printf` line that prints the title and the author together. **Check:** a new line reads exactly `Arrival by A. Writer`, and you used `%s` twice.
 4. Add `var year int` without a value and print it. **Check:** the new line prints `0`, which is the zero value of an `int`.
-5. Set `pages := 20.5` for one run. **Check:** the build fails with a message that names `float64`; change it back to `20`.
+5. Add `pages = 20.5` on its own line under `pages := 20`. **Check:** the build fails with `cannot use 20.5 (untyped float constant) as int value`; delete the line.
 
 ## Check your work
 

@@ -23,7 +23,7 @@ Without these three, each screen keeps its own copy of the record, and the store
 
 `SeriesID` and `ChapterID` are separate types, both built on `string`. Go lets you define a new named type on an existing one, and the compiler then refuses to mix them: a `ChapterID` cannot be passed where a `SeriesID` is needed.
 
-`Origin` is a small number with two named values. Use `iota` and a typed constant, so the zero value means local and the second means remote. A string such as `"local"` would accept any typo. This type cannot.
+`Origin` is a small number with two named values. `iota` is a counter the compiler fills in: it is 0 on the first line of a constant block, 1 on the next, and one more on each line after. Use it with a typed constant, so the zero value means local and the second means remote. A string such as `"local"` would accept any typo. This type cannot.
 
 ```go
 package main

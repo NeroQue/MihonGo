@@ -17,6 +17,8 @@ A page of 1000×2000 pixels almost never matches the window. Something has to sc
 
 `Fit` is the scale mode: `FitContain`, `FitWidth`, `FitHeight` or `FitOriginal`. `Direction` is the reading order from Lesson 54: `LTR`, `RTL` or `Webtoon`. A **spread** is two pages shown together. A **cover alone** puts page 0 in its own pair.
 
+`image.Point` is the standard library's pair of integers, `X` and `Y`, and `image.Pt` builds one. `min` is a Go builtin that returns the smaller of two numbers.
+
 `fitScale` takes the page size, the view size and the mode, and returns one number: the scale factor. `Pairs` takes the page count, the `Direction` and the cover flag, and returns the page pairs. Neither function loads an image or reads a widget.
 
 The result is a scale factor, not a new image size, so one number works for a cover, a page or a spread. A page of 1000 by 2000 in a window of 500 by 1500 gives 0.50 wide and 0.75 high, so `FitContain` picks 0.50 and `FitHeight` picks 0.75.

@@ -1,7 +1,7 @@
 # 88. Duplicate merge
 
 **Time:** 75 min
-**Builds on:** [Lesson 49 — The library screen](../book-5-product/49-library-screen.md) and [Lesson 50 — Continue reading and async load](../book-5-product/50-continue-and-async.md). You need: library rows, chapter counts and saved progress.
+**Builds on:** [Lesson 49 — The library screen](../book-5-product/49-library-screen.md), [Lesson 50 — Continue reading and async load](../book-5-product/50-continue-and-async.md) and [Lesson 57 — Progress and history](../book-5-product/57-progress-history.md). You need: library rows, chapter counts and the progress record with its `UpdatedAt` field.
 
 ## What you build
 
@@ -10,6 +10,8 @@ Two rows can describe one series: one from a folder, one from a source, with tit
 Merging is three steps, and mixing them is how data is lost. **Detection** groups rows that look the same. **Planning** chooses the row to keep and says what moves. **Applying** moves the chapters, tags and progress, then removes the other rows and saves once.
 
 `Series` is the row. `Plan` is the decision: the primary row, the IDs to remove, the merged tags and the chapter total. `norm` builds the group key from the title, and `BuildPlan` refuses a group of one. `Apply` carries the plan out.
+
+Progress is the saved record from Lesson 57, and its `UpdatedAt` field says which copy is newer. Step 6 uses that field to keep one record.
 
 The plan stays visible before it runs. The reader must see the primary title, the chapters that move, and the rows that go away. A merge is not a place for a silent guess, because the removed row takes its progress with it.
 

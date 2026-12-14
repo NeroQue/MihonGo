@@ -17,7 +17,7 @@ One health check tells you a source worked five minutes ago. A **scheduler** dec
 
 Each source gets three values: `Last`, `Next` and `Failures`. A healthy source waits the normal interval. A failing source waits longer after each failure, up to a cap. A jitter term spreads the checks, and the jitter is a function of the source ID so a test can predict it.
 
-The app keeps the scheduler in the engine package, beside the probe from Lesson 79. The lab adds three sources, marks one as failing and prints the next check time for each.
+The app keeps the scheduler in the engine package, beside the probe from Lesson 79. The lab adds two sources, records one success and one failure, and prints the next check time for each.
 
 ## Type this
 
@@ -203,7 +203,7 @@ Jitter is added after the cap, so a failing source still lands off the exact min
 
 ### Step 5: due checks are sorted
 
-The list of due sources is sorted by `Next` and then by ID. A map range would check them in a different order per run, and the reader would see the health list reshuffle for no reason.
+The list of due sources is sorted by ID. A map range would check them in a different order per run, and the reader would see the health list reshuffle for no reason.
 
 `Due` copies the ids and returns a new slice, so the caller cannot delete from the scheduler's map by accident. A source removed from the returned slice stays scheduled, and the health report still shows it.
 
