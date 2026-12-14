@@ -56,6 +56,8 @@ package main
 
 A **package** is a group of files that compile together. The name `main` is special. It tells Go to make an executable program instead of a library. A program without it cannot start.
 
+Write any other name, such as `package yomu`, and `go run .` stops with `package command-line-arguments is not a main package`. The word `main` is the switch that turns a file into a program.
+
 ### Step 2: the import
 
 ```text
@@ -88,6 +90,8 @@ Read it from the dot outwards. `fmt` is the package. `Println` is a function ins
 
 `"Yomu"` is an **argument**: a value you give to a function. The quotes make it a **string**, which is text. `Println` writes the text and moves to a new line.
 
+The brackets belong to `Println`. Drop one and the compiler stops with `syntax error: unexpected newline, expecting comma or )`. That message points at the line after the mistake, so read the line above it too.
+
 ### Step 5: the dot on the command line
 
 ```bash
@@ -97,6 +101,8 @@ go run .
 The dot means "the package in the current folder". Go reads every `.go` file there, compiles them, and runs the result.
 
 Without the dot, `go run` expects a file name: `go run main.go`. Both work here. The dot keeps working when the folder grows to several files.
+
+Run it from another folder and the dot means that folder instead. `go run .` then fails with `no Go files in ...`, because the current folder holds no `.go` file.
 
 ### Step 6: a binary you can keep
 
@@ -115,6 +121,12 @@ The binary does not need Go installed to run. It is the program.
 ### Step 7: comments
 
 A line that starts with `//` is a **comment**. Go ignores it. Use a comment to say why a line exists, not what it does. The code already says what it does.
+
+A comment that explains what the line already says goes stale when the line changes. A comment that explains why, such as `// names the file the reader opens first`, stays true.
+
+A stale comment is worse than no comment. It sends the next reader looking for behaviour that is gone, and nothing in the build can catch that mistake.
+
+A stale comment costs the next reader time. The compiler cannot catch it, so it survives every build.
 
 ### Step 8: formatting
 

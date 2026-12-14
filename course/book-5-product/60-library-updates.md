@@ -93,21 +93,31 @@ batch: 5
 
 `have` holds the old IDs, and the loop adds a fresh ID only when the set does not contain it. Positional comparison fails the moment a source reorders its list: `2 1 3` against `1 2` would report two changes when only one chapter is new.
 
+A `map[string]bool` is the smallest set in Go. The value is ignored; the key is the answer. Two hundred chapters cost two hundred lookups, and the cost does not grow with the list.
+
 ### Step 2: a set loses order, so the output is rebuilt
 
 The result is built by walking `fresh`, not by walking the map, so the added names keep the source order. A map range would print `3` in one run and another chapter in the next.
 
+That randomness is not only cosmetic. A test that compares two slices fails at random, and the reader sees the new badge land on a different chapter each time the app starts.
+
 ### Step 3: batches keep the request count honest
 
-`batches(items, size)` cuts the slice with `i += size` and clamps the last `end`. A batch of two means two checks per round, which is what the 500 ms gap in task 2 is spaced around. Without batching, a library of 300 series starts 300 checks in one second.
+`batches(items, size)` cuts the slice with `i += size` and clamps the last `end`. A batch of two means two checks per round, which is what the 500 ms gap in task 2 is spaced around.
+
+Without batching, a library of 300 series starts 300 checks in one second. The source answers with `429`, every series in that round fails, and the next launch repeats the burst. A batch turns one wall of requests into a queue the app can pace.
 
 ### Step 4: a badge is a flag, not a count
 
 The `new` flag says "the last check added something". It clears when the reader opens the series. A count of new chapters would need its own bookkeeping and would still not tell the reader which series to open first.
 
+A badge that never clears is wrong in two ways: the reader learns to ignore it, and a real new chapter goes unseen. That is why the clear step belongs in the same test as the set step.
+
 ### Step 5: the oldest check goes first
 
-Task 3 saves the last success time and sorts by it. A library larger than one pass gets fair coverage: the series checked longest ago goes next, so no series waits forever because it sorts late by title. The sort is the only state the update pass needs between runs, and it fits in one timestamp per series.
+Task 3 saves the last success time and sorts by it. A library larger than one pass gets fair coverage: the series checked longest ago goes next, so no series waits forever because it sorts late by title.
+
+Without the sort, the pass walks the library in title order, reads no `lastCheck` value, and stops at the same place when the app closes. The last twenty series never get checked, and nothing in the app says so. The sort is the only state the update pass needs between runs, and it fits in one timestamp per series.
 
 ## Your turn
 

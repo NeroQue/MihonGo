@@ -19,11 +19,11 @@ The app files are `internal/httpclient/client.go` and the client from Lesson 37.
 
 ## Type this
 
-`Cache` keeps one entry per URL: the body, the ETag, the stored time and the TTL. `Load` receives a clock value and a fetch function, so the test controls both and no request leaves the process.
+Four names carry the cache. `Response` is one reply: the body and the two validator headers. `Validators` holds those headers on their own, so the fetch function receives them and can send them back. `Entry` is one stored copy: body, validators, the time it was stored and its expiry. `Cache` owns the entries and decides when to fetch.
 
-The first call misses and fetches. The second call is inside the TTL, so it returns the stored body and never calls `fetch`. At 12:01 the copy is stale, the fetch receives the saved ETag and answers `304`, so the body stays and the clock restarts. At 12:02 `fetch` returns an error, and the stale body comes back with a warning. At 12:03 the server sends a new body.
+`Load` takes a clock and a fetch function, so the test controls time and no request leaves the process. It returns the body, a source string and an error.
 
-Count the output lines against the last line. Five loads, four fetches. The difference is the cache at work.
+Without the stored expiry, every load refetches and the rate limit is spent on pages that never changed. Without the validators, a stale entry costs a full download instead of a `304`, and a chapter read twice can hit the rate limit twice.
 
 ```go
 package main
@@ -184,21 +184,31 @@ fetches=4
 
 `Now func() time.Time` is a field. The lab advances it by hand, so `fresh` and `stale` are exact. A cache that calls `time.Now` cannot be tested without sleeping, and a sleeping test is slow and flaky.
 
+The clock also makes the TTL visible in one place. A second `time.Now` call inside `Load` would read a different moment, and the expiry would disagree with the freshness check by a few milliseconds.
+
 ### Step 2: `ExpiresAt` is stored, not computed
 
-`StoredAt` plus the TTL is written at store time. Computing it on read means a TTL change applies to old entries in a way nobody planned. The entry keeps the rule it was stored with.
+`StoredAt` plus the TTL is written at store time. Computing it on read means a TTL change applies to entries that were stored under the old rule, and the reader cannot predict when a page expires. `Entry` keeps the rule it was stored with.
+
+A stored expiry also survives a restart. A computed one starts again from zero on the next run, and a page cached for an hour is fetched again on every launch.
 
 ### Step 3: fresh means no request at all
 
-`now.Before(entry.ExpiresAt)` returns the body and a source string. The caller can log `cache` or `network` and see the difference. A fresh hit that still sends a request saves nothing and doubles the rate-limit cost.
+`now.Before(entry.ExpiresAt)` returns the body and a source string. The caller can log `cache` or `network` and see the difference. A fresh hit that still sends a request saves nothing and doubles the rate-limit cost. Without this branch the cache cannot save a single call, and the rate limit is spent on pages that did not change.
+
+The source string is part of the answer, not a log line written later. A screen that shows a small `cached` mark needs to know which path ran, and the value is already there when the body arrives.
 
 ### Step 4: the validators travel with the request
 
-`ETag` and `LastModified` go out on the conditional request. A `304` means the cached body is still correct, so the entry keeps its bytes and gets a new `ExpiresAt`. Replacing the body on a `304` would store an empty response.
+`ETag` and `LastModified` go out on the conditional request. A `304` means the cached body is still correct, so `Entry` keeps its bytes and gets a new `ExpiresAt`. Replacing the body on a `304` would store an empty response.
+
+A `304` is not an error and not a miss. Treating it as either sends the caller down a path that fetches again, and the saved bytes are lost.
 
 ### Step 5: a miss is a normal path, not an error
 
 No entry, an expired entry with a `200`, and a `304` all end with a usable body. The only error is a failed request with no usable copy. Treating a miss as an error fills the logs with ordinary first requests.
+
+`Cache` keeps the stale body when the fetch fails, so the reader sees the page with a warning instead of an empty screen. Deleting the old entry on a failed fetch turns a short network problem into a missing chapter.
 
 ## Your turn
 

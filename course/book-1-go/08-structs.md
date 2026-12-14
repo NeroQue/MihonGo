@@ -23,7 +23,7 @@ A **composite literal** fills the shape: `Chapter{Number: 1, Title: "Arrival", P
 
 The slice holds the records in order, and `range` visits them one at a time. The dot reaches inside a record: `c.Title` reads that field, and `c.Pages` reads the other one.
 
-One field holds a slice of strings. A record can own a list, and that list belongs to that record alone.
+A record can own a list, and that list belongs to that record alone. In the app, `Series` is the second shape and holds a slice of `Chapter` values. The lab keeps one record type so the fields stay visible; the slice of records arrives in the step where the app's type needs it.
 
 ```go
 package main
@@ -83,6 +83,8 @@ type Chapter struct {
 
 The field names start with a capital letter. Inside one package that is a style choice. From Lesson 10 it becomes a rule: a capital name is exported, so other packages can read it.
 
+Misspell a field in the literal and the compiler names it: `unknown field Pages in struct literal`. It also catches a missing value when you name the fields, which is why the lesson writes `Chapter{Number: 1, ...}` instead of bare values.
+
 ### Step 2: a literal fills the fields by name
 
 ```go
@@ -126,7 +128,7 @@ This prints `0 true 0`. Every field gets the zero value for its type: `0` for a 
 
 The compiler is happy, but an empty chapter is not valid data. A chapter with number `0` cannot be shown. Lesson 6's guards are how you reject it, and the app does that in `internal/domain/domain.go`.
 
-### Step 6: `range` gives you a copy
+### Step 6: `range` hands you a copy
 
 `ch` is a copy of the current chapter. Changing `ch.Pages` inside the loop changes the copy, not the slice. Printing is safe. Editing needs the index:
 
@@ -136,12 +138,13 @@ for i := range chapters {
 }
 ```
 
-That form is not needed yet. Lesson 9 adds methods that can change a chapter in place.
+Change the copy and the slice keeps the old value, so a page count edited inside `range` is lost without an error. Lesson 9 adds a method that changes a chapter in place, which is when the index form matters.
 
-### Step 7: a struct can hold a slice
+A change to that copy is thrown away. Set `c.Pages = 99` inside the loop and the slice still holds the old number, which is the bug Lesson 9 fixes with a pointer.
 
-A series has a title and a list of chapters. A field can be a slice of another
-struct:
+### Step 7: the app's type holds a slice
+
+The app's `Series` has a title and a list of chapters, which the lab does not declare. A field can be a slice of another struct:
 
 ```go
 type Series struct {
@@ -161,6 +164,8 @@ page count travels with its chapter. The app's `Series` in
 `internal/domain/domain.go` has this shape, with an ID and an added date as
 well.
 
+Leave `Chapters` out of the literal and the series still exists, with `len` equal to `0`. The window then shows a series with no chapters, and nothing fails or reports the gap.
+
 ### Step 8: one record beats three lists
 
 Three slices need a rule that nobody writes down: item 2 in each list is the
@@ -170,6 +175,8 @@ chapter to the titles and forget the pages, because a chapter is one value.
 The cost is size. A struct is bigger than a string, and a copy copies every
 field. For a library of a few thousand chapters the cost does not matter.
 Correct first, then small.
+
+A copy is the cost that bites. Pass one `Chapter` and every field travels; pass a `[]Chapter` and three words travel. Change a field on the copy and the original keeps the old value, which is the wrong data in two places at once.
 
 ## Your turn
 

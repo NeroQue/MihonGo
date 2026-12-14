@@ -13,6 +13,10 @@ This lesson adds a status bar and a background load to the shell from Lessons 19
 
 ## Type this
 
+This lesson uses the theme from Lesson 23. `yomuTheme` answers `Color`, `Font`, `Icon` and `Size`, and one of those answers is the accent. The grid draws one `cover` per series, and the sidebar is the same stack from Lesson 20.
+
+Without the hand-back below, the slow load writes a label from another goroutine, and the window stops answering.
+
 The rule is short. Slow work goes in a goroutine. Every widget update goes back through `fyne.Do`.
 
 `fyne.Do` takes a function and sends it to the app goroutine. It returns at once, so the caller keeps going. `fyne.DoAndWait` sends too, but waits for the function to finish; you need it only when the next line reads the result.
@@ -173,6 +177,8 @@ show := func(screen fyne.CanvasObject) {
 
 `NewStack` holds objects on top of each other. Here it holds one: the current screen. `show` is a closure that keeps `content` from the function around it. It removes the old screen, adds the new one and asks for a redraw. `RemoveAll` is the line that stops screens from piling up.
 
+Skip `RemoveAll` and each click stacks another list on the first, so the window grows slower with every press until it appears frozen.
+
 ### Step 2: the sidebar has a background
 
 ```go
@@ -183,6 +189,8 @@ sidebar := container.NewStack(sideBG, container.NewPadded(nav))
 
 `theme.Color` asks the current theme for a named colour, so the sidebar follows dark mode. A minimum height of zero means "as tall as the space allows". `NewStack` puts the buttons over the rectangle, and the buttons are the top layer, so they take the clicks.
 
+Give the sidebar a fixed minimum width. Without one, a long series title widens the buttons until the labels wrap and the narrow window loses its shape.
+
 ### Step 3: the header is a border with two cells
 
 ```go
@@ -191,6 +199,8 @@ header := container.NewPadded(container.NewBorder(nil, nil, title, load, nil))
 
 `NewBorder` takes top, bottom, left, right and centre. The two `nil` values mean no top and no bottom. A border gives each child the full height of the row, which is why the label and the button line up. The outer `NewPadded` adds the margin.
 
+Put the label in the centre cell and it drifts to the middle of the header. Put it in the left cell and long text pushes the button off the edge, which breaks the header on a narrow window. Two `nil` values keep the border one row tall.
+
 ### Step 4: the status label belongs to the window
 
 ```go
@@ -198,6 +208,8 @@ status := widget.NewLabel("Ready")
 ```
 
 The label is built once, outside `show`. It is not part of any screen, so it keeps its text when you move to another screen. A label rebuilt inside `show` would reset to `Ready` on every click and lose the result of the load.
+
+That reset is invisible until you load the covers and click `Search`: the status loses the work it just reported.
 
 ### Step 5: a goroutine, then the hand-back
 
@@ -226,8 +238,6 @@ The callback runs on the app goroutine, so `load.Disable()` and `status.SetText`
 
 ## Check your work
 
-M0 is a gate. Tick every box, or fix the one that fails.
-
 - [ ] The window opens at 1200 by 800, centred, titled `Yomu`.
 - [ ] The sidebar is 220 pixels wide and does not collapse.
 - [ ] Library, Search, History and Settings each change the centre.
@@ -236,16 +246,12 @@ M0 is a gate. Tick every box, or fix the one that fails.
 - [ ] The status goes `Ready: 6 series`, then `Loading...`, then `6 covers ready`.
 - [ ] The window answers a click during the load.
 - [ ] `go build ./...`, `go vet ./...` and `gofmt -l .` all pass.
-- [ ] The terminal shows no Fyne warning.
 
 ## If it fails
 
 - **The window freezes for two seconds:** a widget call runs inside the goroutine. Move every widget line into `fyne.Do`.
 - **`undefined: load`:** the `var load *widget.Button` line is missing, so the closure cannot see the button.
-- **`load declared and not used`:** the assignment uses `:=` instead of `=`, which makes a second variable.
-- **The button stays grey:** `load.Enable()` is missing, or it runs before the work ends.
 - **The status resets on a screen change:** the label is created inside `show`. Create it once, outside.
-- **A panic about the wrong thread:** `fyne.Do` is missing around the update.
 
 ## Next
 

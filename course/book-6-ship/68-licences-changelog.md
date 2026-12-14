@@ -9,21 +9,21 @@ The reference app has no third-party modules. That is a fact to record, not a re
 
 ## What you build
 
-An app you publish is a package with legal and human parts. The legal part is a licence for your code and a notice for every third-party module you ship. The human part is a changelog that says what changed between versions.
+An app you publish is a package with legal parts and human parts. The legal part is a licence for your code and a notice for every third-party module you ship. The human part is a changelog that says what changed between versions.
 
-`go list -m all` prints every module in the build, including the ones your dependencies brought in. That list is the source of truth. A notice file written from memory names packages that are not there and misses ones that are.
+This lesson produces three files and an ADR. `go list -m all` is the source of truth for the notice, and the changelog entry for `1.0.0` is the last thing a user reads before downloading.
 
-The lab writes the module list to `notes/modules.txt` and counts it. The deliverables are `LICENSE`, `THIRD_PARTY_NOTICES.md` and `CHANGELOG.md`.
+The app files are `LICENSE`, `THIRD_PARTY_NOTICES.md` and `CHANGELOG.md` in the repository root, plus `docs/adr/0007-licensing.md`.
 
 ## Type this
 
 Three files answer three different questions. `LICENSE` says what other people may do with your code. `THIRD_PARTY_NOTICES.md` says whose code you ship and under what terms. `CHANGELOG.md` says what changed for a user between two versions.
 
-The commands gather the facts before you write a word. `go list -m all` reads `go.mod` and the build graph, so the list includes modules that your dependencies brought in. Writing that answer to a file and counting the lines turns a memory into evidence you can check later.
+The commands gather the facts before you write a word. `go list -m all` reads `go.mod` and the build graph, so the list includes modules that your dependencies brought in. Writing that answer to `notes/modules.txt` and counting the lines turns a memory into evidence you can check later.
 
-A notice written from memory invents packages that are not there and misses ones that are. The generated list cannot do either.
+A notice written from memory invents packages that are not there and misses ones that are. The generated list cannot do either. Without it, a licence review is a guess, and a guess is what a lawyer charges you to correct.
 
-Run these in the app root.
+Run these in the app root. The `mkdir` makes the folders that hold the record; `go list` writes the module list; `wc -l` counts the lines, which is the number of modules you must account for.
 
 ```bash
 mkdir -p notes docs/adr
@@ -31,8 +31,6 @@ go list -m all
 go list -m all > notes/modules.txt
 wc -l notes/modules.txt
 ```
-
-`go list -m all` prints every module in the build, including indirect ones. A one-line file means the module has no third-party code.
 
 Three files are the minimum:
 
@@ -58,23 +56,23 @@ Your module path replaces `example.com/yomu`. If you see only one line, you have
 
 ### Step 1: the module list is generated, not typed
 
-`go list -m all` reads `go.mod` and the build graph. The file it writes has one line per module with a version. A hand-written list drifts the first time a dependency updates, and nobody notices until a lawyer asks.
+`go list -m all` reads `go.mod` and the build graph, and prints one line per module with its version. The file it writes is evidence: you can diff it, commit it and read it again at release time. A hand-written list drifts the first time a dependency updates, and nobody notices until a licence review asks where a package came from. The generated list cannot drift without a change to `go.mod`.
 
 ### Step 2: an honest notice can be one sentence
 
-If the list holds only your module, the notice says the project has no third-party dependencies. That sentence is true and complete. Inventing a notice for a package you do not ship is worse than a short one, because it claims a fact that is not true.
+If `notes/modules.txt` holds only your module, the notice says the project has no third-party dependencies. That sentence is true and complete. Inventing a notice for a package you do not ship is worse than a short one, because it claims a fact that is not true. A reader who checks the claim against the module list finds nothing, and the whole notice loses trust. A false claim is worse than a short file, and a reviewer cannot tell the two apart from the outside.
 
 ### Step 3: a licence is copied, never paraphrased
 
-`LICENSE` holds the official text of one licence, with the copyright line filled in. A summary of the licence is not a licence. The file name in capitals is what tools and hosts look for.
+`LICENSE` holds the official text of one licence, with the copyright line filled in. A summary of the licence is not a licence, and it grants nothing. The file name in capitals is what hosts and tools look for; a file called `licence.txt` is ignored by most of them, and the repository then appears to have no licence at all. A company that wants to reuse the code cannot, and nobody finds out until a legal review.
 
 ### Step 4: a changelog is written for the reader
 
-`CHANGELOG.md` has one section per version, newest first, and each entry says what a user can now do or what broke. `Fixed a bug` is not an entry. `Downloads resume after a network drop` is one. The version in the changelog must match the `Version` value from Lesson 67.
+`CHANGELOG.md` has one section per version, newest first, and every entry says what a user can now do or what broke. `Fixed a bug` is not an entry; `Downloads resume after a network drop` is. The version in the heading must match the `Version` value from Lesson 67. When the two drift, a user reports a version that does not exist in the notes and cannot find the fix that was shipped.
 
 ### Step 5: the record lives with the code
 
-`notes/` and `docs/` are inside the repository, so the module list, the decision records and the release notes travel with the commit they describe. A note in a chat window is lost, and a release without its record cannot be audited later.
+`notes/` and `docs/` sit inside the repository, so the module list, the decision record and the release notes travel with the commit they describe. A note in a chat window is lost on the next machine, and a release without its record cannot be audited six months later. The cost is one folder and one commit; the alternative is answering a licence question from memory.
 
 ## Your turn
 

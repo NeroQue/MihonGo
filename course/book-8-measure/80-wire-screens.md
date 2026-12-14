@@ -23,6 +23,8 @@ This is the only lesson where a model and a widget meet, and the rule does not c
 
 Read `Install` first, then `View`. `View` names what is missing when a field is empty, so a blank screen says why. That method is also the test surface: the lab checks it without a window. Lesson 78 built the stats screen the same way.
 
+`Screen` owns the `Manager` it talks to, the URL sources come from, the theme name and the card list. `Manager` is the small interface the screen calls: `Installed`, `Install` and `Remove`. `memoryManager` is the test double that answers those three calls without a network. `View` returns one line, and that line is what the lab prints.
+
 ```go
 package main
 
@@ -104,23 +106,27 @@ repo=https://repo.test/index.json theme=dark sources=1 cards=1
 
 ### Step 1: the screen holds an interface, not a struct
 
-`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen installs and removes without a network. A screen that held the concrete manager type could not be tested this way, and the test would need a real repository.
+`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen can install and remove without a network or a disk. If `Screen` held the concrete manager type instead, no test could run without a real repository, and the wiring would only be checked by eye in a window.
 
 ### Step 2: a setter changes one field
 
-`SetRepository` and `SetTheme` each write one field. They do not save. The reader presses Apply, and the settings draft from Lesson 53 saves the whole config once. A setter that saved would write the file on every keystroke.
+`SetRepository` and `SetTheme` each write one field and nothing else. They do not save. The reader presses Apply, and the settings draft from Lesson 53 writes the whole config once. A setter that saved would write the file on every keystroke, which is slow and leaves half-typed values on disk, so Apply no longer means anything.
 
 ### Step 3: the guard says what is missing
 
-`Install` returns `set a repository URL first` when the URL is empty. A nil pointer or a silent no-op leaves the button doing nothing, and the reader clicks it again. The message names the field to fill.
+`Install` returns `set a repository URL first` when the URL is empty. A nil pointer or a silent no-op leaves the button doing nothing, and the reader clicks it again and again. The message names the field to fill, so the next action is obvious. A guard is cheaper than a disabled button, because it also covers a URL cleared after the button was built.
 
 ### Step 4: `View` is a test surface
 
-`View()` returns one line with the repository, the theme, the installed count and the card count. It is not the window. It is the smallest string that proves the wiring: every field the screen owns appears in it.
+`View()` joins four things into one line: where sources come from, which theme is active, how many sources are installed and how many cards the library holds. It is not the window and it draws nothing. It is the smallest string that proves the wiring, because every field the screen owns appears in it. When a field goes missing after a refactor, this line changes and the test fails before anyone opens the app.
 
 ### Step 5: one layer per task
 
-Each task in the lesson wires one layer and runs one build or test. Wiring three layers at once and then debugging a blank window is the slow path. The check after each task tells you which layer broke.
+Each task wires one layer, then runs one build or test. Wiring three layers at once and then debugging a blank window is the slow path, because the blank screen does not say which layer broke. The check after each task is the only signal you get. `Remove` follows the same shape as `Install`: guard, call, refresh, print.
+
+### Step 6: one path for install and remove
+
+`Install` and `Remove` each check their input, call the manager, then refresh the count. Written as two different shapes, one of them forgets the refresh, and the screen shows an old number while the state behind it is correct. The lab calls both once, so the printed count proves the refresh ran after each call.
 
 ## Your turn
 

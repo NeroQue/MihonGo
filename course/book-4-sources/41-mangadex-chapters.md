@@ -19,14 +19,13 @@ app, the same decode lives in `internal/sources/mangadex.go`, in `Chapters`.
 
 ## Type this
 
-Read the JSON first. `data` is a list. Each item has an `id` and an
-`attributes` object. The chapter number is a string in the API, because some
-chapters are `12.5`. Keep it a string.
+Lesson 40 turned one MangaDex search answer into a list of `Series`. A series page needs a second call: the chapter list for one series ID. The answer has the same outer shape as the search, so you already know how to read it.
 
-The Go side has two shapes. `chapterData` and `chapterFeed` copy the JSON field
-by field. `Chapter` is the type the rest of the app uses. `convert` is the only
-function that knows both, and it is the only place a JSON field name appears
-next to an app field name.
+The program has five names. `chapterData` and `chapterFeed` copy the JSON field by field. `Chapter` is the shape the rest of the app uses. `convert` is the only function that knows both, so a JSON field name never appears next to an app field name anywhere else. `main` decodes a saved `feed` and prints the two rows and the next offset.
+
+One trap is worth naming before you type. The API sends the chapter number as a string. Turning it into a float looks helpful until `12.5` and `12.50` become one number, or `12.10` becomes `12.1` and sorts before `12.2`. Keep the string. The reader compares chapters as text today, and a later lesson can parse it once, in one place, when it needs to.
+
+The lab stays offline. It decodes a saved feed, so nothing depends on MangaDex staying up. In the app the same decode lives in `internal/sources/mangadex.go`, in `Chapters`. A wrong decode there shows a series with no chapters at all, and the reader has no way to tell a broken source from an empty one.
 
 ```go
 package main
@@ -101,21 +100,6 @@ func main() {
 }
 ```
 
-Three details in `convert` carry the lesson:
-
-- `make([]Chapter, 0, len(in.Data))` reserves room for the whole page. The
-  length is zero, so `append` writes the first item into the first slot.
-- The loop copies four fields and drops the rest of `attributes`. A DTO may
-  carry more than the app uses. The app decides what matters.
-- `convert` returns no error. Nothing in it can fail, because the JSON is
-  already decoded by the time it runs.
-
-The next offset is a small rule with a large effect. `offset + len(data)` moves
-past the items just read. When it reaches `total`, the lab sets `0`, which means
-"no more pages". MangaDex uses a different sign for the end of a list: a missing
-`next` cursor in some endpoints, an offset past the total in others. The app
-keeps the rule in one function so a change stays local.
-
 ## Run this
 
 ```bash
@@ -132,15 +116,15 @@ next=0
 
 ## How it works
 
-### Step 1: the feed is one page, not the series
+### Step 1: one call returns one page
 
-The response says `"limit": 2` and `"offset": 0`. Two chapters came back, and
-they are the first two. A series with eighty chapters needs forty calls at this
-size. The caller asks again while `next` is not zero.
+The answer says `"limit": 2` and `"offset": 0`. Two chapters came back, and they are the first two of the series. A series with eighty chapters needs forty calls at this size.
+
+The next position is `in.Offset + len(in.Data)`. `len` counts what arrived, not what was requested: the last page is usually short, and `offset + limit` would step past the end. Get that sum wrong and the loop asks for the same page twice, or stops one page early. When the next position reaches `in.Total`, the lab prints `0`, which means "no more pages". Keep that rule in one function. MangaDex ends some lists with a missing cursor and others with an offset past the total, and only one place should know that.
 
 ### Step 2: the DTO has an object inside it
 
-`chapterData` contains a field with no name:
+`chapterData` holds a field with no name:
 
 ```go
 Attributes struct {
@@ -150,30 +134,25 @@ Attributes struct {
 } `json:"attributes"`
 ```
 
-This is an anonymous struct. It is a type written where the field is declared,
-with no name of its own. That is enough here: only `chapterData` reads it. The
-backtick after the closing brace is the JSON tag for the whole object, so Go
-looks under `attributes` before it looks for `chapter`.
+This is an anonymous struct: a type written where the field is declared, with no name of its own. Only `chapterData` reads it, so a name would add a line and no meaning. The backtick after the closing brace is the JSON tag for the whole object. Put it on the inner fields only and Go looks for `chapter` at the top level, finds nothing, and fills empty strings. The output would be `chapter  pages=0` twice, and the feed would look valid.
 
-### Step 3: convert reads one direction only
+### Step 3: convert reads one direction
 
-`convert` takes a `chapterFeed` and returns `[]Chapter`. It never fills a DTO
-from a `Chapter`, because the app does not send this data back. One direction
-is half the code and half the tests. The app does the same: `Chapters` decodes,
-`convert` maps, the UI reads `[]domain.Chapter`.
+`convert` takes a `chapterFeed` and returns `[]Chapter`. It never fills a DTO from a `Chapter`, because the app never sends this data back. One direction is half the code and half the tests.
+
+`make([]Chapter, 0, len(in.Data))` reserves room for the whole page. The length stays zero, so the first `append` writes into the first slot. Leave the capacity out and the slice grows two or three times, copying every row each time. `convert` returns no error because nothing in it can fail: the bytes were decoded before it ran. Wrapping it in an error return would force every caller to check a failure that cannot happen.
 
 ### Step 4: the empty list is a real answer
 
-A series with no chapters decodes to an empty `Data` slice. The loop body never
-runs, `out` stays empty, and `next` is `offset + 0`. The function does not
-return an error. "No chapters" is a fact about the series, not a failure of the
-call.
+A series with no chapters decodes to an empty `Data` slice. The loop body never runs, `out` stays empty, and the next position is `offset + 0`. The function does not return an error.
+
+That is the correct shape. "No chapters" is a fact about the series, not a failure of the call. If the code returned an error for an empty page, the series screen would show a red message where it should show the chapter list, empty, with the series title and cover still on screen. The reader would think the source was broken.
 
 ### Step 5: a chapter can report zero pages
 
-`pages` is `0` for a chapter that is not uploaded yet. Keep the zero. The
-reader shows the chapter and lets a click fail with a clear message. Hiding the
-chapter would make the list disagree with the source.
+`pages` is `0` for a chapter that is not uploaded yet, and for a chapter whose pages are listed under a different endpoint. Keep the zero. Show the chapter, and let the click fail with a clear message. Hiding zero-page chapters makes the list disagree with the source: the reader sees chapter 40, chapter 42, and no explanation for the gap.
+
+The page URLs come later, in `Pages`. When they do, the number is padded with `%03d`, so page 7 is `007.jpg`. Without the padding, a plain sort of the URL strings puts `10.jpg` before `2.jpg` and the reader shows pages out of order.
 
 ## Your turn
 

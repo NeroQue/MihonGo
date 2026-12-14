@@ -7,15 +7,21 @@
 
 The reader shows one page at a time. The page number is the only state that matters, and every way of turning a page has to agree on it: a tap, an arrow key, a swipe and the progress bar.
 
-If each control changes the page number itself, four controls means four edge cases. A tap past the last page must stop. A swipe back at page zero must stop. A progress bar dragged to the end must not produce page 200 of 20.
+Without one function per movement, each control changes the page number itself and four controls means four edge cases. A tap past the last page must stop. A swipe back at page zero must stop. A progress bar dragged to the end must not produce page 200 of 20.
 
 So the page lives in one `State`, and one function per movement returns the next state plus a `bool` that says whether the move happened. The screen decides what to do when the answer is `false`. The app file is `internal/reader/state.go`.
 
 ## Type this
 
-Three constants give the reading direction: `LTR`, `RTL` and `Webtoon`. The index is zero based, so page 1 is index 0, and `Total` is a count, not an index. Keep those two ideas apart and the guard writes itself: the last valid index is `Total - 1`.
+The reader shows one page at a time. The page number is the only state that matters, and every way of turning a page has to agree on it: a tap, an arrow key, a swipe and the progress bar.
 
-`Next` and `Prev` return two values, the new state and a `bool`. The bool answers one question: did the page change? A tap past the last page returns the same state and `false`, so the screen can ignore it without a second check at the edge.
+`State` holds the page `Index`, the page count `Total`, and the reading `Dir`. The index is zero based, so page 1 is index 0, and `Total` is a count, not an index. Keep those two ideas apart and the guard writes itself: the last valid index is `Total - 1`.
+
+`Direction` is a number with three names: `LTR`, `RTL` and `Webtoon`. `Next` and `Prev` take a state and return two values: the new state and a `bool` that answers one question, did the page change?
+
+Without one function per movement, each control changes the page number itself and four controls means four edge cases. A tap past the last page must stop. A swipe back at page zero must stop. A progress bar dragged to the end must not produce page 200 of 20. With one function per movement, the edge lives in one place per direction and the screen only reads the answer.
+
+The lab walks a five-page chapter from the start to the end, prints both moves, then presses Next once more to show the stop.
 
 In the app, this is `internal/reader/state.go`.
 
@@ -91,27 +97,39 @@ end: 4 false
 
 ### Step 1: `State` is small and copyable
 
-`Index`, `Total` and `Dir` are plain values. `Next` and `Prev` take a state and return a new one, so there is no shared value to race with. Lesson 56 adds zoom and pan to the same struct, and the same shape keeps working.
+`Index`, `Total` and `Dir` are plain values. `Next` and `Prev` take a state and return a new one, so there is no shared value to race with when the window redraws.
+
+Lesson 56 adds zoom and pan to the same struct, and the same shape keeps working. A pointer receiver here would let one callback change the page while another is drawing it.
 
 ### Step 2: the `bool` is the important half
 
-`(State, bool)` answers two questions at once: where the reader is, and whether this press did anything. A caller that reads only the state cannot tell "moved to the last page" from "was already there". The screen uses the `bool` to ignore a tap at the end instead of repainting the same page.
+`(State, bool)` answers two questions at once: where the reader is, and whether this press did anything. A caller that reads only the state cannot tell "moved to the last page" from "was already there".
+
+The screen uses the `bool` to ignore a tap at the end instead of repainting the same page. Without it, the screen would compare the old and new state on every press, which is the same check written in a worse place.
 
 ### Step 3: the guard comes before the change
 
-`if s.Index >= s.Total-1` returns the state unchanged. The comparison is against `Total-1` because indexes start at zero. An off-by-one here shows one page past the end, which is a blank screen and a bug report about missing pages.
+`if s.Index >= s.Total-1` returns the state unchanged. The comparison is against `Total-1` because indexes start at zero.
+
+An off-by-one here shows one page past the end, which is a blank screen and a bug report about missing pages. The reverse mistake, `>` instead of `>=`, lets the index reach `Total`, and the page loader asks for a page that does not exist.
 
 ### Step 4: the loop proves termination
 
 The `for s.Index < s.Total-1` loop presses Next until the last page, then presses once more. The final print shows `4 false`: the index stops at four of five pages, and the end is a real, visible state rather than a stall.
 
+If a bug let Next wrap to zero, this loop would run forever. A loop that ends is proof that the guard works, which a single call cannot show.
+
 ### Step 5: the reader does not open the next chapter
 
-Reaching the last page is not a chapter change. The chapter ID stays, and the screen decides whether to offer the next chapter. A state that opened the next chapter by itself would make a back gesture land in a different chapter than the one the reader was reading.
+Reaching the last page is not a chapter change. `ChapterID` stays as it is, and the screen decides whether to offer the next chapter.
+
+A state that opened the next chapter by itself would make a back gesture land in a different chapter than the one the reader was reading. It would also load pages in the middle of a turn, which is the freeze this book spent a lesson removing. The screen is the only place that knows whether a next chapter exists, so the state cannot make that decision without guessing wrong.
 
 ### Step 6: `Dir` changes the meaning of a turn
 
-The direction is part of the state because a turn in a right-to-left book is not the same turn. Lessons 55 and 56 read this field and swap the pair order and the key mapping. The state carries the fact once, and every input reads it from there instead of keeping a second copy of the setting.
+The direction is part of the state because a turn in a right-to-left book is not the same turn. Lessons 55 and 56 read this field and swap the pair order and the key mapping.
+
+The state carries the fact once, and every input reads it from there. A second copy of the setting in the screen would drift the first time a reader changed the direction while a chapter was open.
 
 ## Your turn
 

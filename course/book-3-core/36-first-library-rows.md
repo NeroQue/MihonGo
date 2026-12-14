@@ -19,7 +19,9 @@ The library view is one pure function: series in, rows out. Pure means the funct
 
 Watch three things in the output. `Blue Hour` is half read, because page 10 of 20 gives 50 percent. `Green Road` is finished, and its percent is 0, because a finished series has no page total to divide by. The word is `chapter` for one and `chapters` for more than one.
 
-This is a complete lab program. In the app, the same query goes in `internal/ui/library.go`; the Fyne widgets call it.
+The lab defines its own `Store` with three fields, the `Series`, `Chapter` and `Progress` values it holds, and the `SeriesID` key. `Add` fills the store. `Rows` turns the store into the strings the grid draws. One `go run main.go` prints them, and a second run prints the same order.
+
+In the app, the same query goes in `internal/ui/library.go`; the Fyne widgets call it.
 
 ```go
 package main
@@ -117,21 +119,29 @@ Green Road — 1 chapter — 0%
 
 `Store` keeps series in a slice and chapters and progress in maps keyed by `SeriesID`. `Rows` reads all three and never writes. A query that also sorted the slice would make the next query depend on the last one, which is how a library screen starts showing a different order each time you open it.
 
+`Add` is the only writer here, and it exists so the lab can fill the store without a file. The app has the real writers from Lesson 31.
+
 ### Step 2: percent read needs a guard
 
-`p.Page * 100 / p.Total` divides by zero when a chapter has no pages or no progress is saved. The `if p.Total > 0` guard returns `0` instead of panicking. Integer division is enough here: a card shows a whole percent, and the reader does not care about the third decimal.
+`p.Page * 100 / p.Total` divides by zero when a chapter has no pages or no progress is saved. The `if p.Total > 0` guard returns `0` instead of panicking. Integer division is enough here: a card shows a whole percent, and the reader does not care about the third decimal. A panic in `Rows` takes down the whole window. The guard turns a broken record into a plain `0%` card, and the reader can still open the series and fix it.
 
 ### Step 3: a singular needs a branch
 
-`len(chapters) == 1` picks `chapter`, and everything else uses `chapters`. English output is part of the product. `1 chapters` looks like a bug in the store to a user who does not read code.
+`len(chapters) == 1` picks `chapter`, and everything else uses `chapters`. English output is part of the product. `1 chapters` reads as wrong to a user who does not read code, and that is the only opinion that counts here.
+
+The check uses the chapter list, not `Progress`. A series can be finished and still have its chapters on disk, and the count must follow the files.
 
 ### Step 4: finished is a state, not a percent
 
 `Progress.Finished` is separate from `Page` and `Total`, and the finished series prints `0%` in the lab. That is on purpose: a finished series with no saved page count still must not appear in Continue. Lesson 50 uses this flag to build the continue list, so the flag has to exist before the percent is right.
 
+Derive finished from `Page == Total` and a series with no saved total looks unfinished forever. The flag records a decision the reader made, not a number the app can recompute.
+
 ### Step 5: the grid does one job
 
 `Rows` returns strings, so `internal/ui/library.go` maps a string to a card and nothing else. The day the row needs a second line, one function changes. The day the grid changes, the rows stay the same. That split is what makes the M1 check possible without a running window.
+
+Return widgets from `Rows` instead and the test needs a display. The check then fails on a build server with no screen, which is the one place it must pass.
 
 ## Your turn
 

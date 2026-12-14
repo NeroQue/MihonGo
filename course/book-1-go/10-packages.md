@@ -127,6 +127,8 @@ go build ./...
 
 A silent build means success. Run `go build ./...` after every move of a file: it compiles all packages, while `go build` alone compiles only the current one.
 
+When a package fails, the error starts with the folder path, as in `library/chapter.go:7:2: undefined: Chapter`. Without the `./...` you would keep building `main` alone, and the broken package would surface only when something imported it.
+
 ### Step 5: imports point one way
 
 `main` imports `library`. The arrow points one way, and nothing points back.

@@ -3,27 +3,28 @@
 **Time:** 60 min
 **Builds on:** [Lesson 57 — Progress and history](../book-5-product/57-progress-history.md). You need: series IDs, chapter progress and the `Continue` list.
 
-History answers "what did I read?" A queue answers "what do I read next?" The order is the whole feature. A queue that is rebuilt from timestamps is not a queue; it is a second history.
-
-Keep one ordered slice of series IDs. Reject duplicates. Decide a maximum length, because an unbounded queue becomes a second library. Moving an item changes only its position, never its progress.
-
-The next-up item is the first ID that still has an unfinished chapter. If that series was deleted or completed, remove it and try the next one. Do not leave a head that can never start.
-
 ## What you build
 
 History answers "what did I read". A **queue** answers "what do I read next", and the order is the whole feature. A list rebuilt from timestamps is a second history with a different label.
 
-The queue is one ordered slice of series IDs. Adding an ID appends it, adding a second copy is refused, and the length has a cap. Moving an item changes its position and nothing else. Progress lives in the progress store and is never touched by a move.
+`Queue` keeps a slice of series IDs, and the head of that slice is the next series to open. `Add` appends one ID and refuses a duplicate or a full queue. `Move` puts an ID at another position. `Remove` deletes one, `Next` returns the head with a boolean, and `List` returns a copy.
 
-The app file is `internal/progress/store.go`. The lab adds three IDs, moves one and prints the order.
+Moving an item changes its position and nothing else. Progress lives in the progress store and is never touched by a move, so a reordered queue cannot lose a page the reader is in the middle of.
+
+The queue has a cap. An unbounded queue becomes a second library, and "next up" stops meaning anything after forty adds. Twenty is a reading plan; no limit is a list.
+
+`Restore` loads a saved order and runs every ID through `Add`, so a saved duplicate or an over-long file is filtered by the same rules as a click. The app file is `internal/progress/store.go`.
 
 ## Type this
 
-The lab adds three series, rejects a duplicate, moves the last item to the front, reads the next item, removes it, and restores a saved order.
+The lab adds three series, rejects a duplicate, moves the last item to the front, reads the next item, removes it, and restores an order from a saved list.
 
-`Queue` has a maximum size. `Add` refuses a duplicate and refuses a full queue. `Move` reorders by index and returns an error for a bad index. `Next` returns the head and a boolean, so an empty queue cannot panic. You have the continue-reading row from Lesson 50.
+`Queue` is the value this lesson builds, and `New(5)` sets the cap. A cap below one becomes one, `Add` rejects an empty ID, a duplicate found with `slices.Contains`, and a full queue, then appends. `Move` checks both indexes before it touches the slice, because a stale index from an older screen is the normal case. `Next` returns the head and a boolean, so an empty queue cannot panic.
 
-Read the printed order after each step. `moved` and `next` show that the front of the queue is the one that reads next. The last line is the order the app loads after a restart.
+`Remove` returns whether it found the ID. `List` returns a copy, and `Restore` clears the queue and adds each saved ID through `Add`, which means the saved order cannot smuggle in a duplicate the live queue would have refused.
+
+Read the printed order after each step. `moved` and `next` show that the front of the queue is the series that opens next, and the last line is the order the app loads after a restart.
+
 
 ```go
 package main
@@ -149,23 +150,39 @@ restored=one, two, three
 
 ### Step 1: the cap protects the feature
 
-`len(q.items) >= q.max` refuses the add. An unbounded queue becomes a second library, and the "next up" item stops meaning anything after the reader adds forty series. A cap of twenty is a reading plan; a cap of none is a list.
+`len(q.items) >= q.max` refuses the add. An unbounded queue becomes a second library, and the next-up item stops meaning anything once the reader has added forty series. A cap of twenty is a reading plan; a cap of none is just another list.
+
+The cap is checked before the append, not after. Trimming afterwards would silently drop the series the reader just chose, and the click would look like it worked.
 
 ### Step 2: `slices.Contains` is the duplicate check
 
-One call answers "is it there" with the same loop a hand-written search would use. A duplicate ID in a queue shows the same series twice and makes "remove" remove one copy, which looks like a bug to the reader.
+One call answers "is it there" with the same loop a hand-written search would use. A duplicate ID shows the same series twice and makes `Remove` delete one copy, which looks like a bug to the reader who presses it twice.
+
+The empty-ID check sits beside it. An empty string is not a series, and letting it in creates a head that `Next` returns and the screen cannot open.
 
 ### Step 3: `Move` validates both ends
 
-`from` and `to` are both checked against the length before anything moves. A stale index from a screen built one refresh ago is the normal case, and an unchecked index panics. The error names the problem and the caller keeps the old order.
+`from` and `to` are both checked against the length before anything moves. A stale index from a screen built one refresh ago is the normal case, and an unchecked index panics with `index out of range`. The error names the problem, and the caller keeps the old order.
 
-### Step 4: `Move` removes then inserts
+`from == to` returns early. The slice shuffle is correct for that case, but the early return says the intent: a move to the same place is not an edit.
 
-The slice operation has three parts: take the ID out, then insert it at the target index. Getting the insert index wrong is the classic bug, because removing the item shifts every later index by one. The lab moves one item and prints the result, so the shift is visible.
+### Step 4: `Move` removes, then inserts
+
+The code takes the ID out, extends the slice by one, shifts the tail with `copy`, and writes the ID at the target. Removing first shortens the slice, so every later index moves down by one. An insert computed from the old index puts the ID one place off, which the demo prints.
+
+The `copy` is on `q.items[to+1:]` and the source is `q.items[to:]`, so the shift runs from the back and does not overwrite the value it still has to copy.
 
 ### Step 5: the queue holds IDs only
 
-A queue item with a title and a cover would go stale as soon as the series title changes. The ID is the stable key, and the screen reads the record from the store when it draws the row. One owner per value, again.
+A queue item with a title and a cover would go stale as soon as the title changed on a source. The ID is the stable key, and the screen reads the record when it draws the row.
+
+`List` returns a copy for the same reason: a caller that sorted the internal slice would change the queue's order without calling `Move`.
+
+### Step 6: `Restore` reuses the rules
+
+`Restore` clears the slice and calls `Add` for each saved ID. A saved file with a duplicate, an empty string or too many IDs is then filtered by the same checks as a click, instead of needing a second validator that can drift.
+
+Clearing first matters. Restoring on top of a live queue would keep the current head in front of the saved order, and the next series would be the one from the last session.
 
 ## Your turn
 

@@ -16,7 +16,9 @@ You add two pieces to `internal/httpclient/client.go`: an error that keeps the s
 
 Go has a built-in `error` interface. Any type with an `Error() string` method can be an error. A plain string loses the status code, so the caller cannot ask "was this a `429`?". A struct keeps the parts.
 
-`HTTPError` holds the method, the URL and the status. `retryable` holds the policy. Both live next to the client so every source gets the same answer.
+`HTTPError` holds the method, the URL and the status, and its `Error` method turns them into one line of text. `retryable` holds the policy: one function, one question, one answer for the whole app. The limiter is `limiter`, and its `take` method either spends a permit or reports how long to wait.
+
+Both types live next to the client so every source gets the same answer. A caller that prints only the status code loses the URL, and the log then says `429` without saying which request hit the limit. That is why the error keeps all three fields.
 
 The limiter is deliberately small: one token and one wait. A **token bucket** holds a few permits. Each request spends one permit, and the bucket refills over time. When the bucket is empty, the caller waits.
 
@@ -157,6 +159,8 @@ Two return values: may I send, and how long must I wait. The receiver is a point
 
 A client that sends and then reads `429` has already spent the request. A client that checks its own bucket first never sends the request at all. The server sees fewer requests, and the app keeps its allowance for the calls that matter.
 
+Checking after the send is the mistake this design prevents. The limit exists to stop traffic, and a request already sent is traffic. Blocked for a minute, the app then retries at once, and the block is extended.
+
 The reference client in `internal/httpclient/client.go` records the last request time per host in a map, then sleeps until the gap is long enough. The map is behind a mutex because two screens can search at the same time. The principle is the one in this lab: decide before you send.
 
 ### Step 5: read the three lines
@@ -172,6 +176,8 @@ request 2: false 1s
 ```
 
 The second `take` returns `false` and the wait. A caller that ignores `ok` and sends anyway has no rate limit at all.
+
+Read the status from the error and the decision from `retryable` and the two can never disagree, because both came from one response. Compare the printed status with a copy stored elsewhere and a refactor can change one and leave the other.
 
 ## Your turn
 

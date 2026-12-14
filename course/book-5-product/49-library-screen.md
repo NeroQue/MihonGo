@@ -13,9 +13,17 @@ The function that decides the sentences is `render`. It takes a `State` and retu
 
 ## Type this
 
-One state goes in. A list of rows comes out. The function never fetches and never reads a widget.
+The screen has one input and one output. The input is a `State` value. The output is a list of lines. One function, `render`, makes the choice between them.
 
-In the app, this is `internal/ui/library.go`. The reference app keeps this file as a headless model; your Fyne app draws the same `State` with `widget.List`. A Fyne list asks `Len` for the row count, calls `CreateItem` for each visible row and needs `Refresh` after `Shown` changes.
+`State` holds the `Status`, the error text in `Err`, the query, the full list in `All`, and the list after filtering in `Shown`. `Series` is one row of the grid: a title and a count of unread chapters. `Status` is a number with four names, `Idle`, `Loading`, `Ready` and `Failed`.
+
+`render` returns a slice of strings. It reads `Status` first and returns one sentence for each state that is not ready. In the ready state it walks `Shown` and formats one line per series with `fmt.Sprintf`.
+
+Why this shape and not branches in the window code? A window has an event for every click. If each event decided what the grid should say, four sentences would live in four places, and the empty library would slowly start to look like an empty search. Here the four sentences sit in one function, and the window only turns a line into a row.
+
+The lab prints one line for each state, then a row, then the no-match line. Nothing in it imports Fyne, so all five lines run in your terminal.
+
+In the app, this is `internal/ui/library.go`. The reference app keeps the same headless model, and the Fyne layer draws it with `widget.List`: `Len` answers the row count, `CreateItem` builds one row, and `Refresh` is needed after `Shown` changes.
 
 ```go
 package main
@@ -108,23 +116,39 @@ No match for zzz
 
 ### Step 1: `Status` is a small set, not a string
 
-`Status` is an `int` with four named values. A string such as `"loading"` accepts any typo, and the compiler cannot help. The `switch` in `render` lists three states and then falls through to the ready case, so a new status value forces you to visit this function.
+`Status` is an `int` with four named constants. A string such as `"loading"` accepts any spelling, and the compiler cannot tell you when you type `"loadign"`. With a named type, a misspelling is an undefined name and the build stops.
 
-### Step 2: `Idle` and "no match" are different sentences
+The `switch` in `render` lists `Idle`, `Loading` and `Failed`, then falls through to the ready case. If you add a fifth status later, this function is the first place that needs a new branch, and the missing case shows up as a row list where a message belongs.
 
-`Idle` means no folder has been added yet, and the screen asks for one. `No match` means folders exist and the query hid them, so the reader should clear the query. One sentence for both cases sends the reader looking for a setting that is not the problem.
+### Step 2: `Idle` and no match are two different sentences
 
-### Step 3: the loading state replaces the list
+`Idle` means no folder has been added yet. The reader has nothing to look at, so the screen asks for a folder. A query that hides every row means folders exist and the filter did its job, so the reader should clear the query.
 
-`Loading` returns a single line, so the old rows leave the screen while a scan runs. A list that keeps stale rows under a spinner shows series that may already be gone. One line costs nothing and cannot lie.
+One sentence for both cases sends the reader looking for a missing folder that is already there. The two sentences cost one `case` and one `if`, and they remove a support question.
 
-### Step 4: the error carries the reason
+### Step 3: `Loading` replaces the list instead of covering it
 
-`"Could not load: " + s.Err` puts the store's message on screen. `permission denied` tells the reader which folder to fix. `Could not load` alone tells them nothing, and they will restart the app and meet the same error.
+`Loading` returns one line. The old rows leave the screen while a scan runs. A grid that keeps the previous rows under a spinner shows series that the scan may already have deleted, and a click on a stale card opens a series that is gone.
 
-### Step 5: rows are built from the shown list
+One line cannot lie about what the app knows. When the result arrives, `Status` becomes `Ready` and the rows come back from the new `Shown` list.
 
-The loop reads `s.Shown`, not `s.All`. Sorting and filtering already happened in `apply`, so the screen has one job. The `make` call reserves the exact length, and `(%d unread)` prints a count that comes from the same record as the title.
+### Step 4: `Failed` carries the reason
+
+`"Could not load: " + s.Err` prints the message the store returned, such as `permission denied`. That text tells the reader which folder to fix. A bare `Could not load` tells them nothing, so they restart the app and meet the same error.
+
+The error stays in `Err` as a string because the screen has nothing to do with it except print it. The store keeps the wrapped error; the screen keeps the sentence.
+
+### Step 5: rows come from `Shown`, not from `All`
+
+The loop reads `s.Shown`. Sorting and filtering already happened in `apply` during Lesson 48, so the screen has one job. If `render` read `All` and filtered again, the two filters would drift apart, and a search would show rows the state model had already removed.
+
+`make([]string, 0, len(s.Shown))` reserves room for every row, so the slice does not grow and copy while it is filled. `(%d unread)` prints a count from the same `Series` value as the title, so a row cannot show one series with another series' count.
+
+### Step 6: `main` proves each state in five lines
+
+`main` sets one `State` at a time and prints the first line `render` returns. The first three calls cover `Idle`, `Loading` and `Failed`. The fourth builds a ready state with two series in `All` and one in `Shown`, which shows that the screen follows the filtered list. The last call clears `Shown` and sets a query, which produces the no-match sentence.
+
+Skip this and a wrong sentence reaches the window unseen. Run the four states once here, and the window becomes a drawing problem, not a wording problem.
 
 ## Your turn
 

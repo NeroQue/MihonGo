@@ -19,7 +19,9 @@ A **container** is an object that holds other objects and decides where they go.
 
 `GridWrap` is a container too. It takes a cell size and a list of children. Each child gets exactly that cell, no more. The container fits as many cells in a row as the width allows, then moves to the next row. Nothing stretches.
 
-The lab puts six cards in that grid, then puts the grid inside a scroll container. Type it into `main.go` and replace what is there.
+The lab keeps one series in `cover`, a small record with a title, an author and a colour, and turns each record into a widget with `coverCard`. Six of those cards go into the grid, and the grid goes inside a scroll container.
+
+Without `GridWrap`, `NewGrid` would share the width equally and stretch every card as the window moves. Without `VScroll`, the last row would be cut off with no way to reach it. Type it into `main.go` and replace what is there.
 
 ```go
 package main
@@ -118,6 +120,8 @@ This is a slice literal. The type is `[]cover`, a list of `cover` values. Inside
 
 The list sits at package level, outside `main`. It is the stand-in for your real library. In Book 3 these six become the series folders on your disk.
 
+Give each entry all three values in order. Drop one and the compiler stops at `too few values in cover{...}`. Add a fourth and it stops at `too many values in cover{...}`. A field left out by name is not an error: it keeps its zero value, and the card draws an empty title.
+
 ### Step 3: one function turns a cover into a card
 
 ```go
@@ -172,6 +176,8 @@ scroll := container.NewVScroll(grid)
 `VScroll` puts its child in a viewport. The viewport is the window onto the content. If the grid is taller than the viewport, a scroll bar appears and the wheel moves the content. If the grid is shorter, no bar appears.
 
 The scroll container asks the grid for its minimum height and keeps it. The grid is not squashed to the window, so no row is lost.
+
+Leave `VScroll` out and the bottom rows are drawn outside the visible area with no scroll bar, so those covers cannot be reached at all.
 
 ### What changes when you resize
 

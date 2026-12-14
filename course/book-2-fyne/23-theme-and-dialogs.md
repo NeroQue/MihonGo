@@ -15,9 +15,9 @@ Your app already has this shape: `internal/ui/theme.go` holds the accent and the
 
 ## Type this
 
-A theme in Fyne is an interface named `fyne.Theme`. It has four methods: `Color`, `Font`, `Icon` and `Size`. Any type with those four methods is a theme, and Go does not ask for a declaration to prove it.
+A theme in Fyne is an interface named `fyne.Theme`. It has four methods: `Color`, `Font`, `Icon`, `Size`. Any type with those four methods is a theme, and Go does not ask for a declaration to prove it.
 
-The lab defines `yomuTheme`, a struct with no fields. It answers one colour question itself and forwards the other three methods to `theme.DefaultTheme()`. Forwarding matters: the default theme already handles light and dark mode, and a theme that returns fixed colours loses one of the two.
+The lab defines `yomuTheme`, a struct with no fields. It answers one colour question itself and forwards the other three methods to `theme.DefaultTheme()`. Forwarding matters: the default theme already handles light and dark mode, and a theme that returns fixed colours loses one of the two. Without forwarding, dark mode breaks: the page stays light while the system asks for dark, and the text loses contrast.
 
 `app.NewWithID` gives the app a stable name. Fyne stores window size and preferences under that name, so the same ID keeps your settings between runs.
 
@@ -100,6 +100,8 @@ type yomuTheme struct{}
 
 The braces are empty. The type holds no data, because every answer is either a constant or a call to the default theme. A theme does not need fields to be useful.
 
+Add a field the day a method reads it. A field on this type now would be dead weight, and a reader would look for the method that sets it.
+
 ### Step 2: the colour method
 
 ```go
@@ -129,6 +131,8 @@ func (yomuTheme) Font(style fyne.TextStyle) fyne.Resource {
 
 `fyne.Resource`, `fyne.TextStyle`, `fyne.ThemeIconName` and `fyne.ThemeSizeName` are all names from the Fyne package. None of them needs your code to define it.
 
+Return a fixed colour from any of the three and the app loses dark mode. A hard-coded font size also ignores the system text scale, so a person who set large text gets small text. Forwarding costs three short methods and keeps both.
+
 ### Step 4: set the theme before the widgets
 
 ```go
@@ -148,6 +152,8 @@ add.Importance = widget.HighImportance
 A button does not know about orange. It has an importance level, and the theme decides what that level looks like. `HighImportance` maps to the primary colour. `MediumImportance` is the default. `DangerImportance` is for actions that remove something.
 
 This is why one line in `Color` changes every highlighted button, focus ring and selected row at once.
+
+Swap the two importances and the delete button becomes the loudest control on the screen, which sends the user to the wrong action.
 
 ### Step 6: the dialog needs a parent
 

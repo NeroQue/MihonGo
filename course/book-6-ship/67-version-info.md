@@ -9,23 +9,21 @@ The **linker** is the last build step: it joins compiled packages into the binar
 
 ## What you build
 
-A bug report that says "latest version" cannot be checked. The app needs to say which build it is, and that value must change with the build, not with a hand edit.
+A bug report that says `latest version` cannot be checked. The binary has to say which build it is, and the answer must come from the build, not from a hand edit.
 
-Three package variables hold the answer: `Version`, `Commit` and `Date`. They start as `dev`, `none` and `unknown`, so a build from source still says something true. The release build sets them with `-ldflags -X`, which writes a string into a package variable at link time.
+This lesson gives the app three package variables that a release can stamp: the version, the commit, the build date. About and the log at startup read them.
 
-The lab prints the three defaults. The app shows the same values in About and in the startup log. The app file is `internal/buildinfo/buildinfo.go`.
+The app file is `internal/buildinfo/buildinfo.go`. The lab below is a short program that prints the three defaults.
 
 ## Type this
 
-A bug report that says `latest version` cannot be checked. The binary has to say which build it is, and that answer must come from the build, not from a hand edit.
+A program built from source has no version yet. Three package variables carry one. `Version` is the release name, `Commit` is the short hash of the code, and `Date` is the day the build ran. They start as `dev`, `none` and `unknown`, so a build with no stamp still says something true.
 
-Three variables carry the answer. `Version` is the release name, `Commit` is the short hash of the code, and `Date` is the day the build was made. They start as `dev`, `none` and `unknown`, so a build straight from source still says something true.
+These three are `var`, not `const`, for one reason. The linker flag `-X` writes a string into a package variable after the code is compiled. A `const` is folded into the code before that step, so `-X` cannot reach it. This is one of the few places in the course where `var` is required.
 
-`-X` writes a string into a package variable while the linker runs. A `const` is folded into the code before that step, so `-X` cannot touch it. This is one of the few places where `var` is required rather than chosen.
+Without a stamp, About says `dev` forever and a crash report cannot be tied to a commit. With a stamp, the value travels inside the binary, so a copy of the file carries its own version to any machine.
 
-The lab prints the three defaults.
-
-This is a complete program. In the app, the same variables go in `internal/buildinfo/buildinfo.go`.
+The program prints all three defaults. A second command after the output shows the release build that replaces them.
 
 ```go
 package main
@@ -72,27 +70,27 @@ In the app, use the full import path: `-X example.com/yomu/internal/buildinfo.Ve
 
 ### Step 1: package variables, not constants
 
-`-X` can only set a `string` variable. A `const` is folded into the code at compile time and cannot be replaced by the linker. This is the one place in the course where `var` is required rather than chosen.
+`-X` can only set a string variable. A `const` is folded into the code at compile time, before the linker runs, so the flag is ignored and no error appears. If you change `var Version` to `const Version`, the release build prints `dev` and every test still passes. The build then has no way to tell a release from a working copy. The declaration is the whole feature here.
 
 ### Step 2: the default is a real value
 
-`"dev"` is true for a build that has no stamp. An empty string would show a blank line in About, and a reader cannot tell a blank from a broken screen. `"none"` for the commit says "this build is not from a commit" without a special case in the screen.
+`dev` is true for a build with no stamp. An empty string would leave the About screen blank, and a reader cannot tell a blank field from a broken screen. `none` for the commit says "this build is not from a commit" without a special case in the screen. Without those defaults, every reader of the value needs a nil check.
 
-### Step 3: `-X` needs the full import path
+### Step 3: the flag needs the full import path
 
-The flag is `-X example.com/yomu/internal/buildinfo.Version=1.2.0`. The path must match the module path in `go.mod` exactly. A short name such as `buildinfo.Version` is ignored without an error, and the binary quietly keeps `dev`.
+The flag is `-X example.com/yomu/internal/buildinfo.Version=1.2.0`. The path must match the module path in `go.mod` exactly. A short name such as `buildinfo.Version` is ignored without an error, and the binary quietly keeps `dev`. That silence is the cost: a wrong path looks like a successful release until someone reads the About screen. One typo cannot be seen until a user reads that screen, and by then the release is public.
 
-### Step 4: the same values feed two places
+### Step 4: one value, two readers
 
-About and the startup log read the same three variables. A release where About says `1.2.0` and the log says `dev` means one of them was built or stamped separately. One source, two readers.
+About and the log at startup read the same three variables. If the log says `dev` while About says `1.2.0`, one of the two was built or stamped separately. Two readers, one source: if the copies drift, the log is wrong and the report names a build nobody can find. A user with that report cannot get help, and the support thread starts with a version question instead of the bug.
 
-### Step 5: an unstamped build is the test
+### Step 5: the unstamped build is the control
 
-Building again without the flags must return `dev`. If it still shows the old version, the command was cached in a shell variable or the binary in `dist/` was not rebuilt. Task 3 is the check that keeps a release honest.
+Build again without the flags, and the binary must say `dev`. If it still shows the old version, `dist/yomu` was not replaced or a shell variable held the old flags. The failure looks like success, which is why the default value is part of the check. Run the plain build after every stamped one, and the two lines cannot both be stale. The number the program prints is the only proof either way.
 
-### Step 6: the version travels with the build
+### Step 6: the stamp travels with the binary
 
-The stamp is not a file the app reads at startup. It is written into the binary, so a copy of the file carries its own version to any machine. That is why the release workflow in Lesson 69 passes the tag name and the commit hash at build time. A version read from a file next to the binary can be edited, lost or left behind, and the user then reports a version that never existed. The stamp is also the one value that ties a crash report to a commit you can check out, and a commit to the release notes that describe it.
+The `Version` value is written into the binary, not into a file the app reads at startup. The linker flag runs inside the build, so no file beside `dist/yomu` can disagree with it. A copy of the file therefore carries its version to any machine. A version read from a file beside the binary can be edited, lost or left behind, and the user then reports a version that never existed. The two files separate on the first copy, and support cannot match the report to a commit. The stamp in the binary also ties a crash report to a commit you can check out.
 
 ## Your turn
 

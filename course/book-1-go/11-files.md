@@ -19,6 +19,8 @@ A bare name like `chapter.txt` means the folder you ran the command from, so the
 
 Every file call can fail, and each one returns an error you must check. `os.ReadFile` on a missing file hands back the error instead of crashing, so the program can print a message and keep going.
 
+A file also outlives the program. That makes it the only place a library can live between runs, and it makes the path, the permission and the error the three things worth getting right now.
+
 Replace `main.go` with this program:
 
 ```go
@@ -81,6 +83,8 @@ An **absolute path** names the whole way from the disk root, such as `/home/you/
 `os.WriteFile` wants bytes. `[]byte(text)` converts the string into a slice of bytes, one per character for plain ASCII. `string(data)` converts the other way.
 
 The types force the step and that is useful. A file has no idea whether its bytes are text, JSON or a PNG image. `os.ReadFile` returns `[]byte` every time, and the program decides what the bytes mean. Lesson 12 decides they are JSON.
+
+Pass the string straight in and the program does not compile: `cannot use text (variable of type string) as []byte value`. The conversion is the compiler asking you to say that this text is the content of the file.
 
 ### Step 3: the third argument is a permission
 

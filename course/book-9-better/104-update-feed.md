@@ -21,11 +21,11 @@ The app file is `internal/updates/updates.go` and the library screen that shows 
 
 ## Type this
 
-Three passes add chapters. The first adds two. The second brings one new chapter and one copy of an old one. The third repeats all three, so the duplicate count reaches four. The feed compares IDs, so a chapter that already exists is skipped. An ID is the identity of a chapter, not its title.
+Three names carry the feed. `Chapter` is one chapter as a source reports it: an ID, a number and a title. `Event` is one notification: the series, the chapter, the time the app learned about it, and whether the reader has seen it. `Feed` owns the events and the set of keys it has already accepted.
 
-Marking `blue/c2` read lowers the unread count without touching the chapter list. The notice list takes the newest unread chapters and drops the oldest when another arrives. That is a display rule, not a delete rule: the chapter stays in the store and in the library.
+`Add` takes a list of chapters and returns only the new events, `Unread` counts the ones not read, `MarkRead` clears one, and `Notices` returns the newest few for the screen.
 
-The app file is `internal/updates/updates.go`. The duplicate count lives beside the feed, so the screen can say how many rows a refresh ignored.
+Without the seen set, a refresh that returns the same twenty chapters adds twenty notifications, and the reader cannot find the one that is new. The list is long enough to hide a chapter they waited a week for.
 
 ```go
 package main
@@ -162,23 +162,33 @@ notice blue/c3
 
 ### Step 1: the key is series plus chapter
 
-`key := series + "/" + chapter.ID` is unique across the library. A chapter ID alone can repeat between a local and a remote series that both number chapters `1`. Two events for one chapter then look like two new chapters.
+`key := series + "/" + chapter.ID` is unique across the library. A chapter ID alone repeats between a local and a remote series that both number chapters `1`. Two events for one chapter then look like two new chapters, and the badge counts a chapter that does not exist.
+
+The series prefix also keeps the key stable when a chapter is renamed. The ID does not change, so a retitled chapter does not appear again as new.
 
 ### Step 2: `Seen` is the deduplication
 
 `if f.Seen[key] { f.Duplicates++; continue }` keeps the second check from adding a row it already added. `Duplicates` is a counter, not a silent skip, so a test can prove the second pass found nothing new.
 
+A skip without the counter hides a real problem. When a source starts returning new IDs for old chapters, the feed silently shows nothing, and the duplicate count is the only number that would have shown it.
+
 ### Step 3: the event carries its own time
 
 `At` is when the app learned about the chapter, not when the source published it. Sources disagree about publication dates and some send none at all. The learned time is the one value the app can trust.
+
+A missing `At` sorts to the top of the list and looks like the newest chapter. The feed then shows an old chapter every refresh, and the reader cannot tell why.
 
 ### Step 4: the feed is sorted newest first
 
 A feed is read from the top. Sorting on read keeps the stored order from mattering, and a later event inserted in the middle does not need a reindex. The sort is stable on the key, so two events with one timestamp keep a fixed order.
 
+An unstable sort with equal times gives two orders on two runs, and the row under the reader's cursor changes when they refresh. `Notices` sorts by the event key after the time, so the order is fixed. The key tiebreak costs one extra field in the comparison.
+
 ### Step 5: a read flag is per event
 
 `Read` marks the notification, not the chapter. A reader who clears the feed still has the chapter, and a chapter marked read in the reader does not need to clear the event. Two facts, two flags, and no confusion about which one the badge follows.
+
+`MarkRead` returns a boolean so the caller can tell a real change from a repeated click. A handler that always refreshes the badge cannot tell, and the badge flickers on every tap.
 
 ## Your turn
 

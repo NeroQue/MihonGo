@@ -13,6 +13,8 @@ Time is the other kind of number. A millisecond count from one laptop means noth
 
 In the app, the count belongs with the cache in `internal/work/cache.go`, and the result goes in `notes/journal.md`.
 
+Three counters and one constant are the whole program: `operations`, `hits`, `misses` and `cache entries`. `main` prints them in one block, then prints the target as a separate line, labelled as a promise.
+
 ## Type this
 
 The lab maps each operation to a key in a fixed range: `key := i % 100`. The modulo operator returns the remainder of a division, so the key walks 0 to 99 and then starts again.
@@ -20,6 +22,8 @@ The lab maps each operation to a key in a fixed range: `key := i % 100`. The mod
 The first hundred operations meet each key once, so every one of them misses. The next nine hundred operations meet keys that are already in the map, so every one of them hits. A **hit rate** is hits divided by all lookups. Here it is 900 / 1000, or 90 per cent.
 
 The map stores `bool`, because this lab only asks whether a key is present. A real cache stores the response body or the image bytes. The counting rule does not change.
+
+`operations`, `hits`, `misses` and `cache entries` are the four names to keep apart. `operations` is what the loop asked for. The other three describe what happened. Print all four, because a hit count alone cannot tell you whether the cache helped or the loop ran fewer times.
 
 ```go
 package main
@@ -76,7 +80,7 @@ const operations = 1000
 
 `const` gives a name to a value that never changes. The loop bound and the printout read the same name. When you change the workload in `Your turn`, one edit changes both, so the printed count cannot disagree with the work done.
 
-`const` values are replaced at compile time. There is no variable to read at run time, and no way to change the count by accident.
+`const` values are replaced at compile time. There is no variable to read at run time, and no way to change the count by accident. Hard-code `1000` in the loop and again in the print and the two drift: change one, forget the other, and the printed numbers are wrong about the work that just ran.
 
 ### Step 2: the key repeats
 
@@ -87,6 +91,8 @@ key := i % 100
 With `i` from 0 to 999 and 100 as the divisor, the key covers each value exactly ten times. The first pass through 0 to 99 fills the map. The nine passes after it find every key.
 
 Change 100 to 1000 and the result flips to `hits=0 misses=1000`. Change it to 1 and the result is `hits=999 misses=1`. The hit rate is a property of the key space, not of the machine.
+
+That is the trap in a measurement like this. Pick the divisor to make the cache look good and `hits=999` proves nothing: the key never repeats within a page turn, so the cache is never asked a second question. Write down why the key space is 100 before you read the rate, or the number tells you a story about the loop instead.
 
 ### Step 3: one counter per lookup
 
@@ -109,9 +115,13 @@ The map read on a missing key returns the zero value for `bool`, which is `false
 
 Read them together. A cache with an entry count of 100 and no limit is fine. A cache with an entry count of 100 000 is the bug Lesson 45 fixed. A hit rate of 90 per cent with a hundred entries is the useful case; a hit rate of 0 per cent with a hundred entries means the key changes on every call, so the cache never helps.
 
+Read one number alone and it misleads. `hits=900` sounds good until you divide by `operations` and see 900 out of 2000. Print the rate, or do the division by hand, before you call a cache useful.
+
 ### Step 5: the target line is a promise, not a result
 
 `fmt.Println("target: page turn under 50ms cached")` prints a sentence the program never checks. A target is a decision made before measuring: this action should feel instant, so the budget is 50 ms. Keep targets separate from results. A result is a number the program produced; a target is the number you wanted.
+
+Mixing them is the mistake this line prevents. Put a target in the results block and the next reader copies `50ms` as if the program had measured it. Six months later nobody knows whether the cache met the budget or the number was typed. Two headings, two meanings, no ambiguity.
 
 ### Step 6: where time belongs
 

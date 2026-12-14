@@ -13,17 +13,15 @@ The lab uses a fixed clock, so the order is the same on every run. The app files
 
 ## Type this
 
-One record per series. Continue reading and history are two views of the same records.
+The reader knows which page it is on. Close the window and that knowledge is gone, because nothing wrote it down.
 
-A record holds the series ID, the chapter ID, the page you stopped on, the page count, a finished flag and the time of the last change. `Total` lets the app print `4/20` without opening the chapter again.
+A **progress record** holds where the reader stopped: the series, the chapter, the page, the page count, and whether the chapter is finished. `Progress` is that struct. `Store` keeps the records in a map keyed by series ID, and `NewStore` builds one with a fixed clock. `Save` writes a record and stamps it with the clock time. `all`, `Continue` and `History` read the map back as sorted slices.
 
-One record per series is enough for Continue. The question there is which series to open next, not which chapter. Saving chapter two of a series replaces the record for chapter one, and the newest save wins.
+Two screens ask those records two different questions. Continue wants the newest unfinished series. History wants everything, finished chapters included. Two separate lists would drift apart, and the same chapter would show two page numbers.
 
-History asks a different question: everything you read, finished chapters included. Both screens read the same records, so they cannot disagree about a page number.
+`Save` replaces the record for a series ID. That rule is why Continue lists a series once, and it is the whole difference between the two arrays in the output.
 
-The store keeps the clock in a field. A test passes a fixed time, so three saves have three known timestamps and the printed order is the same on every run.
-
-In the app, this is `internal/progress/store.go`.
+Type the program in a new folder as `main.go`. The app file is `internal/progress/store.go`.
 
 ```go
 package main
@@ -119,23 +117,33 @@ history: s2 c1 9/10
 
 ### Step 1: the map is keyed by series
 
-`bySeries map[string]Progress` keeps one record per series. Saving chapter two of a series you already read replaces the record for chapter one, which is what Continue needs. A history table with every chapter would grow without bound and still need a query to pick one row per series.
+`bySeries map[string]Progress` holds one record per series. Saving chapter two of a series you already read replaces the record for chapter one, which is what Continue needs.
+
+Key the map by chapter instead and `Continue` has to group and pick a winner on every call. The table also grows with every chapter ever read. Without the replace, the screen fails at its only job: it shows the same series twice and sends the reader back to a chapter already finished. Keying by series makes that rule part of the write.
 
 ### Step 2: the clock is a field, not `time.Now`
 
-`Store` holds `now` and `Save` writes it into the record. The lab passes a fixed time and adds a minute per save, so three saves have three different timestamps and one known order. A test that read the real clock would pass or fail depending on how fast the machine is.
+`Store` keeps `now`, and `Save` copies it into the record before writing. The lab passes one fixed time and adds a minute per save, so three saves have three known stamps.
+
+A store that called `time.Now` inside `Save` would give two saves the same stamp on a fast machine. The sort would then fall back to map order, and the printed order would change between runs, so the output check fails on some machines and passes on others. The field is what makes the output checkable.
 
 ### Step 3: sort before you filter
 
-`all()` copies the map into a slice and sorts it by `UpdatedAt`, newest first. A map has no order in Go, and ranging over it twice can give two orders. Copy, then sort, then filter, so every caller sees the same list.
+`all()` copies the map into a slice and sorts it with `slices.SortFunc` on `UpdatedAt`, newest first.
+
+A map has no order in Go, and ranging over it twice can give two orders. Without the sort, Refresh would move rows under the reader's cursor, and `## See this` could not name a fixed list. Sorting the copy keeps the map private and the order fixed.
 
 ### Step 4: Continue is History with a filter
 
-`Continue` skips `Finished` records and cuts the list at `limit`. It reuses `all()`, so the sort order cannot differ between the two screens. `limit > 0` keeps a zero or negative limit meaning "no limit" instead of "return nothing".
+`Continue` calls `all()`, skips the records where `Finished` is true, and cuts the list at `limit`.
 
-### Step 5: the print shows both lists
+Reusing `all()` is what stops the two screens disagreeing: one sort, one order. The guard `limit > 0` keeps zero and negative values meaning "no limit". A bare `out[:limit]` with a negative limit panics, and a zero limit would return nothing and make Continue look empty.
 
-The lab saves a finished chapter, another finished chapter and an unfinished one. Continue prints only the unfinished record, and History prints all three, newest first. Those two outputs are the contract the screens rely on.
+### Step 5: the print is the contract
+
+The lab saves a finished chapter for `s1`, a finished chapter for `s2`, then an unfinished chapter for `s1`. Continue prints one line and History prints two.
+
+If `Save` appended instead of replacing, Continue would print `s1` twice, and the two lists would no longer describe one reader's place. That single difference is what the output proves.
 
 ## Your turn
 

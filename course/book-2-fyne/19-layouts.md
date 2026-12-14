@@ -19,6 +19,8 @@ The whole shell is one `Border`. Think of it as five slots: top, bottom, left, r
 
 Two children have no natural size. The header is a title with no box around it, and the sidebar is a coloured rectangle. A widget with no content asks for almost nothing, so you give it a minimum size by hand.
 
+Without a layout the widgets keep their smallest size and sit where they are put, so the sidebar covers the grid as soon as the window shrinks. A layout is the rule that answers "where does this go when the window changes?"
+
 Replace all of `main.go` with this:
 
 ```go
@@ -78,6 +80,8 @@ Resize the window. The sidebar keeps its width, the header spans the top, and th
 
 ### 1. `Border` is five slots
 
+Put two objects in the same slot and only the last one is drawn; the other vanishes silently, with no build error and no message in the terminal. One object per slot is the rule that makes the result predictable.
+
 ```go
 container.NewBorder(top, bottom, left, right, centre)
 ```
@@ -112,6 +116,8 @@ A rectangle has no text and no icon, so its minimum size is zero. `SetMinSize` g
 
 ### 4. The centre takes the rest
 
+The centre gets every pixel the other four slots leave, which is why the grid must live there and not in a fixed container. Give the centre a minimum width larger than the window and `Border` stops shrinking it, so part of the grid sits outside the visible area with no scroll bar to reach it.
+
 ```go
 content := container.NewCenter(widget.NewLabel("Your library appears here."))
 ```
@@ -122,11 +128,17 @@ The label is a placeholder. It proves the slot exists and has the right size bef
 
 ### 5. Resize changes one slot
 
+Put `sidebar` in the centre slot and it shares the growth with the grid, so the grid gets narrower every time the window gets wider. The layout does what it is told, and no error marks the mistake.
+
 Drag the window edge. The top slot keeps the header's height, the left slot keeps 220 pixels, and the centre grows or shrinks. No widget moves by hand; the layouts run again with a new size.
 
 This is why layout code is short. You describe the slots once, and Fyne recomputes them on every resize.
 
 ### 6. The layouts you will use
+
+Read the table as a set of decisions, not a menu. The app shell is `NewBorder`, because only a border layout knows which edge stays fixed when the window shrinks. A column of buttons is `NewVBox`, and a stack of pages is `NewStack`.
+
+Use `NewVBox` for the whole shell and the sidebar scrolls away with the content, because a box gives every child its minimum height and then divides the rest. Nothing errors, because the layout does what it is told, which is why the choice is worth a minute here.
 
 | Call | How it places children | Typical use |
 |---|---|---|

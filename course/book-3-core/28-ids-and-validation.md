@@ -13,7 +13,13 @@ A remote series gets its ID from the source name and the source's own ID. The so
 
 You also add **validation**: a small function that says no when a value cannot be saved. The app files are `internal/domain/domain.go` and its test, `internal/domain/domain_test.go`.
 
+Without validation the store accepts a series with no title or a zero date, and the grid later shows a blank card nobody can find or delete. Validation is cheap at the door and expensive after the save.
+
 ## Type this
+
+The lab builds two IDs and validates one record. `LocalSeriesID` cleans and hashes a folder path. `LocalChapterID` joins that hash to the archive name. `Validate` answers one question about a value.
+
+Without a stable ID, a folder rename makes a second series and the save points at nothing.
 
 `LocalSeriesID` cleans the path, hashes it, keeps the first eight bytes and writes them as hex. Eight bytes give 64 bits, which is enough for a personal library and short enough to read.
 
@@ -121,21 +127,31 @@ Your hash can differ if your path differs. In the lab, use `/books/Blue Hour` ex
 
 `Clean` drops a trailing slash, resolves `.` and `..`, and returns one spelling for one path. Without it, a reader who pastes the path with a slash at the end gets a second series with the same folder. That is a duplicate cover, and the fix is one function call.
 
+On Windows the same function also fixes the drive letter case, so `C:\Books` and `c:\books` do not become two IDs.
+
 ### Step 2: eight bytes of SHA-256
 
 `sha256.Sum256` returns 32 bytes. `sum[:8]` takes the first eight, and `hex.EncodeToString` writes them as 16 characters. The result is not secret and not reversible. It is a name, not a password.
+
+Hash the cleaned, slash-normalised path and nothing else. Hash the absolute path with the user's home folder in it and the same book gets two IDs on two machines, so a synced library stops matching its own files.
 
 ### Step 3: the chapter ID keeps the archive name
 
 `"#" + filepath.ToSlash(filepath.Clean(rel))` gives `local:98a9…411#Chapter 1.cbz`. The hash belongs to the series, so the chapter ID inherits it. Rename the archive and the ID changes, which is correct: it is a different chapter file.
 
+Keep the name in the ID. A chapter numbered only by its position in the folder gets a new ID when one file is added at the top, and the reading progress attached to it is lost.
+
 ### Step 4: validation fails on the empty value
 
 `strings.TrimSpace(s.Title) == ""` catches both a missing title and a title of spaces. `s.AddedAt.IsZero()` catches the zero date, which is `0001-01-01`. A zero date in the store sorts every new series to the top or the bottom, so reject it at the door.
 
+A title of three spaces passes a plain `== ""` test. Trim before you compare, or the blank card gets saved and no later check will catch it.
+
 ### Step 5: the error text names the field
 
 `errors.New("series: empty title")` starts with the type and then the rule. When the reader sees that line at 3 a.m. in a log, the message alone says what to fix. Lesson 31 wraps these errors with the file name, so the full message has two halves.
+
+Return a message that names the value. `invalid series` tells nobody which of ten series failed; the ID or title in the text does. Keep the error short enough to read in one line.
 
 ## Your turn
 

@@ -15,15 +15,23 @@ A reader searches for the same three words every week. Typing them again is work
 
 It is not a log. A log grows without limit and is read once. The history keeps ten or twenty entries, drops the oldest, and moves a repeated query to the front instead of storing it twice.
 
-The app file is `internal/ui/search.go`. The lab adds four queries, one of them in a different case and with extra spaces, and lists the result.
+Two rules prevent most of the bugs. Trim and collapse spaces before comparing, and compare without case. `Drama`, `drama` and `  DRAMA ` are one query to a person. Keep one stored form and show one row.
+
+The history is private. A query can contain a title the reader does not want written down, so it goes into local settings, never into the log and never to a source. The clear button is part of the feature, not an extra.
+
+`History` is the bounded list: `New` sets the limit, `Add` inserts, `Remove` and `Clear` delete, and `List` returns a copy. `normalize` is the one place that decides when two queries are the same.
+
+The app file is `internal/ui/search.go`, with the saved copy in `internal/config/config.go`. The lab adds five queries, one of them with extra spaces, and then removes and clears.
 
 ## Type this
 
-The lab keeps three entries. It adds a duplicate with different spacing and case, then removes one entry and clears the rest. Watch the order: the newest query is first.
+`History` is the value this lesson builds. The lab keeps three entries, adds a duplicate with different spacing and case, then removes one entry and clears the rest. Watch the order: the newest query is first.
 
-`New(max)` sets the size limit. `Add` normalizes the text, drops a repeat and pushes the new query to the front. `Remove` returns a boolean, and `Clear` returns the number it removed. You have the search box and its debounce from Lesson 52.
+`New(3)` sets the size limit, and a limit below one becomes one, so a bad setting cannot create a history that never keeps anything. `Add` normalizes the text, removes an older copy, pushes the new query to the front, then cuts the tail. `Remove` returns whether it found the query, and `Clear` returns how many entries it deleted.
 
-Read `List` at the end. It returns a copy, so a caller cannot change the history by editing the slice it got back.
+`List` returns a copy, so a caller cannot change the history by editing the slice it got back.
+
+Read the four `size=` lines as one story: three stored, one removed, two cleared, none left. A size that does not follow that count means one of the methods is touching the wrong list.
 
 ```go
 package main
@@ -113,9 +121,6 @@ func main() {
 }
 ```
 
-`normalize` does three jobs: it trims the ends, collapses runs of spaces and folds case. The loop removes the old copy before the new copy goes to the front. That is why a repeated query moves up instead of appearing twice.
-
-The cap is applied after the insert. A history with `max == 3` can never grow to four entries, even if the user submits quickly.
 
 ## Run this
 
@@ -138,23 +143,33 @@ size=0
 
 ### Step 1: normalize before every comparison
 
-`strings.Fields` splits on any run of spaces and drops the ends, and `ToLower` folds case. `  DRAMA ` and `drama` become one key after that. Comparing raw strings stores both and shows two rows that do the same thing.
+`strings.Fields` splits on any run of spaces and drops the ends, and `strings.ToLower` folds case. `  DRAMA ` and `drama` become one key after that. Comparing raw strings stores both, and the reader then sees two rows that do the same thing.
+
+Normalizing on the way in matters more than normalizing on the way out. If the stored form is clean, `Remove`, the duplicate check and the saved config all compare the same text without repeating the rule.
 
 ### Step 2: a repeat moves to the front
 
-The loop removes the old copy, then the new query is prepended. A version that only skipped the repeat keeps the old position, so the query the reader just used sits at the bottom of the list.
+The loop finds the old copy and removes it with `append(h.items[:i], h.items[i+1:]...)`, then the new query is prepended. A version that only skipped the repeat keeps the old position, so the query the reader just used sits at the bottom of a list that is supposed to be newest first.
+
+The remove runs before the prepend. Reversing those two steps leaves a duplicate in the list, because the insert happens before the search finds the old one.
 
 ### Step 3: the cap is applied after the insert
 
 `h.items = h.items[:h.max]` runs after the prepend. Trimming before the insert drops the wrong entry when the list is full, and the newest query is the one lost.
 
+The slice header is cut, not the backing array, so the dropped string is still in memory until the next append. That is fine for ten queries, and it is the reason `Clear` sets `h.items = nil` instead of cutting to zero length.
+
 ### Step 4: `List` returns a copy
 
-A caller that receives the internal slice can `append` to it and write into the history's backing array. `slices.Clone` or `append([]string(nil), ...)` costs a few words and removes the whole class of bug.
+A caller that receives the internal slice can `append` to it and write into the history's backing array. `make` plus `copy` costs a few words and removes the whole class of bug.
+
+The copy also keeps the demo honest: printing `h.List()` cannot change the history, so the second `size=` line measures what the methods did, not what the printer did.
 
 ### Step 5: history and results are separate stores
 
-An empty field shows history; a typed field shows results. A slow result must not reorder history, and a history hit must not clear the current results. Two lists, one owner each.
+An empty field shows history; a typed field shows results. A slow result must not reorder the history, and a history hit must not clear the current results. Two lists, one owner each.
+
+The screen calls `h.List()` only when the field is empty and focused. A request that returns late therefore cannot overwrite a newer query, because the two values never share a slice.
 
 ## Your turn
 

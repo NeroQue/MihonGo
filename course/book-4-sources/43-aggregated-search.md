@@ -21,14 +21,15 @@ of errors.
 
 ## Type this
 
-The lab uses `namedSource`, a struct with an ID and a `search` field. That
-field holds a function: same parameters and results as `Source.Search`. A
-function value lets the lab define a source in three lines, with no new type
-per source. The app uses the interface from Lesson 39, because its sources live
-in their own files.
+Lesson 42 gave the app a list of sources. A search field now has to ask all of them and show one list of series. The first version is tempting: loop over the sources and return on the first error.
 
-`searchAll` walks the slice and builds one `result` per source. It never
-returns early, so a failure costs one row and nothing else.
+That version fails in a way users notice. Comick answers with a block page. MangaDex had twelve good results. The screen shows an error and no series, and the twelve results are thrown away for no reason. The reader concludes that nothing matched.
+
+The program has four names. `Series` is one row of the result list. `namedSource` is a test source: an ID and a `search` function. `result` is one row per source, holding the ID, the series and the error together. `searchAll` walks the sources and builds one `result` for each, in order.
+
+The function field is a lab shortcut. A real source is a type with methods, as in Lesson 39. Here three lines define a source, which keeps the program short and the failure easy to see. The app uses the interface, because its sources live in their own files.
+
+In the app, `Registry.Search` in `internal/sources/source.go` does this and returns one merged list plus a slice of errors. A source that fails costs one warning line, not the whole screen.
 
 ```go
 package main
@@ -97,17 +98,6 @@ func main() {
 }
 ```
 
-The loop is sequential on purpose. Two sources in order give one output order,
-which is what a test needs. Lesson 44 replaces the loop with a small pool and
-keeps this data shape.
-
-A failed source is not a failed search. That sentence is the whole lesson. The
-caller decides whether a screen shows a warning, a toast or nothing at all.
-
-Do not deduplicate by title. Two sources can have the same title and different
-IDs, and a remake shares a name with the original. Deduplicate by ID when the
-same source answers twice, and sort after that.
-
 ## Run this
 
 ```bash
@@ -124,47 +114,41 @@ total=2
 
 ## How it works
 
-### Step 1: one row per source, always
+### Step 1: one row per source
 
-`searchAll` appends before it looks at the error. The append has no `if`, so the
-number of rows equals the number of sources, every time. A caller can match rows
-to sources by position or by `id`, and a missing row means a bug, not a quiet
-failure.
+`searchAll` returns `[]result`, not `[]Series`. A `result` keeps the source ID, the series it found, and the error it returned, in one place.
 
-### Step 2: the function field keeps the lab small
+That shape is the fix. With a plain `[]Series` the caller cannot tell which source failed, and with an early `return` it never sees the rows that did arrive. One blocked source should cost one row. The caller then prints the good rows and a short line for the bad one.
 
-```go
-type namedSource struct {
-	id     string
-	search func(context.Context, string) ([]Series, error)
-}
-```
+### Step 2: a function value is a source with no type
 
-`search` is a field whose type is a function. The literal in `main` writes
-`search: func(ctx context.Context, query string) (...)`. The parameters must
-match `Source.Search`, or the assignment fails to compile. The app passes real
-sources instead, and the loop body is the same.
+`namedSource.search` is a field whose type is a function: same parameters and results as `Source.Search`. Assign a closure to it and the struct behaves like a source, with no new type per case.
 
-### Step 3: the error is data, and it travels with its source
+This is a lab choice, not the app design. The app's sources are types with methods because each one lives in its own file and has state: a client, a base URL, a rate limiter. A function field carries no state, which is what makes it short here. Leave `search` nil and the call panics with `invalid memory address or nil pointer dereference`. A real source cannot be nil in that way, because the method set is checked at compile time.
 
-`result.err` is the error value, unchanged. The caller prints `r.id` and `err`,
-so the message names the source. If two sources fail, two lines appear. If the
-caller wraps errors with `fmt.Errorf("%s: %w", id, err)`, the text is the same
-and `errors.Is` still works on the cause.
+### Step 3: the loop never returns early
 
-### Step 4: the total counts series that arrived
+`searchAll` appends a `result` for every source, whatever happened. The error is stored, not acted on.
 
-`total` grows inside the branch that runs only when `err == nil`. A blocked
-source adds zero. That is the difference between "the search found 2" and "the
-search found 2 from one source and 0 from another". A UI that shows only the
-total is honest either way; a UI that shows `total=0` after one failure is not.
+Acting on it here is the mistake. Add `if err != nil { return nil, err }` and the caller loses every row collected so far. Add `continue` and the failed source vanishes from the list, so the caller cannot show which one failed. Both look like error handling and both hide information the screen needs.
 
-### Step 5: order comes from the slice, not the map
+### Step 4: the caller decides what an error looks like
 
-`sources` is a slice, so the rows keep the order the caller wrote. The registry
-from Lesson 42 sorts by name, so the app's rows follow that order. Nothing here
-ranges over a map. If you change `sources` to a map, the output order changes
-between runs and the test becomes flaky.
+`main` prints the count for a good row and one line for a failed row. It adds to `total` only for good rows.
+
+That split is the lesson. "A failed source is not a failed search." The caller knows the screen: a warning line, a small icon, or nothing at all. Returning one error for the whole search throws that choice away. Get this wrong and the total lies. Adding `len(r.series)` for a failed row adds zero and looks harmless, but the printout then claims a count for a source that answered nothing.
+
+### Step 5: the order is sequential on purpose
+
+Two sources run in order, so the output order is fixed and a test can compare it. Lesson 44 replaces this loop with a small pool and keeps the `result` shape exactly as it is.
+
+Do not start goroutines here to save time. The printout would interleave between runs, the totals would still be right, and the test would fail at random. A pool is worth its cost when there are many sources or slow calls, and that is the next lesson's problem.
+
+### Step 6: do not deduplicate by title
+
+Two sources can hold the same title with different IDs, and a remake shares a name with the original. Deduplicate by `ID` when the same source answers twice, then sort for display.
+
+Deduplicating by title silently removes a real series. The reader searches for a name, sees one row, and never learns that the second source had a different edition. Keep both, and let the ID decide identity.
 
 ## Your turn
 

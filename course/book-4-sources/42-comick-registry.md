@@ -20,15 +20,15 @@ code lives in `internal/sources/source.go`.
 
 ## Type this
 
-An interface in Go is satisfied by having the methods. There is no
-`implements` keyword and no registration step in the type system. `fakeSource`
-has `Info` and `Search`, so a `fakeSource` value *is* a `Source`. The compiler
-checks the assignment where it happens.
+Lesson 39 gave the app one `Source` with two methods. Lessons 40 and 41 filled in MangaDex behind it. Comick is the second source, and the first real cost of having more than one.
 
-The registry keeps a map from ID to `Source`. `Add` writes one entry. `List`
-reads every entry into a slice and sorts it by display name. The sort is not
-decoration: Go randomizes map order on purpose, and a list that jumps around
-between runs is a list you cannot compare or test.
+Without a registry, every new source adds work in three places: a field in `main`, a branch in the search screen, and a row in settings. Each branch is a place to forget. Add a third source and the search screen still shows two, because one branch was never written. Nothing fails to compile, so nothing tells you.
+
+The program has four moving parts. `Source` is the two-method contract. `SourceInfo` is the small display record: an ID and a name. `Registry` keeps a map from ID to `Source`, with `Add` to write and `List` to read. `fakeSource` is a test double whose `Search` returns either a few `Series` or `ErrBlocked`.
+
+`List` returns `[]SourceInfo`, not `[]Source`: the settings screen only needs an ID and a name, and handing out the whole source invites a caller to search during a list. In the app the same code lives in `internal/sources/source.go`.
+
+The lab also shows the block case. A source that answers with a block page must return an error the caller can name. If it returns `nil, nil`, the search screen shows "no results" and the reader believes the series does not exist.
 
 ```go
 package main
@@ -116,23 +116,6 @@ func main() {
 }
 ```
 
-`Add` is explicit, and that is the point. A reader of `main` sees every source
-in one place. Delete a line and the source is gone at compile time, not at
-runtime.
-
-`List` sorts by display name. The app keeps a slice and uses the same order, so
-the settings screen and the search screen never disagree about which source is
-second.
-
-`ErrBlocked` is a value. `errors.New` makes a sentinel error: one value that a
-caller compares with `errors.Is`. It is not a panic, because a site blocking a
-client is expected, and not an empty result, because the user must know that
-the source is missing rather than quiet.
-
-`init()` is not used. An `init` function runs by itself when its package loads,
-so a source could appear after a blank import from a file nobody reads. A
-registry filled in `main` keeps the list visible.
-
 ## Run this
 
 ```bash
@@ -149,41 +132,35 @@ comick: blocked by the source
 
 ## How it works
 
-### Step 1: the type does the branching
+### Step 1: the interface is satisfied, not declared
 
-Look at the two `Add` calls. They pass a `fakeSource`, and `Add` asks for a
-`Source`. Go checks the methods at the call, then stores the value behind the
-interface. Nothing in `Add` or `List` mentions MangaDex or Comick. A third
-source adds no code here.
+An interface in Go is satisfied by having the methods. There is no `implements` keyword and no registration step in the type system. `fakeSource` has `Info` and `Search`, so a `fakeSource` value is a `Source`. The compiler checks the assignment where it happens.
 
-### Step 2: the map key comes from the source
+That check is the reason this lesson can add a source without touching the search code. If `fakeSource` loses its `Search` method, the error appears at the `reg.Add` call, with the exact type and the missing method in the message. It does not appear at run time, three screens away, as an empty list.
 
-`r.byID[s.Info().ID] = s` writes the ID inside the value. A caller cannot pass
-an ID that disagrees with the source, because there is no second argument.
-The app makes the same choice, and its `Add` also rejects a nil source and a
-duplicate ID with an error, which is a decision the lab leaves out.
+### Step 2: the map is keyed by ID, and Add is deliberate
+
+`Registry` holds `byID map[string]Source`, created once in `NewRegistry`. `Add` writes one entry under `s.Info().ID`. The key is the ID, not the name: a name is for people and can change, an ID is for code and stays.
+
+`Add` is a separate call for a reason. A reader of `main` sees every source in one list. Delete a line and the source is gone at compile time, not at run time. Note what `Add` does not do: it does not reject a nil source, and it does not reject a duplicate ID. Both are real bugs in the app, and Lesson 39's version rejects them. The lab keeps the small version so you can see the shape first.
 
 ### Step 3: the list is sorted because maps are not
 
-A map stores keys so lookups are fast. It does not promise an order, and Go
-deliberately varies the order to stop code that relies on it. Without the
-`sort.Slice` line, the two printed rows swap places between runs. The sort
-compares `Name`, not `ID`, because the user reads names.
+A map stores keys so lookups are fast. It does not promise an order, and Go varies the order on purpose, so code that relies on it fails in testing instead of in front of a user. Without the `sort.Slice` line, the two printed rows swap places between runs. A test that compares the whole output then passes and fails at random.
+
+The sort compares `Name`, not `ID`, because the user reads names. Sorting by ID puts `comick` before `mangadex` by luck, and a source named `Zeta` above one named `Alpha` for no reason the reader can see. Ties are not broken here. Add a second key on `ID` when two sources share a display name.
 
 ### Step 4: the error carries who and what
 
-`fakeSource.Search` checks `ctx.Err()` first. A cancelled context returns
-`context.Canceled`, and a blocked source returns `ErrBlocked`. The caller prints
-`comick:` from the map key and the error text after it. The app wraps the error
-with the source name, so a search screen can show one small line per failed
-source and keep the good rows.
+`fakeSource.Search` checks `ctx.Err()` first. A cancelled context returns `context.Canceled`, and a blocked source returns `ErrBlocked`. The caller prints `comick:` from the map key and the error text after it.
+
+Order matters. Check the context before the block, because a cancelled search should stop even if the source is fine. The app wraps the error with the source name, so the search screen can show one small line per failed source and keep the good rows. Returning `nil, nil` for a block is the mistake to avoid: it looks like a valid empty answer, and the reader gets an empty screen with no message.
 
 ### Step 5: what the registry is not
 
-The registry is not a cache and not a downloader. It holds sources and it
-answers "which ones exist". Anything else belongs to the caller. Keeping that
-line clear is why the type has three methods in the lab and a handful in the
-app.
+The registry is not a cache, not a downloader and not a scheduler. It holds sources and answers "which ones exist". Anything else belongs to the caller.
+
+Keeping that line clear is why the type has three methods in the lab and a handful in the app. When a function needs a source, it asks the registry for one by ID. When a screen needs a list, it asks for `List`. Neither needs to know how a source talks to the network, and neither can break when a third source arrives.
 
 ## Your turn
 

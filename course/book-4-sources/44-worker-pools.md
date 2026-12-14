@@ -19,13 +19,15 @@ take from it. The pool in this lab runs two workers over six jobs. In the app,
 
 ## Type this
 
-There are three moving parts. `jobs` carries work in. `out` carries results
-back. `wg` counts the workers that are still running.
+Lesson 43 searched two sources one after the other. Two calls at 400 ms each cost 800 ms, and the search field waits the whole time. Starting one goroutine per source fixes the wait: the slowest call sets the total.
 
-The producer sends six jobs in its own goroutine, then closes `jobs`. Each
-worker loops over `jobs` until the channel closes, and sends a square to `out`.
-A third goroutine waits for the workers and then closes `out`. `main` reads
-`out` until it closes and sorts what it read.
+That fix breaks at the next size. Scanning a library of 1,000 folders with 1,000 goroutines opens 1,000 files at once. The disk thrashes, memory jumps, and the machine does less work than it did with four.
+
+A worker pool is the middle: a queue of jobs and a fixed number of workers that take from it. The lab runs two workers over six jobs and prints the sorted squares.
+
+Four names carry it. `jobs` is the queue in, unbuffered. `out` is the queue back. `wg` counts the workers still running, and `worker` is the function each one runs. `main` starts the workers, starts a producer, waits, and collects.
+
+The sorted result is not decoration. Two workers finish in a different order on different runs, so the set of squares is stable and the order is not. Sorting makes one line you can compare between runs. In the app, `internal/work/pool.go` holds the same idea with a context and an error path.
 
 ```go
 package main
@@ -81,23 +83,6 @@ func main() {
 }
 ```
 
-`jobs` is unbuffered. A send waits until a worker is ready, so the producer can
-never run far ahead of the workers. That waiting is **backpressure**: the queue
-cannot grow without limit.
-
-`close(jobs)` tells the workers there are no more jobs. A `range` over a closed
-channel ends after the last value, which is how a worker stops without a flag.
-
-`wg.Wait()` waits for both workers. Only after that is `close(out)` safe: no
-worker can send on a closed channel, because there are no workers left.
-
-`sort.Ints` makes the output stable. Two workers finish in a different order on
-different runs; the set of squares is the same.
-
-The pool size is a choice you must write down. Start with a small number such
-as 4, or `runtime.NumCPU()` for work that is CPU bound. Disk and network work
-usually wants fewer workers than CPU work.
-
 ## Run this
 
 ```bash
@@ -116,9 +101,9 @@ sum= 91
 
 ### Step 1: a job is a value in a channel
 
-`jobs := make(chan int)` creates the queue. The producer sends `1` to `6` into
-it. Nothing in the channel knows what the numbers mean, and the workers do not
-care. When the pool runs over folders, the job is a path.
+`jobs := make(chan int)` creates the queue. The producer sends `1` to `6` into it. Nothing in the channel knows what the numbers mean, and the workers do not care. When the pool runs over folders, the job is a path, and nothing else in the pool changes.
+
+An unbuffered channel is also the throttle. A send waits until a worker is ready, so the producer can never run far ahead. That waiting is **backpressure**, and it is why memory stays flat when the job list grows. Make the channel buffered with room for three and a short burst is absorbed; make it room for a million and the queue eats memory and hides a slow worker.
 
 ### Step 2: each worker takes the next job
 
@@ -128,36 +113,33 @@ for j := range jobs {
 }
 ```
 
-`range` on a channel receives one value at a time and stops when the channel is
-closed and empty. Two workers in this loop take jobs as fast as they can. If
-one is slower, the other takes more. No worker has an assigned share, and that
-is what keeps the pool busy.
+`range` on a channel receives one value at a time and stops when the channel is closed and empty. Two workers in this loop take jobs as fast as they can. If one is slower, the other takes more. No worker has an assigned share, and that is what keeps the pool busy.
+
+The `defer wg.Done()` at the top of `worker` runs on every return, including a panic. Without it, `wg.Wait()` never returns and the program hangs with no output at all. That hang is the first thing to suspect when a pool prints nothing.
 
 ### Step 3: the sender closes the queue
 
-Only the goroutine that sends all the jobs closes `jobs`. A receiver that
-closed it would cut off jobs that are still on their way. A worker that closed
-it would break the other worker. Write the rule on the line: the sender closes.
+Only the goroutine that sends all the jobs closes `jobs`. A receiver that closed it would cut off jobs still on their way. A worker that closed it would break the other worker.
+
+The rule is short: the sender closes. Put the close inside the loop and the second send panics with `send on closed channel`; put it before the loop and the workers stop after one job, so the sum is wrong and the results are short. Both mistakes compile, and only the output tells you.
 
 ### Step 4: wait, then close the results
 
-`wg.Wait()` returns when both workers called `wg.Done()`. `defer wg.Done()` at
-the top of `worker` runs on every return, including a panic. After the wait,
-`close(out)` is safe, and the `range` in `main` ends. Reverse the two and a
-worker can send on a closed channel, which panics.
+`wg.Wait()` returns when both workers called `wg.Done()`. Only then is `close(out)` safe, because no worker is left to send.
 
-### Step 5: backpressure is the point
+Reverse the two and a worker can send on a closed channel, which panics. Skip the `close(out)` entirely and `main` blocks in `range out` forever: no error, no output, just a cursor. The collector goroutine exists only to do those two things in that order.
 
-With an unbuffered `jobs`, the producer blocks until a worker takes the next
-value. Memory stays flat no matter how long the job list is. A buffered channel
-of 100 eases short bursts and costs 100 slots. A buffer of 1,000,000 is a queue
-that eats memory and hides a slow consumer.
+### Step 5: sort before you print
 
-### Step 6: sort before you print
+The workers write to `out` in whatever order they finish. Sorting after the collect turns that into one stable line. Run the lab twice and the unsorted version changes; the sorted version does not.
 
-The workers write to `out` in whatever order they finish. Sorting after the
-collect turns that into one stable line. The app does the same before it writes
-results to disk, so two runs produce byte-identical files.
+The app does the same before it writes results to disk, so two runs produce byte-identical files. A test that compares the whole file then passes every time instead of most of the time.
+
+### Step 6: the pool size is a written decision
+
+Two is small enough to trace by hand. In the app, start at four, or `runtime.NumCPU()` for work that is CPU bound. Disk and network work usually wants fewer workers than CPU work, because the work is waiting, not computing.
+
+Set the size from a constant with a comment, not from a number buried in `main`. When a run is slow, that constant is the first thing to change, and the comment is the reason the next reader does not change it by accident.
 
 ## Your turn
 

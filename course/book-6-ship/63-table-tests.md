@@ -19,7 +19,7 @@ The lab runs six parser cases and two checks against a fake repository. `git` ha
 
 A test function with one case tells you one thing. A table test runs six cases in one loop, and each case carries the name that will appear in the output.
 
-Each case is a value: a name, the input and the wanted result. The loop compares the result with the wanted value and prints the name when the two differ. A new rule costs one line, and a failure names the rule without a debugger.
+Each case is a value: a name, the input and the wanted result. `Series` is the record the fake stores, `Repo` is the two methods the app needs, and `Put` and `All` are those methods. The loop compares the result with the wanted value and prints the name when the two fail to match. A new rule costs one line, and a failure names the rule without a debugger.
 
 The second half uses a fake. `Repo` is the interface the store satisfies. `fakeRepo` satisfies it with a map and a planted error, so the error path runs with no disk and no delay. A fake with a database, a clock and a logger is a second implementation, and it brings its own bugs.
 
@@ -111,9 +111,9 @@ func main() {
 		check("parse/"+c.name, ParseChapterNumber(c.in), c.want)
 	}
 
-	repo := newFakeRepo()
+	var repo Repo = newFakeRepo()
 	check("fake/stores-one", repo.Put(Series{"s1", "Blue Hour"}) == nil && len(repo.All()) == 1, true)
-	repo.fail = fmt.Errorf("disk full")
+	repo.(*fakeRepo).fail = fmt.Errorf("disk full")
 	check("fake/reports-error", repo.Put(Series{"s2", "Paper Moon"}) != nil, true)
 
 	if failed {
@@ -147,23 +147,35 @@ PASS: 6 table cases, 2 fake checks
 
 ### Step 1: the case struct names the parts
 
-`name`, `in` and `want` are the three things a reader of a failure needs. `name` says which rule broke, `in` is the value that broke it, and `want` is the answer the code should have produced. A test without `name` prints `case 3 failed`, and you count rows to find it.
+`name`, `in` and `want` are the three things a reader of a failure needs. `name` says which rule broke, `in` is the value that broke it, and `want` is the answer the code should have produced.
+
+A test without `name` prints `case 3 failed`, and you count rows to find it. The name costs one string and saves that count on every failing run.
 
 ### Step 2: the failure message carries both values
 
-`fmt.Printf("FAIL %s: got %v, want %v")` prints the difference without a debugger. A test that only says `false` costs a second run with a print statement in the code, which is how a one-line fix turns into a detour.
+`fmt.Printf("FAIL %s: got %v, want %v")` prints the difference without a debugger. The same message works in `t.Run` later, where the subtest name is the case name and the failing row appears in the report.
+
+A test that only says `false` costs a second run with a print statement inside the code, which is how a one-line fix turns into a detour. A message with both values answers the question at the moment it appears.
 
 ### Step 3: a fake removes the slow part
 
-`fakeRepo` holds a map and an error field. `Put` returns the planted error, so the error path runs without a disk. A fake is small on purpose: three fields and two methods. A fake with a database, a clock and a logger is a second implementation, and it will have its own bugs.
+`fakeRepo` holds a map and an error field. `Put` returns the planted error, so the error path runs without a disk.
+
+A fake is small on purpose: three fields and two methods. A fake with a database, a clock and a logger is a second implementation, and it arrives with its own bugs. The two checks at the end prove both paths: one store, then one error.
 
 ### Step 4: `All` sorts, so the output is stable
 
-A map range gives a random order, and a test that compares slices would pass or fail by luck. Sorting by ID makes the fake predictable. The same rule applies to the real store: the test proves the order you promised.
+A map range gives a random order, and a test that compared slices would pass or fail by luck. `All` sorts by ID, so the fake is predictable.
+
+The same rule applies to the real store in `internal/domain`. The test proves the order the app promised the screen, and the screen stops moving.
+
+When the order breaks, the failure names the case and both values, so you know it is the sort and not the map.
 
 ### Step 5: one `failed` flag ends the process
 
-Each check sets `failed` and keeps going, so one run reports every broken case. `os.Exit(1)` at the end makes the command fail for `go test` and for CI. Exiting on the first failure hides the other five.
+Each check sets `failed` and keeps going, so one run reports every broken case.
+
+`os.Exit(1)` at the end makes the command fail for `go test` and for CI: the process exits non-zero and the run fails. Exit on the first failure and the other five cases stay hidden until the first one is fixed, one rebuild at a time. A five-minute test run then becomes five runs.
 
 ## Your turn
 

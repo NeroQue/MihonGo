@@ -19,7 +19,11 @@ Three small types describe the reader's choices. `Filter` is what to show: every
 
 Each type is an `int` with named constants. `iota` numbers the constants from zero upward. Named values read better than `2`, and the compiler still works with plain numbers underneath.
 
-Two rules in the function matter. The query is trimmed and lower-cased before it is compared, so `"  Blue "` finds `Blue Hour`. The sort compares lower-case titles as well, so `blue` and `Blue` do not split the list into two blocks.
+`Series` is the row the function reads: a title, an origin, an unread count and two dates. `apply` is the pure function that takes the whole state plus the three choices and returns the rows to draw.
+
+Two rules in `apply` matter. The query is trimmed and lower-cased before it is compared, so `"  Blue "` finds `Blue Hour`. The sort compares lower-case titles as well, so `blue` and `Blue` do not split the list into two blocks.
+
+Get either rule wrong and the list looks broken in a way the reader cannot describe: a search for a title they can see returns nothing, or the list has two alphabetical runs with the same letter.
 
 ```go
 package main

@@ -15,9 +15,13 @@ PDF support is a licence question, not a coding question. The usual Go PDF libra
 
 ## Type this
 
-A file extension is a hint, not a fact. A `.cbz` can be a PNG. A `.pdf` can be a renamed ZIP. Read the first bytes and decide. The same rule picks a cover: `cover.jpg`, then `cover.png`, then the first image.
+A file extension is a hint, not a fact. A `.cbz` can hold a PNG. A `.pdf` can be a renamed ZIP. Read the first bytes and decide, because the name is chosen by whoever made the file and it can be wrong.
 
-This program detects three formats, decodes a 1×1 PNG, and chooses a cover from names. In the app, detection goes in `internal/formats/formats.go` and cover choice in `internal/cover/cover.go`.
+The same rule picks a cover. `chooseCover` tries `cover.jpg`, then `cover.png`, then the first image in page order. A missing cover returns an error, not an empty name, so the grid draws one placeholder instead of a blank card.
+
+`detect` compares prefixes with `bytes.HasPrefix`. `%PDF`, `PK\x03\x04` and the PNG signature are fixed byte sequences. `image.Decode` then proves the bytes are a real image, since a signature alone can pass on a truncated file.
+
+In the app, detection goes in `internal/formats/formats.go` and cover choice in `internal/cover/cover.go`.
 
 ```go
 package main
@@ -116,21 +120,29 @@ pdf supported: false
 
 `bytes.HasPrefix(data, []byte("%PDF"))` checks the first four bytes of the file. `data` can come from a file header read of 16 bytes, so the check costs almost nothing even for a large file. The extension never enters the decision.
 
+Pass the whole file and the check still works, but the read costs more than it needs to. Read the header, decide, then read the rest only for a format the app supports.
+
 ### Step 2: ZIP and PNG signatures carry control bytes
 
 `PK\x03\x04` is the local file header of a ZIP. The `\x03\x04` part is not text; the backslash escape writes those exact byte values. A PNG header is `\x89PNG\r\n\x1a\n`, eight bytes that a text editor cannot show. Copy them exactly, because one wrong byte turns every PNG into `unknown`.
+
+A ZIP entry and a whole ZIP file start with the same four bytes. That is why the reader opens the archive instead of trusting the signature for anything else.
 
 ### Step 3: the cover list is ordered, so the result is stable
 
 `chooseCover` tries names in a fixed order, and for each name it scans the list once. A map from name to page would lose the order. The fallback picks the first image in natural page order, which is the first page the reader would see anyway.
 
+A wildcard match would be shorter to write and wrong. `cover-2024.jpg` would become the cover of every series that happens to hold that name, which is a surprise the reader cannot undo.
+
 ### Step 4: decode proves the image is real
 
-`image.Decode` reads the header and returns an `image.Image`; `Bounds().Dx()` and `Dy()` give the size. The lab encodes a 1×1 PNG first, so the decode has real bytes to read. A signature check alone can pass on a truncated file, and the decode is what catches it.
+`image.Decode` reads the header and returns an `image.Image`; `Bounds().Dx()` and `Dy()` give the size. The lab encodes a 1×1 PNG first, so the decode has real bytes to read. A signature check alone can pass on a truncated file, and the decode is what catches it. That check keeps a broken cover out of the cache. Cache the file before decoding and the grid stores the failure, then shows the grey box on every later start.
 
 ### Step 5: a missing cover is an error, not an empty string
 
-`""` is a valid string, so a caller can pass it to the grid and draw a blank card without noticing. Task 3 changes the result to `(string, error)` for that reason. An error forces the caller to choose a placeholder once, in one place.
+`""` is a valid string, so a caller can pass it to the grid and draw a blank card without noticing. It also passes any `if cover != ""` check in the caller, so the mistake travels one layer further before it shows. Task 3 changes the result to `(string, error)` for that reason. An error forces the caller to choose a placeholder once, in one place.
+
+A missing file and a file that is not an image both end here. The caller cannot tell them apart from an empty string, and the user sees the same grey card for two different problems.
 
 ## Your turn
 

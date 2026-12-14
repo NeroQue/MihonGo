@@ -15,7 +15,7 @@ At the end you have a 1200 by 800 window titled `Yomu` with one label in the mid
 
 ## Type this
 
-The program has four objects and one call that ties them together. `app.New` creates the application, the value that owns the event loop and the clipboard. `NewWindow` creates a window with a title.
+The program has four objects and one call that ties them together. A missing call in this list leaves a blank window with no message, so read each name before you type. `app.New` creates the application, the value that owns the event loop and the clipboard. `NewWindow` creates a window with a title.
 
 A **widget** is a ready-made piece of interface. `widget.NewLabel` makes one line of text you can place. A **container** holds other objects and decides where they sit. `container.NewCenter` keeps its one child in the middle of the space it is given.
 
@@ -23,13 +23,17 @@ A **widget** is a ready-made piece of interface. `widget.NewLabel` makes one lin
 
 Three setup commands come first, then one short program. Check the answer of each command before you start the next.
 
+Without a window there is nothing to hand a reader. Every later lesson draws inside this one, so a broken toolkit setup stops the whole book, and the three setup steps exist to make that failure happen now, with a message you can read, instead of inside a build of the real app.
+
 ### Setup: check that CGO is on
 
 ```bash
 go env CGO_ENABLED
 ```
 
-The answer must be `1`. If it is `0`, turn CGO on and open a new terminal so the change is read:
+Fyne draws with the C libraries of the operating system, so it needs **CGO**, the bridge that lets Go call C code. The command asks Go whether the bridge is switched on.
+
+The answer must be `1`. If it is `0`, turn CGO on and open a new terminal so the change is read. Without CGO the build stops with `build constraints exclude all Go files`, which points at Fyne's files rather than at your code:
 
 ```bash
 go env -w CGO_ENABLED=1
@@ -82,6 +86,8 @@ cc --version
 A version line means the compiler is on your `PATH`. If the shell answers `command not found`, the install did not finish, or the folder is not on `PATH`.
 
 ### Setup: add Fyne to the module
+
+`go get` writes the version into `go.mod` and downloads the source. Skip it and the next build stops with `no required module provides package fyne.io/fyne/v2`, which names the import and not the missing command.
 
 ```bash
 go get fyne.io/fyne/v2@latest
@@ -139,6 +145,8 @@ Read the program from the top. Each call depends on the one before it.
 
 ### 1. The application object
 
+`app.New()` returns the value that owns the event loop, the clipboard and every window. One call is enough for the whole program, and the app keeps running until `Quit` or until the last window closes.
+
 ```go
 a := app.New()
 ```
@@ -146,6 +154,8 @@ a := app.New()
 `app.New` returns an `fyne.App`. It owns the graphics driver, the theme, the clipboard and the list of open windows. One app per process. Create a second one and the first may stop drawing.
 
 ### 2. The window and its canvas
+
+Build a widget before `app.New()` and Fyne panics with `Fyne application has not been initialised`. The order in this file is not style: the application, then the window, then the widgets that go inside it.
 
 ```go
 w := a.NewWindow("Yomu")
@@ -157,6 +167,8 @@ The string `"Yomu"` is the title bar text. It is not a label inside the window.
 
 ### 3. The widget tree
 
+A widget that appears in two places is moved, not copied, so the first place loses it. Keep one owner per widget and build a new one when you need a second.
+
 ```go
 label := widget.NewLabel("Hello, Yomu")
 w.SetContent(container.NewCenter(label))
@@ -167,6 +179,8 @@ w.SetContent(container.NewCenter(label))
 `container.NewCenter` is a layout with one child, placed in the middle. `SetContent` takes that layout and makes it the root of the window. Only one root is allowed. To show two things, wrap them in a container first.
 
 ### 4. Size before you show
+
+Call `ShowAndRun` first and the window opens at its default size, so the resize is either ignored or seen as a jump on the first frame.
 
 ```go
 w.Resize(fyne.NewSize(1200, 800))

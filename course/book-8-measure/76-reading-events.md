@@ -87,23 +87,23 @@ loaded 3 events, 6 pages
 
 ### Step 1: one event per session, not per page
 
-`Pages` and `Seconds` describe a session. An event per page turn would put thousands of rows in the file for one chapter and make every report read a large list. A session of two pages is enough to count pages and time.
+`Pages` and `Seconds` describe a session. An event per page turn would put thousands of rows in the file for one chapter and make every report read a large list. A session of two pages already answers both questions: how much was read and how long it took. Fewer rows also keep the save small, so the atomic write from Lesson 32 stays fast.
 
 ### Step 2: the JSON tags are stable names
 
-`json:"seriesID"` and the rest mirror the field names. The file is on disk for as long as the user keeps it, so a tag is a contract. Renaming a tag later makes old files decode with empty values and no error.
+`json:"seriesID"` and the rest mirror the field names. The file stays on disk for as long as the user keeps it, so a tag is a contract. Renaming a tag later makes old files decode with empty values and no error, and the reports then count events with no series. A tag you never change is cheaper than a migration you have to write.
 
 ### Step 3: validation runs at the boundary
 
-`Validate` rejects an empty series ID, an empty chapter ID, negative pages, negative seconds and a zero time. A negative count subtracts from a total, and a zero time lands in the year 1 bucket of every report. Both are cheap to reject and expensive to debug later.
+`Validate` rejects an empty series ID, an empty chapter ID, negative pages, negative seconds and a zero time. A negative count subtracts from a total, and a zero time lands in the year 1 bucket of every report. Both are cheap to reject and expensive to debug later, because the wrong number appears in a chart long after the event was written.
 
 ### Step 4: an empty list is not `nil`
 
-`Events` starts as an empty slice and a missing list decodes to an empty slice. `nil` and empty print the same and marshal differently: `null` and `[]`. A file written with `null` makes the next reader ask whether the list is missing or empty.
+`Events` starts as an empty slice, and a missing list decodes to an empty slice. `nil` and empty print the same and marshal differently: `null` and `[]`. A file written with `null` makes the next reader ask whether the list is missing or empty, and the answer changes how a merge or a backup treats it. Normalise once, at decode time.
 
 ### Step 5: the clock is an argument
 
-The lab passes a fixed time instead of calling `time.Now`. Every report in Lessons 77 to 80 takes the clock as an argument for the same reason: a test that depends on the real clock fails on the last day of a month, in a different time zone, or when the machine is slow.
+The lab passes a fixed time instead of calling `time.Now`. Every report in Lessons 77 to 80 takes the clock as an argument for the same reason: a test that depends on the real clock fails on the last day of a month, in another time zone, or on a slow machine. A function with a `now` parameter can be checked twice with the same answer, and a call to `time.Now` cannot. The clock becomes data, and data can be printed in `## See this`. A report that takes `now` can also be tested on a leap day without waiting four years.
 
 ## Your turn
 

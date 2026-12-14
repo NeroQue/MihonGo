@@ -19,6 +19,8 @@ The window content is a `Border` with the sidebar on the left. If you call `w.Se
 
 `content := container.NewStack()` makes an empty container. `show` takes a screen, clears the container, adds the new screen, and asks Fyne to redraw.
 
+Without this switch every screen would be built at startup and the sidebar would have to know the name of each one. A container that is emptied and filled again keeps the window in one piece while the contents change, and the sidebar stays where it is.
+
 Replace all of `main.go` with this:
 
 ```go
@@ -99,6 +101,8 @@ An empty `Stack` has no children and asks for no size. The `Border` still gives 
 
 ### 2. `show` is a closure
 
+Call `show` before the variable is assigned and the program panics on the first click, because a function value that has not been set is `nil`. Assign it in `main`, before any button is wired.
+
 ```go
 show := func(screen fyne.CanvasObject) {
 	content.RemoveAll()
@@ -121,6 +125,8 @@ The order is fixed: remove, add, refresh. A refresh between remove and add paint
 
 ### 4. A screen is a function
 
+A screen function runs inside a button callback, so a panic in it takes the window down and Fyne does not recover it for you. Build the widgets, return the container, and keep the slow work outside the function.
+
 ```go
 func placeholder(title, text string) fyne.CanvasObject
 ```
@@ -130,6 +136,8 @@ This function takes two strings and returns a tree. Nothing in it knows about th
 When the library screen needs real content, you write `libraryScreen() fyne.CanvasObject` and call it from the button. In Book 3 each screen gets its own file under `internal/ui`.
 
 ### 5. The buttons carry their screen
+
+Each button holds the screen it opens, so a new screen needs no lookup table and no name string. Store a screen name instead and a typo in that string opens nothing, with no error until someone clicks it.
 
 ```go
 widget.NewButton("Search", func() {

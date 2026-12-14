@@ -31,6 +31,8 @@ Open the terminal for your system:
 
 The window shows a **prompt**. A prompt is a short text that ends in `>` or `$`. It means the terminal is ready for a command. The words before it are your user name and the folder you are in.
 
+Every command reads one folder before it does anything. That folder is the **working directory**. Type `pwd` and the terminal answers with it. Point the terminal at the wrong folder and a correct command still fails, because the file it looks for is somewhere else. Two shortcuts save most of the typing: `cd ~` goes home, and `cd ..` goes up one level.
+
 Now make the course folder. Type one line, press Enter, then type the next line:
 
 ```bash
@@ -77,6 +79,8 @@ ls
 
 Windows PowerShell also accepts `ls`. In the older `cmd` window the same command is `dir`.
 
+When `ls` prints a name you did not expect, read it letter by letter before you type it. A typo in a path is the most common reason a later command fails, and the error names the path, not the typo.
+
 ### Step 3: move between folders
 
 ```bash
@@ -108,6 +112,8 @@ If the folder is already there, the command prints an error and changes nothing:
 mkdir: cannot create directory 'notes': File exists
 ```
 
+Folder names are case sensitive on macOS and Linux. `Notes` and `notes` are two different folders, so `cd notes` fails when the folder is `Notes`. Copy the name from `ls` output instead of retyping it.
+
 ### Step 5: names with a space
 
 The terminal splits a command on spaces. A folder called `My Documents` looks like two folders to it, so you put the name in quotes:
@@ -116,6 +122,8 @@ The terminal splits a command on spaces. A folder called `My Documents` looks li
 cd "My Documents"
 ```
 
+Leave the quotes off and the terminal splits the name in two. The command fails with `cd: too many arguments`, which is confusing until you remember that a space separates arguments.
+
 ### Step 6: let the terminal finish the name
 
 Type the first letters of a folder name and press the Tab key. The terminal completes the rest of the name for you.
@@ -123,6 +131,8 @@ Type the first letters of a folder name and press the Tab key. The terminal comp
 Tab completion does two useful things. It saves typing, and it proves the name exists, because the terminal completes only real names. If Tab prints nothing, the name is wrong. Press Tab twice to see the names that start with those letters.
 
 Use it from now on. Most typing errors in a terminal are spelling errors in a path.
+
+Type `cd co` and press `Tab`. A real folder completes to `code`. When nothing happens, the name is wrong: run `ls` and read the spelling instead of guessing at it.
 
 ## Your turn
 

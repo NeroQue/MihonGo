@@ -7,15 +7,17 @@
 
 Lesson 28 gave you the data types and the rules that keep them honest. A series has an ID you can trust. A chapter knows which series it belongs to. An empty title is refused before it reaches the screen.
 
-One gap is still open. Nothing stores the data yet except a slice in `main`.
-
 The screen will need the library from two places. One is a folder on disk. The other is an online source, and Book 4 adds it. If the screen imports the concrete store, each new source must be wired into the screen. The screen would know too much about where data comes from.
 
-The fix is to put the promise in the package that needs it. The app declares a short list of methods it will call. Any type with those methods fits. Go calls that list an **interface**. App designers also call it a **port**, because it is the opening the rest of the app talks through.
+The fix is to put the promise in the package that needs it. The app declares the methods it will call: list every series, `Get` one by ID, store a series, read the `Chapter` records of one series, and save. Any type with those methods fits. Go calls that list an **interface**. App designers also call it a **port**, because it is the opening the rest of the app talks through.
 
-The ports go in `internal/app/ports.go`. The function that uses them goes in `internal/app/library.go`.
+The ports go in `internal/app/ports.go`. The one use case, `Library.AddLocal`, goes in `internal/app/library.go`.
 
 ## Type this
+
+The lab defines the ports and one use case. `Repository` promises `Series`, `Get`, `PutSeries`, `Chapters` and `PutChapter`. `Scanner` promises one scan. `Saver` promises a save. `Library` holds all three, and its `AddLocal` asks before it writes. `Get` takes a `SeriesID`. The adapters are `memoryRepo`, which keeps both maps, and `folderScanner`, whose `ScanSeries` returns one fixed series.
+
+Without the port, the screen imports the store and the second source breaks its build.
 
 An interface is a list of method signatures. A type satisfies the interface when it has every method, with the same name, the same parameters and the same results. You do not write `implements`. You do not register the type anywhere. The compiler checks the fit when you assign a value to an interface variable, and the error names the missing method.
 
@@ -186,7 +188,7 @@ chapters: 1
 
 `Repository` is five method signatures. Each one is a promise: there will be a `Series()` method that returns a slice of `Series`, and so on. `Scanner` promises one method. `Saver` promises one.
 
-The interface has no fields and no code. A value stored in a `Repository` field is always some concrete type underneath. The interface only decides which methods the app may call.
+The interface has no fields and no code. A type with four of the five methods does not fit, and the compiler names the one that is missing. The value inside is always a concrete type; the interface only decides which methods the app may call.
 
 ### Step 2: the use case holds interfaces
 
@@ -211,6 +213,8 @@ Step 2 is what makes the call idempotent. A user can click "Add folder" twice an
 `if old, err := l.repo.Get(s.ID); err == nil` reads as: call `Get`; if the error is empty, the record exists. An interface method returns `(Series, error)`, so both values arrive together. The `err == nil` test is the branch.
 
 Notice that the error from `Get` is not returned. A missing record is normal here, not a failure. Only the scanner error and the write errors leave the function.
+
+Return the `Get` error instead and the first click on a new folder fails, which is the one case that must succeed.
 
 ### Step 5: the memory adapter
 
@@ -241,15 +245,12 @@ A fake like this is useful for two reasons. The output is the same on every mach
 - [ ] `Repository` has `PutProgress` and `memoryRepo` implements it.
 - [ ] The progress map is created in `newRepo` before any write.
 - [ ] Two `AddLocal` calls print `series: 1`.
-- [ ] The UI package imports `internal/app`, not `internal/library`.
 
 ## If it fails
 
-- **`*memoryRepo does not implement Repository (missing method PutProgress)`:** the method name or the parameter type differs from the port. Copy both from the interface.
+- **The build says memoryRepo does not implement Repository, missing PutProgress:** the method name or the parameter type differs from the port. Copy both from the interface.
 - **`invalid memory address or nil pointer dereference` on the first save:** the map is nil. Create it in `newRepo`, not in the method.
 - **`second add` prints an empty title:** `Get` returned an error for a record that exists. Check that `PutSeries` writes under `s.ID` and not under the title.
-- **Two series after two adds:** the `Get` check runs after `PutSeries`. Move it before the first write.
-- **`declared and not used: old`:** the `old` value must be returned. Return `old, nil`, not `s, nil`.
 
 ## Next
 

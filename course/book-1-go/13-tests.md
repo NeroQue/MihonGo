@@ -13,11 +13,17 @@ You add `library/library_test.go` beside `library/library.go`. The file stays in
 
 A test is not extra work you do after the code. It is the answer to "how do I know this still works?" Keep that question while you read, because near the end you break this test on purpose and read the failure.
 
+This lesson has two files. `library/library.go` holds `Chapter` and its `Label` method, which you wrote in Lesson 10. `library/library_test.go` holds `TestChapterLabel`, the new shape. Read both before you type. Without a test, the only way to know `Label` still works is to run the app and read the screen, and a wrong label on a screen nobody opens goes unnoticed.
+
 ## Type this
 
 Go only runs a function as a test when three things are true. The file name ends in `_test.go`. The file declares the same package as the code it tests. The function name starts with `Test` and takes one parameter of type `*testing.T`.
 
-The first file is the code under test. Open `library/library.go` from Lesson 10 and check that it matches this:
+The lab uses two names you already wrote: `Chapter`, the struct from Lesson 10, and `Label`, its method. `TestChapterLabel` calls `Label` and compares the answer. Without it, a wrong label reaches the screen and nobody notices.
+
+A test file sits beside the code it tests, uses the same package, and runs with `go test ./...`. The program itself does not change, and the test never ships with the app.
+
+Open `library/library.go` from Lesson 10 and check that it matches this:
 
 ```go
 package library
@@ -82,7 +88,9 @@ func TestChapterLabel(t *testing.T) {
 
 Go finds this function by its name. `Test` is required. The name after it is yours, and it should say what is checked: `TestChapterLabel` reads as "test the label of a chapter".
 
-`t *testing.T` is the test's handle. Go creates it and passes it in. You never call `TestChapterLabel` yourself. If you do, the test is not a test.
+`t *testing.T` is the test's handle. Go creates it and passes it in. You never call `TestChapterLabel` yourself.
+
+Write the name in lower case, `testChapterLabel`, and `go test` reports `ok` with no tests run. The capital `T` is the whole switch, and nothing warns you when it is missing.
 
 ### Step 3: got and want
 
@@ -110,6 +118,8 @@ if got != want {
 `t.Errorf` records the failure and lets the test continue, so one run shows every broken case. `t.Fatalf` records the failure and stops the test at that line. Use `Fatalf` when the next line would crash on a wrong value, such as a nil pointer.
 
 ### Step 5: make it fail on purpose
+
+Change the expected string by one character and the test fails on purpose. `go test` prints the file, the line, the value it got and the value it wanted, then exits non-zero.
 
 A test that has never failed has not been checked. Change one character in `want`, from `"Chapter 1: Arrival (20 pages)"` to `"Chapter 1"`. Run `go test ./library/` again. You should see:
 

@@ -19,6 +19,8 @@ The second half is a headless Fyne test. A window cannot open on a build machine
 
 A table test tries the inputs you thought of. A fuzzer starts from a few seed inputs, changes bytes, and calls the function thousands of times looking for a panic.
 
+The second half runs without a window. `State` holds the page index and the direction, `Next` moves one page inside the limits, and `Spread` returns the page plus its partner for a two-page view. All three are plain Go, so they run on a machine with no display.
+
 The lab parser adds digits by hand: `n = n*10 + int(r-'0')`. That line is right for `12` and wrong for a long string of nines, because an `int` has a maximum value. A fuzzer finds that input without you guessing it.
 
 The second half checks paging state with no window. `test.NewApp()` builds a virtual app, so the model runs on a machine with no display. Pixels are not checked. State is.
@@ -134,23 +136,33 @@ PASS: 6 seeds, 50 generated inputs, 4 state checks
 
 ### Step 1: the parser rejects before it multiplies
 
-`if r < '0' || r > '9'` returns `-1` before `n = n*10 + ...` runs. An `int` has a limit, and a long string of nines overflows it. The check on each rune is what keeps the arithmetic inside the range.
+`if r < '0' || r > '9'` returns `-1` before `n = n*10 + ...` runs. An `int` has a limit, and a long string of nines overflows it.
+
+Drop the check and the multiplication wraps to a negative number. The parser then reports a wrong chapter number for a chapter that exists, and the reader sees "chapter not found" on a series that is fine. The check is one line and it keeps the arithmetic inside the range.
 
 ### Step 2: seeds are saved inputs
 
-`seeds` is the starting set the fuzzer mutates. A seed is also the regression test: when a run finds a crash, the failing input is saved under `testdata/fuzz/` and replayed on every later run. Task 3 makes you do exactly that.
+`seeds` is the starting set the fuzzer mutates. A seed is also the regression test: when a run finds a crash, the failing input is saved under `testdata/fuzz/` and replayed on every later run.
+
+Without a seed, a crash the fuzzer found cannot be replayed after the run. The tool prints an input, the terminal scrolls, and the bug is gone until it happens in the app.
 
 ### Step 3: `Spread` has a real edge case
 
-`Spread` returns the current page and its partner. In RTL mode the partner is `Index-1`, so at page `0` it returns `0, -1`. The lab checks page two, not page zero. A negative index is the bug a fuzzer or a test finds later, and the fix belongs in `Spread`, not in the view.
+`Spread` returns the current page and its partner. In RTL mode the partner is `Index-1`, so at page `0` it returns `0, -1`.
+
+The lab checks page two, not page zero. A negative index is the bug a fuzzer or a test finds later: the view asks for a page that does not exist and paints a blank strip. The fix belongs in `Spread`, not in the view, because every caller has the same problem.
 
 ### Step 4: the state test needs no window
 
-`State` has no Fyne field, so `Next` and `Spread` run in a plain test. The headless test in `internal/ui/library.go` builds the widget once with `test.NewApp()` and checks the model behind it. A test that needs a visible window does not run in CI, and a test that never runs is not a gate.
+`State` has no Fyne field, so `Next` and `Spread` run in a plain test. The headless test builds the widget once with `test.NewApp()` and checks the model behind it.
+
+A test that needs a visible window never runs in CI, and a gate that never runs is not a gate. This is why `State` keeps its fields out of the widget: it is the only way the paging rules get tested at all.
 
 ### Step 5: the fuzz command has a time limit
 
-`-fuzztime=10s` stops the run and reports. Without a limit the command runs until you stop it, which is fine on your machine and impossible in CI. Ten seconds is enough to find a shallow panic in a parser this small.
+The command runs with a time limit (`-fuzztime`), so it stops and reports what it found.
+
+Leave the limit off and the job runs until the runner cancels it. CI then reports a timeout instead of a crash, and the input that caused it is not saved. A limit turns a fuzz run into a check with a result.
 
 ## Your turn
 

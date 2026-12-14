@@ -16,11 +16,13 @@ This lesson converts the answer at the edge. `internal/sources/mangadex.go` read
 
 A **DTO** (data transfer object) is a struct that matches the JSON on the wire. It is not the app's model. The DTO lives in the source package and never leaves it.
 
-`json.Unmarshal` fills a struct by matching JSON keys to field names. A tag such as `json:"attributes"` states the key when the field name differs, and it keeps the match exact.
+The outer shape is `response`, which holds a list of `item`. Each `item` has `attributes` and a list of `relationship`. Each of those is a small struct with its own tags. `Series` is the app's record, and `convert` builds one `Series` from one `item`.
+
+`json.Unmarshal` fills a struct by matching JSON keys to field names. A tag such as `json:"attributes"` states the key when the field name differs, and it keeps the match exact. A key with no Go field is dropped without an error, and a Go field with no key keeps its zero value. That silence is why the tags must be right: a typo gives an empty field, not a failed decode.
 
 Two details in this response need care:
 
-- `title` is an object, not a string, because MangaDex can send many languages. Pick one language at the edge.
+- `title` is a `titleMap`, an object rather than a string, because MangaDex can send many languages. Pick one language at the edge.
 - `relationships` is a list, because an item can name an author, an artist, a cover and more. Walk the list and take what you need.
 
 ```go
@@ -153,6 +155,8 @@ type titleMap struct {
 
 The screen only needs one title. Choosing it in `convert` keeps that decision in one place, and a later preference for another language changes one line. Passing `titleMap` to the UI would put a map in every card and a language choice in every screen.
 
+Leave the choice to the card and the title depends on map order. The reader then sees the wrong language on some runs and the right one on others, which is the hardest kind of bug to report.
+
 ### Step 4: relationships are a list
 
 ```go
@@ -172,6 +176,8 @@ A missing author is not a failure. Some entries have no author relationship, and
 `convert` takes a `response` and returns `[]Series`. It reads no file, no clock and no network. The same input gives the same output, every time.
 
 That property is what makes the fixture useful: a saved answer becomes a test that runs in milliseconds, with no key and no rate limit. The real client does the HTTP call from Lesson 37, then hands the bytes to the same `convert`.
+
+Give `convert` a clock, a cache or a global and the fixture stops being enough. The test then passes on your machine and fails on a build server, and the failure points at the test rather than at the change that broke it.
 
 `make([]Series, 0, len(in.Data))` reserves room for the exact number of items. The length stays zero, so `append` still decides what is in the slice, and the capacity saves a few allocations on a 20-item page.
 

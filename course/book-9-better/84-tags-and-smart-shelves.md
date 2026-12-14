@@ -9,7 +9,7 @@ A smart shelf is a saved query. It has a name, a list of normalized tags and a m
 
 An empty rule returns no series. An empty shelf that returned the whole library would look useful once and then hide the mistake. Make the empty state visible: "No series match this shelf." The reader can edit the rule.
 
-The lab normalizes a small library, applies one `and` rule, one `or` rule and one empty rule, and prints the matches in title order. Sorting the matches is important: a map or a source order would make the output change between runs.
+This lab cleans a small library, applies one `and` rule, one `or` rule and one empty rule, and prints the matches in title order. Sorting the matches is important: a map or a source order would make the output change between runs.
 
 ## What you build
 
@@ -17,11 +17,13 @@ Tags come from people, so the same tag arrives spelled four ways. A filter that 
 
 A **smart shelf** is a saved query with a name, a list of tags and a mode. `and` needs every tag, `or` needs at least one. The mode is part of the saved value, and an unknown mode is an error rather than a silent `or`.
 
-The app files are `internal/domain/domain.go` for normalization and `internal/ui/library.go` for the shelf row. The lab normalizes a small library and applies three rules, including an empty one.
+The app files are `internal/domain/domain.go` for normalization and `internal/ui/library.go` for the shelf row. The practice program cleans three series and runs the same three rules against them.
 
 ## Type this
 
 The lab normalizes a tiny library, then runs three saved queries over it. `NormalizeTags` trims, lower-cases, drops a leading `#`, removes duplicates and sorts. `Rule.Matches` takes the mode `and` or `or` and answers a yes or no question. You have the library rows from Lesson 36 and the filter from Lesson 48.
+
+`Series` holds a title and its tags. `Rule` holds a mode and a tag list, `Shelf` gives a rule a name, and `Matches` answers for one series. `NormalizeTag` cleans one tag and `NormalizeTags` cleans a list, so the same spelling is used by the shelf, the card and the saved file.
 
 The first line is the tag set after normalization, so ` Mystery ` and `#Drama` collapse into `mystery` and `drama`. Each shelf prints its matches in title order. The empty shelf prints `none`, because an empty rule must not match the whole library.
 
@@ -166,23 +168,27 @@ Empty: none
 
 ### Step 1: `NormalizeTag` is a pipeline of four steps
 
-`TrimSpace`, `ToLower`, `TrimPrefix("#")` and `strings.Fields` joined by one space. Each step answers one shape of input. `strings.Fields` also collapses runs of spaces, which a `TrimSpace` alone does not.
+`TrimSpace`, `ToLower`, `TrimPrefix("#")` and `strings.Fields` joined by one space. Each step answers one shape of input: ` Mystery `, `#Drama`, `MYSTERY`. `strings.Fields` also collapses a run of spaces, which `TrimSpace` alone does not, so `sci   fi` becomes `sci fi` and two spellings stop existing. Run the steps in this order, because trimming after splitting leaves the inner spaces.
 
 ### Step 2: deduplication needs a set and an order
 
-`seen` stops the second spelling, and `sort.Strings` gives one order. A tag list that changes order between saves produces a diff on every load, and a shelf that stores tags in one order compares them in another.
+`seen` stops the second spelling, and `sort.Strings` gives one order. A tag list that changes order between saves produces a diff on every load, and a shelf that stores tags in one order compares them in another. The set alone would remove duplicates and leave the order to the map, which changes between runs. Sorting after the set makes the output stable and the test simple.
 
 ### Step 3: an empty rule matches nothing
 
-`if len(r.Tags) == 0 { return false }` is the decision from the lesson text. An empty shelf that returned the whole library looks useful for one day and then hides the mistake. A visible empty result sends the reader back to the rule.
+`if len(r.Tags) == 0 { return false }` is the decision from the lesson text. An empty shelf that returned the whole library looks useful for a day and then hides the mistake, because the reader trusts a list that was never filtered. A visible empty result sends the reader back to the rule. The same branch keeps a half-written shelf from showing every series at once.
 
 ### Step 4: `and` fails fast, `or` succeeds fast
 
-The `and` branch returns `false` at the first missing tag, and the `or` branch returns `true` at the first match. Both stop early, and both read the same `have` set. One set, two loops, no second normalization pass per comparison.
+The `and` branch returns `false` at the first missing tag, and the `or` branch returns `true` at the first match. Both stop early, and both read the same `have` set. One set and two loops means a tag is normalized once per series, not once per comparison. Build `have` outside the loop, or a fifty-tag shelf normalizes the same tags fifty times.
 
-### Step 5: the model decides, the screen shows
+### Step 5: the mode is data, not code
 
-`Rule.Matches` lives in the model, so a test proves `and`, `or` and the empty case without a window. The library screen asks for matches and draws rows. A mode check inside the widget would make `and` mean one thing in the shelf and another in the search field.
+`Rule.Mode` is a string that is saved with the shelf, and the switch rejects anything that is not `and` or `or`. A mode stored as a `bool` cannot grow a third option, and a typo in a comparison would silently mean `or`. Keeping the mode in the record lets a shelf survive a restart unchanged, which is the whole point of saving it.
+
+### Step 6: the model decides, the screen shows
+
+`Rule.Matches` lives in the model, so a test proves `and`, `or` and the empty case without a window. The library screen asks for matches and draws rows. A mode check inside the widget would make `and` mean one thing in the shelf and another in the search field, and the difference would only show on a screen that nobody wrote a test for.
 
 ## Your turn
 

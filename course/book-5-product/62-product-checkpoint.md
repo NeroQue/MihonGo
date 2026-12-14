@@ -13,13 +13,15 @@ The gate is **M5**. If a path fails, the milestone is not reached, and the next 
 
 ## Type this
 
-Run the three gates in the app folder. They are the same gates CI will run.
+Book 5 ends with a finished product, and no one has checked it as a whole. Each lesson so far tested one piece in its own folder. The pieces work alone; the product is what the reader uses.
 
-These are the gates for the whole app; write the result in `docs/QA.md`.
+The checkpoint runs three gates in the app folder. `go test ./...` runs the unit tests. `go vet ./...` reads the code for mistakes that still compile, such as a format string with the wrong verb. `go test -race ./...` runs the same tests with the race detector, which catches two goroutines touching one value.
 
-The checkpoint touches six files. `internal/ui/library.go` holds the library state and rows. `internal/ui/series.go` holds the chapter rows and actions. `internal/reader/state.go` holds page movement. `internal/progress/store.go` saves the page and builds Continue and History. `internal/downloads/manager.go` owns the offline pages. `internal/backup/backup.go` exports and imports the library.
+The gates are commands, not new code, so the program block below is the three commands. CI in Lesson 65 runs the same three, which is the point: a check that only works on one laptop is not a check.
 
-Every one of those files holds a model. The screens call the models, and a widget does not own the state.
+The checkpoint touches six app files. The library screen draws rows from a pure function, the series screen lists chapters, the reader moves pages, the progress store saves the place, the download manager owns offline pages, and the backup merges a file. Each of those is a model the screens call.
+
+A wrong result here is not a compile error. The app runs, the screen looks right, and a page comes back wrong after a restart. The three gates are how you find that before a user does.
 
 ```bash
 go test ./... -count=1
@@ -48,25 +50,37 @@ The tested packages include `cmd/yomu`, `backup`, `config`, `library`, `reader`,
 
 ## How it works
 
-### Step 1: the three commands cover three kinds of failure
+### Step 1: three commands cover three kinds of failure
 
-`go test ./...` runs the unit tests. `go vet ./...` finds code that compiles and is still wrong, such as a format string with the wrong verb. `go test -race ./...` runs the tests again with the race detector, which finds two goroutines touching one value. A screen can look right and still fail the third command.
+`go test ./...` runs the unit tests and stops at the first package that fails. `go vet ./...` reports code that compiles and is still wrong, such as a format string with the wrong verb or a lock copied by value.
+
+The `-count=1` flag skips the test cache. Without it, a run can report a pass from an hour ago and hide a change you just made.
+
+`go test -race ./...` runs the tests again with the race detector. A screen can look right, pass the first two commands, and still fail here when two goroutines touch one value.
 
 ### Step 2: the search path proves the sources
 
-Searching two sources and opening a result proves that the interface from Lesson 39 has two real implementations and that the router carries the series ID. A search that returns rows but opens the wrong series is a routing bug, not a source bug.
+Searching two sources and opening a result proves that the interface from Lesson 39 has two real implementations and that the router carries the series ID.
+
+A `Search` that returns rows but opens the wrong series is a routing bug, not a source bug. Without this step, both sources can pass their own tests and still be wired to the same button.
 
 ### Step 3: the restart proves the store
 
-Reading a chapter and reopening the app tests the write path, the schema and the load path in one move. If the page returns but the chapter list is empty, the save wrote progress without the chapter and the schema needs a look.
+Reading a chapter and reopening the app tests the write path, the schema and the load path in one move. The same page number must come back from `Store`.
+
+If the page returns but the chapter list is empty, the save wrote progress without the chapter and the schema needs a look. No unit test sees this, because each package is right and the order between them is wrong.
 
 ### Step 4: the offline path proves the download folder
 
-Turning the network off is the only honest test of offline reading. A page that comes from a cache warm from the last minute looks like a download. With the network off, every page must come from disk.
+Turning the network off is the only honest test of offline reading. A page that comes from a cache warmed a minute ago looks exactly like a download.
+
+With the network off, every page must come from disk. A blank page here means the reader chose the remote source, and `complete` from Lesson 59 answered for the wrong chapter.
 
 ### Step 5: the backup path proves the merge
 
-Exporting and importing into a second library tests the whole round trip. The count before and after must match, and no series may appear twice. A duplicate means the import compared titles and the IDs did not match.
+Exporting and importing into a second library tests the whole round trip: the writer, the format check and the merge. The `Backup` file is the only thing that moves.
+
+The count before and after must match, and no series may appear twice. A duplicate means the import compared titles instead of IDs, and the reader gets two copies of one series with different progress.
 
 ## Your turn
 

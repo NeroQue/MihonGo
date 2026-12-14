@@ -71,6 +71,8 @@ The values sit between braces, separated by commas. The slice keeps them in the 
 
 A slice is not a struct. It has no field names. Position is the only thing that identifies an item, so order is part of the data.
 
+Ask for `chapters[3]` on a three-item slice and the program stops with `panic: runtime error: index out of range [3] with length 3`. The last valid index is the length minus one, and a loop that counts by hand must stop before `len(chapters)`.
+
 ### Step 2: `len` counts the items
 
 ```go
@@ -80,6 +82,8 @@ fmt.Println(len(chapters))
 `len` is a built-in function. It returns the number of items, here `3`. You will use it again to test for an empty list: `if len(chapters) == 0`.
 
 Counting from the outside is safer than remembering a number. Add a chapter and `len` follows.
+
+`len` counts what is there, not what you planned. Hard-code `3` and add a fourth chapter, and the loop silently skips it: the program compiles and the output is wrong.
 
 ### Step 3: `range` gives two values per pass
 
@@ -131,11 +135,15 @@ for _, title := range chapters {
 
 `_` is the **blank identifier**. It tells Go "a value arrives here and I do not want it". Go refuses an unused variable, so a plain name would fail to compile. `_` is the one name Go lets you ignore.
 
+Use `_` instead of a name you never read. Write `for i, title := range` and leave `i` unused, and the compiler stops with `declared and not used`.
+
 ### Step 7: printing a slice shows its insides
 
 `fmt.Println(titles)` prints `[First Light Night Train]`. The brackets are not part of the data. They are how `Println` shows a slice, with a space between items.
 
 That format is fine for a quick look. A real screen prints one line per item, with `for ... range`.
+
+The brackets are part of the value, so copy that text into a file and it stays. When you need one item per line, write the loop instead of printing the slice.
 
 ### Step 8: an empty slice is a normal state
 

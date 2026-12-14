@@ -3,31 +3,26 @@
 **Time:** 60 min
 **Builds on:** [Lesson 90 — Reading queue](90-reading-queue.md). You need: the queue item shape, chapter page counts and a progress record.
 
-A chapter can look read for three different reasons. The reader reached the last page. The reader marked it read by hand. Or an old import said it was read. If the app stores only a boolean, you cannot tell which reason won, and a later progress update can silently undo a manual choice.
-
-This lesson separates the three inputs:
-
-- `LastPage` records where the reader stopped.
-- `Mark` records a manual choice: unset, unread or read.
-- `FinishedAt` records when the chapter became read, if that time is known.
-
-A derived function combines them. The manual mark is stronger than progress. Progress is stronger than the default. The default for a chapter with pages is unread. The default for a chapter with no pages is also unread, because there is no page that proves completion.
-
-Page numbers here are one-based. A chapter with 20 pages is complete when `LastPage` is 20 or more. A value above the page count is clamped for the decision; it is not trusted as a new page. This protects the screen from a bad import that writes 999 into a 20-page chapter.
-
 ## What you build
 
-A chapter can look read for three reasons: the reader reached the last page, the reader marked it read by hand, or a record says it was read. One boolean cannot tell them apart, and a progress save then silently undoes a manual choice.
+A chapter can look read for three reasons: the reader reached the last page, the reader decided it by hand, or an imported record says so. One boolean cannot tell them apart, and a progress save then silently undoes a manual choice.
 
-So the chapter holds three inputs. `LastPage` says where the reader stopped, `Mark` says what the reader decided, and `FinishedAt` says when it happened. `Unset` is the zero value, so an old record loads as "no manual decision" instead of "read".
+`Chapter` holds three inputs. `LastPage` says where the reader stopped, `Mark` says what the reader decided, and `FinishedAt` says when it became read. `Unset` is the zero value of `Mark`, so an old record loads as "no decision" rather than "read".
 
-The app file is `internal/progress/store.go`. The lab prints the state of four chapters: manual read, manual unread, automatic and reading.
+`Complete` combines the three and `State` returns the reason as text, so the screen can say why a chapter is read. A manual decision beats the page count, the page count beats the default, and the default is unread.
+
+Page numbers are one-based. A 20-page chapter is complete at page 20. A saved page above the count is clamped for the decision, not trusted as a page, so an import that writes 999 into a 20-page chapter cannot move the reader.
+
+The app file is `internal/progress/store.go`. The lab prints the state of five chapters against a fixed page count.
 
 ## Type this
 
-The lab prints the state of five chapters. `Chapter` carries `LastPage`, `Mark` and `FinishedAt`. `Mark` is the reader's manual decision, and `Unset` is its zero value, so an old record means no decision rather than unread. `State` returns the reason as text. You have progress saving from Lesson 57 and page counts from Lesson 27.
+The lab prints five chapters. `Chapter` carries `LastPage`, `Mark` and `FinishedAt`. `Mark` is the manual decision, and `Unset` is its zero value, so an old record means "no decision" rather than unread.
 
-Read `Complete` first: a manual mark wins over the page count. Then read the five lines. Chapter 3 is finished by page count, chapter 5 is still being read, and the last line shows that a saved finish time survives an automatic update.
+`Complete` returns a boolean and `State` returns the reason. Read `Complete` first: a manual mark wins over the page count. Then read the five state lines: `read (manual)`, `unread (manual)`, `read (automatic)`, `reading` and `unread`.
+
+If a chapter shows `unread` right after the reader marked it read, `Complete` is reading `LastPage` before `Mark`. A saved `FinishedAt` survives an automatic update. If that time disappeared when the page count confirmed the chapter, the statistics in Lesson 77 would move a finished chapter into another day, and the weekly total would change without a page turn.
+
 
 ```go
 package main
@@ -125,23 +120,33 @@ finish preserved: 2026-01-02T00:00:00Z
 
 ### Step 1: the manual mark wins
 
-`Mark == MarkRead` returns `true` before `LastPage` is read, and `MarkUnread` returns `false`. A manual decision is the reader's word against the app's guess. A later page turn must not overrule it, which is why the check comes first.
+`Mark == MarkRead` returns true before `LastPage` is read, and `MarkUnread` returns false at the same point. A manual decision is the reader's word against the app's guess, and a later page turn must not overrule it.
+
+A single boolean that mixed progress and a manual choice would let the next page turn erase the decision, so the reader loses the choice they just made.
 
 ### Step 2: automatic completion needs a real page count
 
-`Pages <= 0` returns `false`. A chapter whose page count is not known yet cannot be complete, and treating it as complete hides the loading state from the reader.
+`Pages <= 0` returns false. A chapter whose page count is not known yet cannot be complete, and treating it as complete hides the loading state from the reader.
+
+The false also keeps the statistics honest. A zero-page chapter would otherwise add a finished chapter to a goal that counts pages, and the count would move without any reading.
 
 ### Step 3: a page past the end still counts
 
 `if page > c.Pages { page = c.Pages }` clamps the saved page. A page number from an older chapter version can be larger than the current count, and an unclamped comparison then reports "not read" at the end of the chapter.
 
+Clamping is a fix for the decision only. `LastPage` itself is not rewritten, so a later chapter that grows back to 30 pages still holds the page the reader reached. Rewriting it would lose that page for good, and the reader would have to find it again by hand.
+
 ### Step 4: `State` names the reason
 
-Four strings: `read (manual)`, `unread (manual)`, `read (automatic)`, `reading`, plus `unread`. The screen shows the reason, so a reader who marked a chapter unread knows why it stays that way after a page turn.
+`State` returns `read (manual)`, `unread (manual)`, `read (automatic)`, `reading` or `unread`. The screen prints the reason, so a reader who marked a chapter unread knows why it stays that way after a page turn.
+
+A bare boolean loses that. The screen could only say "read" and the reader would have no way to tell an automatic guess from a decision they made. The reason also decides what happens next: a manual unread must survive a page count that says the chapter is finished.
 
 ### Step 5: add the new field beside the old one
 
-Task 1 keeps the old progress field until the reader uses the new decision. A migration in one edit removes the old data before the new code is proven. Add, switch, then remove, in that order.
+Task 1 keeps the old progress field until the reader uses `Mark` for the first time. A migration in one edit removes the old data before the new code is proven, and when that migration fails the reader has nothing to fall back to.
+
+Add, switch, then remove. The middle step is the one that runs in production, and the old field is the backup until it does.
 
 ## Your turn
 

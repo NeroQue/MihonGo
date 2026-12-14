@@ -7,17 +7,23 @@
 
 Lesson 43 gave you a search that asks two sources and merges the answers. Each answer costs a network round trip, and a text field sends one change per key press. Typing `blue` would send four searches, and the last answer to arrive wins, which is often the answer for `blu`.
 
-Two ideas fix this. A **debounce** waits for a short quiet period after the last key press and then runs one search. A **generation number** is a counter that rises on every key press, and a result is applied only when its number is still the newest.
+Two ideas fix this. A **debounce** waits for a short quiet period after the last key press and then runs one search. The second idea is a **generation number**: a counter that rises on every key press, so a result is applied only when its number is still the newest.
 
 The app file is `internal/ui/search.go`. The lab is a simulation with fixed timestamps, so the result is the same on every machine and needs no window and no network.
 
 ## Type this
 
-The lab replaces the text field with a list of events. Each `Event` has the query text and the time it arrived, in milliseconds. A list like that makes the timing checkable: the same six events always produce the same two searches, on any machine, with no window and no network.
+Lesson 43 gave you a search that asks two sources and merges the answers. Each answer costs a network round trip, and a text field sends one change per key press. Typing `blue` sends four searches, and the last answer to arrive wins, which is often the answer for `blu`.
 
-`debounce` walks the list once. It holds the pending query and the time of the last event. It appends the pending query only when 300 milliseconds pass with no new key press. It appends the last query after the loop, because the end of a burst has no event after it to trigger the wait.
+Two ideas fix this. A **debounce** waits for a short quiet period after the last key press and then runs one search. The second idea is a **generation number**: a counter that rises on every key press, so a result is applied only when its number is still the newest.
 
-In the app, this is `internal/ui/search.go`.
+The lab replaces the text field with a list of `Event` values. Each `Event` carries the `Query` text and the time it arrived, in milliseconds. A list like that makes the timing checkable: the same six events always produce the same two searches, on any machine, with no window and no network.
+
+`debounce` walks the list once. It holds the pending query and the time of the last event, and it appends a query only when `wait` milliseconds pass with no new key press.
+
+Without this, the app asks the network for every prefix, and a slow answer for `blu` can land after the answer for `blue` and replace it. The reader sees results for text that is no longer in the field.
+
+The app file is `internal/ui/search.go`.
 
 ```go
 package main
@@ -83,25 +89,41 @@ query: moo
 
 `Event` carries a query and a time in milliseconds. A real timer measures wall time; the list measures the same thing with numbers you can read. `debounce(events, 300)` walks the list and keeps a query only when 300 ms passed before the next key press.
 
+This is why the lab has no `time.Sleep`. A test that waits on a real clock is slow and flaky; a test that reads times from a list is fast and exact. Replace the list with a real clock and the same test fails on a loaded machine. The real timer appears in the app, in task 1.
+
 ### Step 2: the pending value is replaced, not queued
 
-`pending = e.Query` overwrites the last key press each time. A reader who types `b`, `bl`, `blu`, `blue` in 150 ms has one pending query at the end, `blue`. A queue would search four times, in order, for text nobody wants.
+`pending = e.Query` overwrites the last key press each time. A reader who types `b`, `bl`, `blu`, `blue` within 150 ms has one pending query at the end, `blue`.
+
+A queue would search four times, in order, for text nobody wants. The difference matters on a slow network: four requests finish in any order, so the last one to arrive is not the one the reader typed last.
 
 ### Step 3: the last query is always sent
 
 The loop can only send a query when a later event exists, so the final pending value is sent after the loop. Without that last `append`, a reader who types one word and stops gets no results at all.
 
+This is the most common debounce bug. The code looks correct while typing and fails on the simplest case: one word, then nothing.
+
 ### Step 4: the timer must be stopped, not only replaced
 
-A `time.Timer` in the app fires once. Starting a new timer without `Stop` on the old one leaves two callbacks that both run a search. Task 1 makes you stop first, and the check is the request count in the log.
+A `time.Timer` in the app fires once. Starting a new timer without `Stop` on the old one leaves two callbacks that both run a search. The requests in the log double with every key press.
+
+Task 1 makes you stop first, and the check is the request count. If the count grows with the number of keys, the old timer is still alive.
 
 ### Step 5: a late answer is not an answer
 
-A generation number turns a race into a decision. A callback reads the number it was created with and compares it with the current number. A mismatch means a newer key press exists, so the result is dropped. The screen then shows the answer for the text in the field, not the answer that happened to arrive last. That is the whole rule: a result may only be shown by the key press that asked for it, and every later key press makes the earlier number useless.
+The app keeps one `generation int`. A callback reads the number it was created with and compares it with the current number. A mismatch means a newer key press exists, so the result is dropped.
+
+The screen then shows the answer for the text in the field, not the answer that happened to arrive last. A result may only be shown by the key press that asked for it, and every later key press makes the earlier number useless.
+
+### Step 6: closing the screen cancels the pending search
+
+The search screen can close while a timer is waiting. If the timer still fires, the request runs for a screen nobody can see, and a callback writes into a widget that is gone.
+
+Task 3 calls `Stop` in the close path. The same rule covers the generation number: after close, the current number moves on, so any answer that arrives is dropped.
 
 ## Your turn
 
-A debounce is a timer plus a rule for old results. A **generation number** is a counter that goes up on every keystroke; a callback may apply its result only when its number is still the newest.
+A debounce is a timer plus a rule for old results. Keep one counter that goes up on every keystroke; a callback may apply its result only when its number is still the newest.
 
 1. Add a `time.Timer` with a 300 ms delay in `internal/ui/search.go`. On every keystroke, stop the old timer before you start the new one. **Check:** typing eight characters fast writes one request line, not eight.
 2. Add a generation number. Increase it on every keystroke and capture it in the timer callback. Apply a result only when its generation is still current. **Check:** an old callback cannot replace the newest results, even when it finishes last.

@@ -19,7 +19,7 @@ A **cancel signal** is a value that flips from "go on" to "stop". `context.WithC
 
 The check is `ctx.Err()`. It returns `nil` while the work may continue. After `cancel()` it returns an error. The loop reads it at the top of each pass, so no new item starts after the signal arrives.
 
-The cache is a **FIFO** cache: first in, first out. New keys join the end of a list. When the cache is full, the key at the front of the list leaves. FIFO is the easiest eviction rule to see in output, and it is not the best one. A real thumbnail cache should drop the least recently used image. `internal/work/cache.go` does that; this lab keeps the simple rule so the counters stay readable.
+`Put` writes a key and `Get` reads one back with a second value that says whether the key was there. The cache is a **FIFO** cache: first in, first out. New keys join the end of a list. When the cache is full, the key at the front of the list leaves. FIFO is the easiest eviction rule to see in output, and it is not the best one. A real thumbnail cache should drop the least recently used image. `internal/work/cache.go` does that; this lab keeps the simple rule so the counters stay readable.
 
 ```go
 package main
@@ -106,7 +106,9 @@ cache=2 evicted=1 hit-a=false
 ctx, cancel := context.WithCancel(context.Background())
 ```
 
-`context.Background()` is the empty parent. `WithCancel` wraps it and returns the new context plus the cancel function. The function is the only way to cancel this context. Keep it near the code that starts the work.
+`context.Background()` is the empty parent. `WithCancel` wraps it and returns the new context plus the cancel function. The function is the only way to cancel this context, so keep it next to the code that starts the work.
+
+Two mistakes live on this line. Swap the order and write `cancel, ctx :=` and `ctx` is a function, so `ctx.Err()` does not compile. Drop `cancel` with `_` and the context is never cancelled: the loop runs to the end, the screen shows work for a page the reader left, and nothing in the code looks wrong.
 
 ### Step 2: the check goes at the top of the loop
 
@@ -137,7 +139,7 @@ Calling `cancel()` twice is safe. Go runs the cancel work once and ignores the s
 
 `fmt.Printf("done=%d cancelled=%v\n", done, ctx.Err() != nil)` prints `done=1 cancelled=true`. Two facts in one line: the loop stopped after one item, and the reason was a cancel.
 
-If the line prints `done=5`, the check is in the wrong place or `cancel` is not the function returned by `WithCancel`.
+If the line prints `done=5`, the check is in the wrong place or `cancel` is not the function returned by `WithCancel`. If it prints `cancelled=false` with `done=1`, something else stopped the loop, and the reason you think you have is not the reason the code has. Read both parts of the line together, never one alone.
 
 ### Step 5: two structures for one cache
 
@@ -148,7 +150,7 @@ data  map[string]string
 
 A map answers "what is the value for this key" in one step. A map has no order. The cache also needs to know which key arrived first, so it keeps a slice of keys in arrival order. The slice is the memory of the eviction rule; the map is the fast lookup.
 
-Two structures mean one rule: every write must keep both in step. A key in `keys` with no entry in `data`, or the other way round, is the bug to look for.
+Two structures mean one rule: every write must keep both in step. A key in `keys` with no entry in `data` is the easy bug to write. The eviction then deletes a key that is not there, `delete` does nothing and reports nothing, and the cache quietly stops at its limit with entries it can never free. Read `len(c.keys)` against `len(c.data)` in a test and the drift shows up at once.
 
 ### Step 6: evict before insert, and only for a new key
 
@@ -162,7 +164,9 @@ The comma-ok form asks two questions at once: is the key present, and what is it
 
 ### Step 7: what the lab leaves out
 
-`len(c.data)` counts keys. For images, count bytes. A four-thousand-pixel PNG and a small icon are not equal cache entries, and a limit of 200 keys says nothing about memory. `internal/work/cache.go` counts bytes and drops the least recently used entry. The lesson after this measures both.
+`len(c.data)` counts keys. For images, count bytes. A four-thousand-pixel PNG and a small icon are not equal cache entries, and a limit of 200 keys says nothing about memory: twenty large covers can take more room than two thousand icons. `internal/work/cache.go` counts bytes and drops the least recently used entry. The lesson after this measures both.
+
+The eviction rule is the other gap. FIFO drops the image the reader opened first, even if they opened it again a second ago. A cache used that way keeps the oldest entry and throws away the one in front of the reader, so the next page turn misses. LRU fixes it and costs one more field per entry.
 
 ## Your turn
 

@@ -25,6 +25,8 @@ The app file is `internal/ui/series.go`. The lab edits a title, an author and a 
 
 The lab is the draft, not the window. `Draft` holds `saved`, `current` and `errors`. Every `Set` method changes `current` and clears the error for that field. `Validate` returns a map, so the printed list shows two problems at once. You have the draft pattern from Lesson 53 and the validated `SeriesMeta` from Lesson 81.
 
+`Meta` is the record being edited. `Draft` holds a saved copy and a working copy, and `NewDraft` starts from the saved one. `SetTitle`, `SetAuthor` and `SetStatus` change one field each, `Dirty` compares the copies, `Validate` returns a map of messages, `ErrorList` sorts them, `Save` writes, and `Cancel` restores.
+
 Watch three moments in `main`. After one edit, `Dirty` turns true. A save with an empty title and no status returns two errors and writes nothing. Cancel restores `saved` and clears the dirty flag. Read `Save` last: it validates, writes once, and copies the value only when the map is empty.
 
 ```go
@@ -172,23 +174,27 @@ dirty after cancel: false
 
 ### Step 1: `Dirty` is a comparison, not a flag
 
-`d.current != d.saved` compares two structs. Go compares every field, including the slices and strings inside. A separate `dirty bool` field has to be set in every setter and cleared in every save, and one missed setter leaves a Save button enabled on an unchanged form.
+`d.current != d.saved` compares two structs, and Go compares every field inside them, including the strings and slices. A separate `dirty bool` has to be set in every setter and cleared in every save, and one missed setter leaves a Save button enabled on an unchanged form. The comparison cannot drift from the data, because it is the data. The cost is that the field must be fully comparable, which is why the editor works on values and not on pointers.
 
 ### Step 2: a setter clears its own error
 
-`delete(d.errors, "title")` runs when the title changes. The message disappears as soon as the reader acts on it. A form that keeps the old message until the next Save tells the reader the field is still wrong after a fix.
+`delete(d.errors, "title")` runs when the title changes. The message disappears as soon as the reader acts on it. A form that keeps the old message until the next Save tells the reader the field is still wrong after a fix, and the reader stops trusting the red text. One delete per setter is a small rule with a large effect on how the form feels.
 
 ### Step 3: validation returns every error at once
 
-`Validate` builds a fresh map and checks each rule independently. Two bad fields give two entries. A function that returns at the first error makes the reader fix, save, read, and fix again, which is three round trips for one form.
+`Validate` builds a fresh map and checks each rule independently, so two bad fields give two entries. A function that returns at the first error makes the reader fix, save, read and fix again, which is three round trips for one form. A map keyed by field name also lets the screen place each message beside its input, instead of showing one line at the bottom.
 
 ### Step 4: rune count, not byte count
 
-`len([]rune(author)) > 80` counts characters. `len(author)` counts bytes, and a name with an accent costs two bytes per letter. A limit of 80 bytes rejects a 41-letter name, and the message then says the wrong thing.
+`len([]rune(author)) > 80` counts characters. `len(author)` counts bytes, and a name with an accent costs two bytes per letter. A limit of 80 bytes rejects a 41-letter name, and the message then says the wrong thing about a name that fits the screen. Convert once in the check, not in the stored value, so the saved record keeps its original text.
 
 ### Step 5: save writes once
 
-`Save` validates, then writes the whole record. A save per field writes the file three times for one edit, and a crash between two writes leaves a record with a new title and an old author.
+`Save` validates, then writes the whole record. A save per field writes the file three times for one edit, and a crash between two writes leaves a record with a new title and an old author, which is wrong in a way no later test notices. One write also gives one place to handle a failure: if the write returns an error, the map gains an entry and `current` stays different from `saved`.
+
+### Step 6: cancel restores the copy
+
+`Cancel` sets `current` back to `saved` and clears the errors. The editor then looks exactly as it did before the first keystroke. Copying the values works because the draft holds a snapshot, not a pointer into the store. With a pointer, Cancel would undo nothing: both names would point at the same edited record.
 
 ## Your turn
 

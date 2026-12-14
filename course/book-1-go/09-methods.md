@@ -19,7 +19,7 @@ A **method** looks like a function with one extra part before the name: `(c Chap
 
 `Label` returns a string, so it changes nothing. `IsLong` returns a bool and answers a question about the same value. At the call site the dot carries the value: `first.Label()`.
 
-The receiver is a copy of the value, so a method cannot change the caller's chapter through it. A change that must stick needs a pointer receiver, and that arrives with the store in Book 3.
+The receiver is a copy of the value, so a method cannot change the caller's chapter through it. A change that must stick needs a pointer receiver. This lesson shows you `SetPages` on a pointer so the difference is visible now, and Book 3 uses the same shape on the store.
 
 Replace `main.go` with this program. The struct is the same as Lesson 8. The two new blocks are the methods.
 
@@ -111,6 +111,8 @@ for _, ch := range chapters {
 
 `chapters[2].IsLong()` is the same idea on a slice element. Go reads the third chapter, copies it into the receiver and returns a bool.
 
+Call a method on the wrong type and the compiler names both: `c.Label undefined (type string has no field or method Label)`. The dot is checked, so a typo in the method name fails before the program runs.
+
 ### Step 4: a method that answers a question
 
 ```text
@@ -138,6 +140,10 @@ func (c *Chapter) SetPages(n int) {
 ```
 
 The star means "point at the original chapter, do not copy it". The call looks the same: `ch.SetPages(40)`. Lesson 31 uses a pointer receiver when a store changes a series in place.
+
+That is the whole difference between the two receivers: one reads a copy, one writes the original. Use a pointer only where a change must stick. A reader of the code then sees which methods can change the value.
+
+Use a value receiver on a method that must save a change and the caller keeps the old number. The program still runs, so the missing write fails silently and the old number stays.
 
 ### Step 6: why not a plain function
 

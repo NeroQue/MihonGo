@@ -23,6 +23,8 @@ The day is the hard part. `day` cuts a timestamp to midnight in UTC, so an event
 
 Then read the streak walk. It starts at today, or at yesterday when today is empty. It stops at the first day with no events. A single empty day ends the streak, and every active day adds one.
 
+`Event` is one saved record: a series ID, a chapter ID, a time, a page count and a seconds count. `Report` is the answer: the window, one row per day and one row per series. `day` cuts a time to a date, and `compute` fills the report from a list of `Event` and a fixed `now`.
+
 ```go
 package main
 
@@ -107,23 +109,23 @@ pages=6 streak=3 days=30
 
 ### Step 1: `day` removes everything below a date
 
-`day(t)` converts to UTC and rebuilds the time at midnight. Two events on the same date now compare equal, and `map[time.Time]bool` works as a set of days. Comparing raw timestamps would make every event its own day.
+`day(t)` converts to UTC and rebuilds the time at midnight. Two events on the same date then compare equal, which is what lets `map[time.Time]bool` act as a set of days. Both halves matter. `t.UTC()` drops the machine's zone, and `time.Date` with zero hour, minute and second removes the time inside the day. Skip the cut and every timestamp becomes its own key, so a reader who turns five pages in one evening scores a five-day streak.
 
-### Step 2: the window is inclusive on both ends
+### Step 2: the window is inclusive at both ends
 
-`from := today.AddDate(0, 0, -29)` and `d.Before(from)` skips older events. Thirty days including today is 29 days back. An off-by-one here makes a 30-day report cover 29 or 31 days, and the error is invisible until a user compares two weeks.
+`from := today.AddDate(0, 0, -29)` and `d.Before(from)` skip anything older. Thirty days that include today reach back 29 days, not 30. An off-by-one here is invisible in the code and wrong in the report: a reader comparing two weeks sees 31 days in one and 29 in the next. Write the window as one constant, then test both edges.
 
 ### Step 3: only active days enter the set
 
-`active[d] = true` happens for events inside the window. A day with no reading is absent, and absent is not the same as zero: the streak walk can tell them apart.
+`active[d] = true` runs only for events inside the window. A day with no reading is absent from the map, and absent is not the same as zero pages. The streak walk needs that difference. If you pre-filled all thirty days with `false`, the walk cannot tell a quiet day from a day that was never counted, and the streak then ends at the wrong place. The set holds only days that happened.
 
 ### Step 4: the streak starts today or yesterday
 
-A reader who has not read yet today still has a streak. The walk starts at today, and if today has no event it starts at yesterday. Starting at today only would break every streak at midnight, which is when most readers look at the number.
+A reader who has not opened the app yet today still has a streak from yesterday. The walk asks `active[today]` first, and when today has no event it asks `active[yesterday]` instead. Starting at today only breaks every streak at midnight, which is the hour most readers look at the number. One fallback of a single day is enough, because two days of grace would hide a real gap and report a streak that already ended.
 
 ### Step 5: the walk stops at the first empty day
 
-`for active[cursor]` counts backwards until a day is missing. A streak is consecutive days, so one gap ends it. Summing all active days would report a total, which is a different and less useful number.
+`for active[cursor]` counts backwards until a day is missing. A streak is a run of consecutive days, so one gap ends it. Summing every active day would give a total, which answers a different question and flatters the reader. The loop also needs a stop at the window edge, or an old library with a long gap keeps the loop running past the report.
 
 ## Your turn
 

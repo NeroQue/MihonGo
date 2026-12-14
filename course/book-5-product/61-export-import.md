@@ -13,9 +13,15 @@ The lab exports two series and imports them into a library that already has one.
 
 ## Type this
 
-A backup is one JSON file. This lesson backs up series, chapters and progress. Reading events join the file in Lesson 76; the reference app already contains that later field, so ignore it for now. `Format` and `Version` identify the file before any merge. Import merges by ID; the data you already have wins.
+A reader who has spent a year adding series wants a copy that survives a new machine, a new disk, or a mistake with a delete key.
 
-In the app, this is `internal/backup/backup.go`.
+A **backup** is one JSON file that holds everything the reader built. `Series` is the series record in the lab, `Progress` is one reading position, and `Backup` wraps both with a format name and a version number. `Format` answers "is this one of the app's files?", `Version` answers "can this build read it?", and the two lists carry the data.
+
+Import is the hard half. The file may come from an older build, from a different library, or from this same machine twice, and a wrong merge cannot be undone by hand once the old copy is gone. A merge that overwrites would let an old copy rename a series the reader fixed last week. A merge that appends would create a second copy of every series.
+
+The rule is one line: keep what exists, add what is new. The program shows both halves, export and merge, with a library that already holds one of the two series.
+
+Type the program in a new folder as `main.go`. The app file is `internal/backup/backup.go`.
 
 ```go
 package main
@@ -107,23 +113,41 @@ imported: 1 series, 1 progress, 1 kept, error: <nil>
 
 ### Step 1: the file names itself
 
-`Format: "yomu-backup"` and `Version: 1` are the first two checks on import. A random JSON file fails the format check instead of half-loading, and a future version 2 can be refused with a clear message until a migration exists.
+`Format: "yomu-backup"` and `Version: 1` are the first two checks on import. The type is `Backup`, and those two fields sit above the lists on purpose.
+
+Without the format check, a settings file or a chapter list would pass as a backup and half-load. Without the version check, a version 2 file loses every field this build has never heard of, and the reader sees an empty library with no error.
 
 ### Step 2: the export is a struct, not a hand-built string
 
-`json.Marshal(Backup{...})` writes the fields in the order the struct declares them and escapes strings correctly. A title with a quote in it breaks a hand-built string and cannot break `Marshal`.
+`json.Marshal` takes the `Backup` value and writes the fields with their tags. Titles with a quote, a newline or a non-Latin script are escaped by the encoder.
+
+Build the string by hand and a title like `Blue "Hour"` produces a file that no longer parses. The reader finds out at import, months later, when the old copy is the only one left.
 
 ### Step 3: existing series win
 
-`if _, ok := haveSeries[s.ID]; ok { kept++ ; continue }` keeps the local record. An import that overwrote titles would let an old backup rename a series the reader has since fixed. Adding is safe; replacing is a decision the reader has not made.
+The merge checks `haveSeries[s.ID]` and skips the record when the key exists.
+
+An import that overwrote `Series` would let a stale backup rename a series the reader fixed last week, and the reader has no way to know which title was the good one. Adding is safe; replacing is a decision the reader has not made. Skip the check and the wrong title wins, which the reader cannot undo. The count in the output is the evidence: one added, one kept.
 
 ### Step 4: progress follows its series
 
-Progress is added only when its series exists or was just added. A progress record for a missing series is a row the Continue list can never show, and it stays in the file forever.
+A `Progress` record is added only when its series is in the library or was just added by this merge.
+
+A record for a missing series is a row the Continue list fails to show, and it stays in the file forever. Import twice and the file grows with orphans nobody can see. The check is cheap and it keeps the file honest.
 
 ### Step 5: a merge is not finished until it is saved
 
-The in-memory maps change first, and `Save` writes them once at the end. A save per record leaves a half-imported library if the process stops in the middle, which is the same crash problem Lesson 32 solved for a normal save.
+The merge changes the maps in memory, and one `Save` writes them at the end.
+
+Save per record and a crash halfway leaves half a library on disk, with no marker that the rest is missing. Lesson 32 solved that for one save with a temporary file and a rename; the import reuses the same writer for the same reason.
+
+### Step 6: the output is the contract
+
+The lab prints the counts for `Series` and `Progress`, then the merged titles in sorted order. If a record were added twice, the count would read three and the list would show a duplicate.
+
+The sorted order is part of the contract too. Two runs must print the same list, or the check fails at random and a real duplicate hides behind a reordered line.
+
+That is the whole claim of the lesson, and the three lines are what the app test asserts later.
 
 ## Your turn
 

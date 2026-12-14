@@ -19,7 +19,9 @@ The lab builds the binary, packs it into `yomu-linux-amd64.tar.gz`, and lists th
 
 ## Type this
 
-A user who wants the app does not have Go. You ship one file that they can download and run, and the name of that file must say which system it was built for.
+A user who wants the app does not have Go. You ship one file that they download and run, and the name of that file must say which system it was built for.
+
+Get the name wrong and the user downloads the Windows build on a Mac. The file runs, fails at once, and the report you get says the app is broken.
 
 The commands run in order. `mkdir -p` creates the output folder and leaves an existing one alone. `go build` compiles the command and writes one binary. `tar` packs that binary into an archive. `tar -tzf` reads the archive back and lists what is inside, which is the check.
 
@@ -60,23 +62,35 @@ The exact lines matter less than the exit status: the binary runs from `dist`, o
 
 ### Step 1: build first, archive second
 
-`go build` writes `dist/yomu`. `tar` reads that file and writes the archive. Two steps, two failures you can tell apart. A single script that pipes a build into an archive hides which one failed.
+`go build` writes `dist/yomu`. `tar` reads that file and writes the archive. Two steps, two failures you can tell apart.
+
+Put both in one pipeline and a missing binary and a bad archive look the same: one failed command with no useful line. The build stops, you read the archive error, and the real cause is two steps earlier. Two commands cost one extra line and tell you which half broke.
 
 ### Step 2: `-trimpath` is a privacy flag
 
-Without it, the binary keeps the absolute path of every source file. A stack trace then shows your user name and folder layout to anyone who reads the log. With it, the same trace shows `example.com/yomu/internal/ui`.
+Without it, the binary keeps the absolute path of every source file. A stack trace then shows your user name and folder layout to anyone who reads the log.
+
+With it, the same trace shows `example.com/yomu/internal/ui`, which is a path every reader of the log can use. The path is enough to find the function and not enough to find you.
 
 ### Step 3: `-s -w` trades debugging for size
 
-`-s` drops the symbol table and `-w` drops the DWARF data. The binary gets smaller and a debugger has less to work with. For a release archive that trade is right. For a build you are debugging, leave both flags off.
+`-s` drops the symbol table and `-w` drops the DWARF data. The binary gets smaller and a debugger has less to work with.
+
+For a release archive that trade is right. For a build you are debugging, leave both flags off: a crash report from `-s -w` has no line numbers, so a nil map and a wrong index look the same in the trace. Keep one debug build next to the release archive.
 
 ### Step 4: `tar -C dist` keeps the folder out of the archive
 
-`-C dist` changes into `dist` before packing, so the archive holds `yomu` and not `dist/yomu`. A user who extracts it gets the binary in the folder they chose. The `-tzf` line lists the contents without extracting, which is the check.
+`-C dist` changes into `dist` before packing, so the archive holds `yomu` and not `dist/yomu`.
+
+Without it the user extracts the archive and gets a folder inside their folder. The binary is one level deeper than the instructions say, and the first command they type fails with `no such file`. The `-tzf` line lists the contents without extracting, which is the check.
 
 ### Step 5: a checksum is the only proof of integrity
 
-`sha256sum` prints 64 hex characters for the exact bytes of the archive. A download page with a checksum lets a user prove the file arrived unchanged. Lesson 69 makes this a file the release ships with.
+The checksum line reads the archive back with `sha256sum` and prints one hash. The user compares it with the value on the release page.
+
+A download that stopped halfway still produces a file with the right name and a plausible size. The archive fails to extract, or worse, extracts with one page missing.
+
+Publish the hash next to the archive, in the release notes or a `.sha256` file. A mirror that changes the archive then fails the comparison instead of failing on the reader's machine. It fails at run time, in a way nobody can explain. The hash is the only cheap proof that the bytes arrived whole.
 
 ## Your turn
 

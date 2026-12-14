@@ -113,6 +113,8 @@ defer cancel()
 
 `defer cancel()` frees the timer and tells every request using this context that the work is over. Call it even when the deadline passed. A context whose cancel is never called keeps its timer and its parent reference alive.
 
+Remove the line and the program still prints the right answer, which is why the mistake survives review. The leak shows up later: a reader who opens forty chapters leaves forty timers running until each deadline expires.
+
 ### Step 3: attach the context to the request
 
 ```text
@@ -145,9 +147,13 @@ return resp.Status, nil
 
 `resp.Status` is the text `"200 OK"`. `resp.StatusCode` is the number `200`. Use the number in `if` statements and the text in messages.
 
+Compare the text and the program breaks on a server that answers `404 Not Found` with different wording, or on HTTP/2 where the same code arrives with a different phrase. The number is part of the protocol; the text is a comment.
+
 A `404` is a complete HTTP answer, not a Go error. `Do` returns `nil` for the error. If the code matters, compare `resp.StatusCode` yourself.
 
 ### Step 6: break the deadline
+
+This step proves the deadline is real. Shrink the timeout to one millisecond and the call returns `context deadline exceeded` instead of the status line, so the code path that handles a slow server is the one you just ran.
 
 Change the timeout to one nanosecond:
 

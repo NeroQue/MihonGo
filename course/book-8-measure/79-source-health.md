@@ -15,13 +15,17 @@ A **health check** makes one small request per source and records the outcome. T
 
 The lab builds three records: one never checked, one healthy, one failed. The app files are `internal/extensions/health.go` and the settings screen that shows the rows.
 
+The app splits the same idea over two packages, and the tasks name both. `Health` and `HealthChecker` go in `internal/extensions/health.go`; `HealthChecker` holds a `Fetcher`, a clock function in `Now`, and a query string. `SourceHealth` goes in `internal/ui/health.go` and holds what the settings row needs: the installed source, its flag, the checked time and the error. The lab's `probe` is the small version of the checker without the network.
+
 ## Type this
 
 The program builds three health records and prints one row for each. `probe` makes a record from a name, a version and an error. `Health.Row` turns that record into the line the settings screen shows.
 
-A zero time means never checked, and that is a state of its own. It is not a failure and it is not a success, so the row says `not checked`. `State` and `CheckedLabel` are separate methods because the state is a word and the label is a time.
+A zero time means never checked, and that is a state of its own. It is not a failure and it is not a success, so the row says `not checked`. `State` returns the word, and `CheckedLabel` returns the time. Two methods, because one line needs both and a test needs each one alone.
 
 The check is one request. It does not download a chapter and it does not touch the library. The time is printed in UTC with a fixed format, so a test compares text and not a machine's clock. Lesson 72 gave the app its installed source.
+
+`Health` is one source and one result: the name, the version, when it was last checked and whether it worked. `probe` builds that record from a clock, a name, a version and an error. `State` returns the word, `CheckedLabel` returns the time, and `Row` joins them into the line the screen shows.
 
 ```go
 package main
@@ -112,23 +116,27 @@ Waiting Source · 1.0.0 · not checked
 
 ### Step 1: the zero time is a state
 
-`CheckedAt.IsZero()` returns `not checked`, not `failed`. A source installed a second ago has not failed. Showing it as failed teaches the reader to distrust a feature that has not run yet.
+`CheckedAt.IsZero()` returns `not checked`, not `failed`. A source that was installed a second ago has not failed, and showing it as failed teaches the reader to distrust a check that never ran. The zero value of `time.Time` is the one marker Go gives you for free, so use it instead of adding a `bool` that can contradict the date.
 
 ### Step 2: the state is derived, not stored
 
-`State()` reads `CheckedAt` and `OK` and returns one of three strings. A stored state string can disagree with its own fields after an edit. A derived one cannot.
+`State()` reads `CheckedAt` and `OK` and returns one of three strings. Nothing writes that string into the record. A stored state can disagree with its own fields after an edit, for example when a retry sets `OK` but forgets the label. A derived one cannot disagree with itself, and a new state needs one place to change.
 
 ### Step 3: the error text goes in the row
 
-A failed row adds `: ` and the error. `failed` alone sends the reader to the docs, while `failed: 403 Forbidden` says the source refused the request. The row is one line because the screen is a list.
+A failed row adds `: ` and the error. `failed` alone sends the reader to the docs, while `failed: 403 Forbidden` says the source refused the request and points at the key. The row stays one line because the settings screen is a list, and a wrapped error would push the next source out of view.
 
 ### Step 4: the label is fixed-width UTC
 
-`Format("2006-01-02 15:04 UTC")` gives the same text in every time zone. The layout string is a Go reference time, not a mask: `15` is the hour in 24-hour form and `04` is minutes.
+`Format("2006-01-02 15:04 UTC")` gives the same text in every zone. The layout is a Go reference time, not a mask: `15` is the hour in 24-hour form and `04` is minutes. A local format with `3:04 PM` makes two machines print different rows for one check, and a test then fails depending on where it runs.
 
 ### Step 5: `probe` turns one request into one record
 
-`probe` takes the clock, the name, the version and an error, and returns a `Health`. A nil error means `OK`. Keeping the request out of this function is what lets a test build every state without a network.
+`probe` takes the clock, the name, the version and an error, and returns a `Health`. A nil error means `OK`, and a non-nil one keeps its text. The network call stays outside this function, which is what lets a test build every state, including a failure, without a server. Pass the clock in, so the printed minute is fixed and not the moment of the test run.
+
+### Step 6: the row is built for a list
+
+`Row()` returns one line, and the settings screen is the only place it goes. That screen stacks one row per source, so a second line per source doubles the height and pushes the next source below the fold. Keep the newline out of the row and let the list own the layout. A row that is one string is also the piece a test can compare, which is why the lab prints it instead of drawing it.
 
 ## Your turn
 

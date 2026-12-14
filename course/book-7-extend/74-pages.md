@@ -17,7 +17,7 @@ The rule that matters: `Pages` returns references, not bytes. A chapter with 40 
 
 ## Type this
 
-The program turns one chapter into a list of page URLs. `Source.Pages` calls the pages endpoint, decodes the response, and returns one `PageRef` for each page. `main` prints the count with the first and last URL, which shows the order without printing forty lines.
+The program turns one chapter into a list of page URLs. `Source.Pages` calls the pages endpoint, decodes the response, and returns one `PageRef` for each page. The `Fetcher` interface has one method, `Get`, which takes a context and a URL. `FetcherFunc` lets `main` answer that call with a plain function, so the program needs no server. `remote` is a string type that marks an ID as coming from the extension, so a local ID cannot be passed by mistake. `Manifest` supplies the base URL and the pages endpoint; `main` prints the count with the first and last URL, which shows the order without printing forty lines.
 
 Three rules shape the result. `{id}` is the only template the path may use. The host check runs after `url.Parse`, so a bad URL fails before any request. An empty list is an error, because a chapter with no pages cannot be read.
 
@@ -167,23 +167,23 @@ https://example.test/blue/003.jpg
 
 ### Step 1: `{id}` is the only template
 
-The endpoint holds a placeholder, and `strings.ReplaceAll(raw, "{id}", url.PathEscape(remote))` fills it. `PathEscape` encodes characters that would otherwise change the path, such as a slash in an ID. Building the URL with `+` and no escape sends a request to a different path.
+The endpoint holds a placeholder, and `strings.ReplaceAll(raw, "{id}", url.PathEscape(remote))` fills it. `PathEscape` encodes characters that would change the path, such as a slash inside an ID. Building the URL with `+` and no escape sends the request to a different path, and the server answers with a 404 that looks like a missing chapter. One placeholder is enough because the extension author controls the rest of the address.
 
 ### Step 2: the host check comes after parsing
 
-`url.Parse` plus `u.Host == ""` rejects a relative result. A source can return a full URL in its JSON, so the check runs on the final string, not only on the manifest.
+`url.Parse` plus `u.Host == ""` rejects a relative result. A source can return a full URL in its JSON, so the check runs on the final string and not only on the manifest from Lesson 71. If the check ran before the join, a response could still point at another host. The order is the guarantee: build the address, parse the address, then trust it.
 
 ### Step 3: the index is a hint, not a promise
 
-If the JSON has an index, use it. If it does not, use the position in the list. The order of the list is the reading order in both cases, and a missing index is common enough that an error would reject half the sources.
+If the JSON has an index, use it. If it does not, use the position in the list. The order of the list is the reading order in both cases, and a missing index is common enough that an error would reject half the sources. A page with a wrong index still reads in list order; a page with a missing index must not stop the chapter. Keep the fallback inside `Pages`, so callers see one rule.
 
 ### Step 4: an empty list is an error
 
-A chapter with no pages cannot be read, and a `nil` slice with a `nil` error would open a reader on a blank screen. The adapter returns a clear error, and the series screen shows it.
+A chapter with no pages cannot be read, and a `nil` slice with a `nil` error would open the reader on a blank screen. The adapter returns a clear error, and the series screen shows it as a message instead of a broken reader. Calling code then has one branch: error or pages. Without that rule every caller repeats the empty check, and one of them forgets. One error in one place is cheaper than four guards.
 
 ### Step 5: the count is the contract
 
-Task 4 checks that the chapter's page count equals the number of URLs. A reader trusts that number to build its progress bar and to stop at the end. A mismatch shows up as a last page that cannot be reached.
+`len(refs)` is the number the reader shows and the number the download queue in Lesson 58 plans against. A reader trusts that number to build its progress bar and to stop at the end; a mismatch appears as a last page that cannot be reached. `PageRef` carries the URL and the index, not the image bytes, so the reader decides when to fetch.
 
 ## Your turn
 

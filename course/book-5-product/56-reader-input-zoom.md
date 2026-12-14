@@ -13,15 +13,17 @@ The lab applies four actions to one state and clamps a pan that goes too far. Th
 
 ## Type this
 
-Every input becomes one action. One function applies the action and clamps the result. **Clamp** means keep a value inside a minimum and a maximum.
+The reader has a page index. This lesson gives it actions: turn the page, zoom in, pan sideways. Every input in the app becomes one of a few named actions, and one function is the only place that changes the state.
 
-A key press, a mouse wheel and a drag arrive as three different events. If each event changes the page itself, the window holds three copies of the page-turn rule, and the copies drift apart. A touch screen then turns the page twice.
+`Action` is one named thing the reading screen can do: `NextPage`, `PrevPage`, `ZoomIn` or `PanRight`. `State` is what the screen shows right now: the page `Index`, the page count `Total`, the `Zoom` factor and the sideways offset `X`.
 
-`Action` is one named thing the reading screen can do. `State` is what it shows right now: the page index, the zoom factor and the sideways offset. `Apply` takes both and returns the new state, so the rule lives in one function and a test can call it without a window.
+`Apply` takes a state, an action and two widths, and returns the new state. `clamp` keeps a number inside a range. `maxX` answers one question: how far right may the page move at this zoom level?
 
-Every action also has a legal range. Zoom stops at four times the page size, the page index stops at the last page, and the offset stops at the right edge. `clamp` keeps a number inside its range, so the bound is written once.
+A key press, a mouse wheel and a drag arrive as three different events. If each event changes the page itself, the window holds three copies of the page-turn rule, and the copies drift apart. A touch screen then turns the page twice, once for the key and once for the drag that followed it.
 
-In the app, this is `internal/reader/input.go`.
+Every action also has a legal range. Zoom stops at four times the page size, the page index stops at the last page, and the offset stops at the right edge. The lab applies four actions to one state, then clamps a pan that goes too far.
+
+The app files are `internal/reader/input.go` and `internal/reader/state.go`.
 
 ```go
 package main
@@ -114,21 +116,37 @@ clamp: 450
 
 `NextPage`, `PrevPage`, `ZoomIn` and `PanRight` are constants of one type. A string such as `"next"` accepts any typo and fails at run time. A constant fails at compile time, and the `switch` in `Apply` shows every action the reader supports.
 
+That list is also the answer to a design question: what can a reader do here? Four verbs, no more. A new input device maps onto these four and does not invent a fifth.
+
 ### Step 2: `Apply` takes a state and returns a state
 
 `Apply(s, a, pageWidth, viewWidth) State` copies the value, changes one field, and returns it. Nothing is stored in a global, so two readers or two tests cannot interfere. The cost is a struct copy of four words.
 
+A method with a pointer receiver would change the screen's state in place, and a test that called it twice would need a reset between calls. The value form makes each call independent.
+
 ### Step 3: `clamp` turns an unbounded number into a legal one
 
-`clamp(v, lo, hi)` returns `lo` below the range and `hi` above it. The horizontal offset has a real range: zero at the left edge, and the scaled page width minus the view width at the right. `max` guards the case where the page is narrower than the view, where the range would be negative.
+`clamp(v, lo, hi)` returns `lo` below the range and `hi` above it. The horizontal offset has a real range: zero at the left edge, and the scaled page width minus the view width at the right.
+
+`max` guards the case where the page is narrower than the view, where the range would be negative. Without that guard, `clamp` receives `lo > hi` and returns the wrong end.
 
 ### Step 4: zoom keeps its own bounds
 
 `min(s.Zoom*1.25, 4)` stops at four times the original size, and task 1 adds a lower bound of `1`. Bounds belong in `Apply` and not in the widget, because a pinch gesture and a `+` key must stop at the same place.
 
-### Step 5: the two ends do not wrap
+A bound in the widget is a bound for one input. Add a second input and the two limits disagree, and the page size jumps when the reader switches from keys to the trackpad.
 
-`NextPage` checks `s.Index < s.Total-1` and `PrevPage` checks `s.Index > 0`. Neither wraps to the other end. A chapter that jumps from the last page to the first looks like a lost position, and the reader has no way to tell whether the tap was late or the app was wrong.
+### Step 5: the pan limit depends on the zoom
+
+`maxX` multiplies the page width by `s.Zoom` before it subtracts the view width. At zoom 1 with a 1000-wide page and an 800-wide view, the limit is 200. The lab prints `450` because the pan follows a zoom of 1.25.
+
+A limit that used the unscaled width would stop the page early at high zoom, and the right side of the page would never come into view.
+
+### Step 6: the two ends do not wrap
+
+`NextPage` checks `s.Index < s.Total-1` and `PrevPage` checks `s.Index > 0`. Neither wraps to the other end.
+
+A chapter that jumps from the last page to the first looks like a lost position, and the reader cannot tell whether the tap was late or the app was wrong. Lesson 54 made the same choice in `Next` and `Prev`, and this lesson keeps it.
 
 ## Your turn
 

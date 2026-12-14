@@ -23,6 +23,8 @@ The second half is replacement. A new cover is written to a temporary file and r
 
 The lab uses a small in-memory filesystem, `memFS`, so the order of the file operations is visible. `Cover.Validate` reads the first bytes and not the extension. `Cover.Key` hashes the bytes, so the same picture gets the same cache name. `SaveCover` writes a temporary file and then renames it. You have the cover path from Lesson 35 and the card that shows a cover from Lesson 22.
 
+`Cover` holds the bytes and the name they came from. `FS` is the four file calls a save needs, and `memFS` is the test double that records them. `Validate` decides whether the bytes are an image, `Key` names the cache file, `SaveCover` writes and renames, and `WriteTemp`, `Rename` and `Remove` are the operations `memFS` answers.
+
 The last printed lines are the point. A saved cover keeps its cache entry, a changed cover makes a new key, and a file named `.png` that holds something else is rejected. Read the `ops` line to see the write and the rename in order.
 
 ```go
@@ -168,23 +170,27 @@ bad: broken.png: not a PNG or JPEG
 
 ### Step 1: the size check runs before the decode
 
-`maxCoverBytes` is 8 MiB, and the length check comes before any decode. A decoder allocates memory in proportion to the image dimensions, and a small file can describe a huge image. A size cap rejects the obvious cases cheaply and gives the decoder a bounded input.
+`maxCoverBytes` is 8 MiB, and the length check comes before any decode. A decoder allocates memory in proportion to the image dimensions it reads, and a small file can describe a huge image. A size cap rejects the obvious cases cheaply and gives the decoder a bounded input. Skipping the order check lets a 2 KB file ask for two gigabytes of memory before any validation runs, and the process dies on a small machine.
 
 ### Step 2: eight bytes are enough to know the family
 
-`\x89PNG\r\n\x1a\n` and `\xff\xd8\xff` are the signatures from Lesson 35. A file shorter than eight bytes fails the length check, so the prefix comparison never reads past the end.
+`\x89PNG\r\n\x1a\n` and `\xff\xd8\xff` are the signatures from Lesson 35. Reading the first eight bytes costs one short read and cannot be fooled by a file extension: a text file renamed to `.png` fails here. A file shorter than eight bytes fails the length check first, so the prefix comparison never reads past the end of the slice.
 
 ### Step 3: the hash is the cache key
 
-`sha256.Sum256(c.Data)` over the bytes gives a key that changes when the image changes and stays the same when it does not. A key built from the file name stays the same after the reader replaces the image with a different one, and the card shows the old cover.
+`sha256.Sum256(c.Data)` over the bytes gives a key that changes when the image changes and stays the same when it does not. A key built from the file name stays the same after the reader replaces the image, so the card shows the wrong cover from the cache and the new file sits unused. The hash also makes two identical covers share one file on disk, which is a small win that a name-based key never gets.
 
 ### Step 4: the header gives the dimensions
 
-`image.DecodeConfig` reads the header and returns the width and height without decoding pixels. The check rejects a 20,000-pixel-wide image before the thumbnailing code tries to hold it in memory.
+`image.DecodeConfig` reads the header and returns the width and height without decoding pixels. The check rejects a 20,000-pixel-wide image before the thumbnail code tries to hold it in memory. Decode first and the memory is already spent by the time the size looks wrong. The header also tells you the format, which is a second opinion after the signature check.
 
 ### Step 5: rename, never overwrite in place
 
-`WriteTemp` then `Rename` follows Lesson 32. Writing over the old file leaves a half-written cover if the process stops, and the card then fails to decode on every start. The `FS` interface exists so a test can plant a rename error and see the cleanup run.
+`WriteTemp` then `Rename` follows Lesson 32. Writing over the old file leaves a half-written cover if the process stops, and the card then fails to decode on every start until someone deletes the cache. A rename inside one filesystem is atomic, so a reader sees the old cover or the new one, never a broken file.
+
+### Step 6: the `FS` interface exists for the failure
+
+`FS` is the four file calls the save needs, and `memFS` records them in order. The interface is not there to look tidy: it lets a test plant a rename error and see the cleanup run, which a real disk cannot do on demand. The `ops` line in the output is that record, and it is the only way to prove the temp file was removed after a failed rename.
 
 ## Your turn
 

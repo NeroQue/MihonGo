@@ -19,11 +19,11 @@ The app files are `internal/ui/settings.go` for the table and `internal/ui/route
 
 ## Type this
 
-The program builds four commands and searches twice. The first query is `set`, and it matches the settings command on a title prefix, which scores highest. The second query is `down`, and it matches a download command that is disabled. That row still appears, with its reason.
+Two small types carry this lesson. `Command` is one row of the palette: an ID, a title, optional keywords, an enabled flag and a reason. `Match` is a command plus the score it earned against the query.
 
-`matches` returns a score and a boolean, so one command can be compared against one query. `search` collects the matches, sorts them by score and then by title, and returns a new slice. The sort is what makes the same query produce the same order.
+`matches` scores one command against one query and returns the score with a boolean. `search` collects the matches, sorts them by score and then by title, and returns a new slice.
 
-`Enabled` and `Reason` are separate fields. When `Enabled` is false, `Reason` must say what to fix, as in `select a series`. A message like `not available` tells the reader nothing.
+Without a score, the list order follows map order and the reader sees a different list for the same word on every open. Without the boolean, a zero score and a miss look the same, and `search` appends a command that did not match. The reader then picks a row that fails when pressed.
 
 ```go
 package main
@@ -131,23 +131,31 @@ download-all | Download all | disabled: select a series
 
 ### Step 1: the score says why a row matched
 
-A title prefix scores 3, an exact keyword 2, and any other contains 1. The palette sorts by score and then by title, so `down` puts `Download chapter` above `Mark as downloaded`. One flat match list orders by insertion, which the reader reads as random.
+A title prefix scores 3, an exact keyword 2, and any other contains 1. `search` sorts by score and then by title, so `down` puts `Download chapter` above `Mark as downloaded`.
+
+A flat list ordered by insertion makes the best match land wherever the table happens to place it. The reader cannot tell why one row came first, and stops trusting the order. Sorting by title alone puts `Archive` above `Download` for the query `down`, which is worse than no order at all.
 
 ### Step 2: an empty query shows everything
 
 `if q == "" { return 1, true }` keeps the whole list visible when the palette opens. A palette that opens empty looks broken, and the reader has to remember a word before they can find anything.
 
+The score of 1 is not a special case for sorting, because every row has it and the title tiebreak decides the order. If you returned 0 instead, an empty query would rank below a real match and the first row would change after one keystroke.
+
 ### Step 3: keywords are the words people type
 
 `Keywords` holds the words a reader uses, not the words in the title. `dark` finds the theme command even when the title says `Appearance`. The title is for reading, the keywords are for searching.
+
+A keyword match scores 2, above a title substring, because the reader typed the word the app promised. Without keywords, a command whose title does not share a single letter with the reader's word is invisible, and they conclude the feature is missing.
 
 ### Step 4: the disabled reason is part of the command
 
 `Enabled` and `Reason` travel together. `No chapter selected` explains why Download is greyed out, and the reader learns the order of operations from the palette itself.
 
-### Step 5: one table, three readers
+A hidden disabled command is worse than a listed one. The reader searches for `download`, gets nothing, and cannot tell whether the feature is missing or the query is wrong. Listing it with a reason turns a dead end into a next step. ### Step 5: one table, three readers
 
-The palette, the menu and the keyboard map all read the command table. A second list for the menu drifts the first time a command is renamed, and one of the three then runs an ID no handler knows.
+The palette, the menu and the keyboard map all read the command table. A second list for the menu drifts the first time a command is renamed, and one of the three then runs an ID that no handler knows, so the command fails with no message.
+
+Keep the table in one file and pass it to each reader. When a command gains a keyword, every surface picks it up in the same build.
 
 ## Your turn
 

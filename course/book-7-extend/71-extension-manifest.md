@@ -5,9 +5,7 @@
 
 An extension adds a source without a new build of the app. The safe version is **data**, not a downloaded program. A small JSON manifest says where the source lives and which four URLs it uses.
 
-This is a new declarative format. It is not a Tachiyomi or Mihon extension: those are compiled programs, and running one safely needs a sandbox. This course keeps extensions as data so the app stays portable and the risk stays small.
-
-This is how a repository can offer extensions on every platform. The app reads the manifest, checks it, and talks to the same HTTP endpoints as any other source.
+The format here is new, and it is not a Tachiyomi or Mihon extension. Those are compiled programs, and running one safely needs a sandbox. So the course keeps extensions as data: the app stays portable and the risk stays small. A repository can then offer extensions on every platform: the app reads the manifest, checks it, and talks to the same HTTP endpoints as any other source.
 
 The full field table, the index format and the four response shapes are in [the extension format reference](../reference/extensions.md).
 
@@ -21,11 +19,11 @@ The lab decodes and validates one manifest. A **regular expression** is a text p
 
 ## Type this
 
-The program below decodes and checks one manifest. `good` and `bad` are two JSON strings in `main`, so the file needs no disk access. `Manifest` matches the JSON, and `Validate` decides whether the values are legal.
+The program decodes and checks one manifest. `good` and `bad` are two JSON strings in `main`, so the file needs no disk access. `Manifest` matches the JSON, and its `Endpoints` field holds the four paths. `Validate` decides whether the values are legal.
 
-Watch three details. The struct tags name the JSON keys, so `json.Unmarshal` can fill a field whose Go name differs. `regexp.MustCompile` runs before any user input, so a broken pattern stops the program at startup instead of a user's click. `Validate` returns an error that names the field and the value. The second output line is that error for the ID `Example Source`.
+Watch three details. The struct tags name the JSON keys, so `json.Unmarshal` can fill a field whose Go name differs. `regexp.MustCompile` runs before any user input, so a broken pattern stops the program at startup instead of a user's click. `Validate` returns an error that names the field and the value; the second output line is that error for the ID `Example Source`.
 
-Lesson 33 gave the app its config folder. Lesson 39 fixed the source contract. Nothing here touches the network.
+Without this check, an installed file can point the app at `file:///etc/passwd` or at a path outside its base URL. Lesson 33 gave the app its config folder, and Lesson 39 fixed the source contract. Nothing here touches the network.
 
 ```go
 package main
@@ -156,23 +154,23 @@ bad: extension: invalid id "Example Source"
 
 ### Step 1: the ID pattern is a promise to the store
 
-`^[a-z0-9][a-z0-9._-]{0,63}$` allows lower-case letters, digits, dot, underscore and dash, and starts with a letter or digit. The ID becomes a folder name and part of every series ID. A slash or a space in it breaks both.
+`^[a-z0-9][a-z0-9._-]{0,63}$` allows lower-case letters, digits, dot, underscore and dash, and starts with a letter or a digit. The ID becomes a folder name and part of every series ID. A slash or a space in it breaks both: the folder path splits, and `example/series:1` no longer parses as one ID. The pattern is narrow on purpose. A wider pattern lets an ID carry a slash, and the folder write then fails at install time, long after the file was accepted.
 
 ### Step 2: a version has three numbers
 
-`^[0-9]+\.[0-9]+\.[0-9]+$` accepts `1.0.0` and rejects `1.0` and `v1`. The app compares versions as text today, so a fixed shape keeps the comparison honest. Lesson 73 uses the version to decide whether to update an extension.
+`^[0-9]+\.[0-9]+\.[0-9]+$` accepts `1.0.0` and rejects `1.0` and `v1`. The app compares versions as text today, so a fixed shape keeps that comparison honest. A two-part version sorts above `1.0.0` in a text comparison, and the update prompt then offers a downgrade. Lesson 73 uses the version to decide whether to update. A loose pattern cannot be compared safely later.
 
 ### Step 3: the URL is parsed, not matched
 
-`url.Parse` plus a check on `u.Scheme` and `u.Host` rejects `file:///etc/passwd` and a bare word. A prefix check on `"http"` would accept `httpfoo:bar`. Parsing answers the real question: is this an absolute http or https address.
+`url.Parse` plus a check on `u.Scheme` and `u.Host` rejects `file:///etc/passwd` and a bare word. A prefix check on `"http"` would accept `httpfoo:bar`, which is not a web address. Parsing answers the real question: is this an absolute http or https address with a host. A string match only answers what it was written to answer. A prefix check cannot tell a scheme from a word that starts the same way.
 
 ### Step 4: every endpoint is a path
 
-`strings.HasPrefix(endpoint, "/")` and the check for `..` keep an endpoint inside the base URL. An endpoint of `../../admin` resolves outside the source, and the app would send a request the extension author never intended.
+`strings.HasPrefix(endpoint, "/")` and the check for `..` keep an endpoint inside the base URL. An endpoint of `../../admin` resolves outside the source, and the app sends a request the extension author never intended. The `Endpoints` struct has four fields, and each one passes the same rule; checking only `Search` leaves three doors open. The check runs over all four fields, and a validator that skips one cannot see the request it lets through. One unchecked field is enough to break the base-URL rule.
 
 ### Step 5: the error names the field
 
-`extension %s: invalid version %q` starts with the extension ID and then the rule. A user who installs a broken file sees which file and which field. `invalid manifest` alone sends them to the documentation for a guess.
+`extension %s: invalid version %q` starts with the extension ID and then the rule that failed. A user who installs a broken file sees which file and which field, and can fix the file. `invalid manifest` alone sends them to the documentation for a guess, and most users stop there. A message that names the field cannot be misunderstood.
 
 ## Your turn
 

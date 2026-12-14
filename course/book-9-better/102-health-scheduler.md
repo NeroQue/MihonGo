@@ -21,11 +21,11 @@ The app file is `internal/extensions/health.go`, beside the probe from Lesson 79
 
 ## Type this
 
-`NewScheduler` takes the normal interval, the cap and a jitter function. `Add` makes each source due at once, so the first probe is not delayed. `Due` takes a list of IDs, copies the ones whose `Next` has passed and sorts them. The sort is the reason a map cannot reorder the output.
+Two names carry the plan. `Entry` is one source's health record: the last time it was checked, when it is due next, and how many failures in a row it has. `Scheduler` owns the entries and answers four questions: when is this source due, when should it run again, what does the health line say, and which sources are due now.
 
-`Record` writes `Last` and `Next` together. A failure doubles the wait: one minute becomes two, then four, until the cap. Jitter is added after the cap, so a capped source still lands off the exact minute. The lab asks for the due list at two fixed times, so every timestamp is checkable.
+`Add` puts a new source at once, `Due` returns the ids due at a moment, `Record` stores the result and `Line` prints one row. `jitter` spreads the times so a hundred sources do not all start on the same minute.
 
-The jitter here is a function of the source ID, which makes it predictable in a test and still uneven in the app.
+Without a stored next time, a restart forgets the backoff and every failing source is retried at once. Without jitter, every source probes on the hour and the site sees a spike.
 
 ```go
 package main
@@ -181,21 +181,31 @@ due 2026-01-15 12:01:01 UTC: alpha
 
 A computed `Next` from `Last` alone loses the backoff after a restart, and every failing source is retried at once on the next start. Storing `Next` keeps the plan on disk with the rest of the health record.
 
+`Add` sets `Next` to now, so a new source is probed once and not after one interval. A reader who installs a source wants to know whether it works today, not in an hour. The same rule covers a source the reader just re-enabled.
+
 ### Step 2: backoff doubles and stops at a cap
 
 The wait grows with `Failures` and stops at `MaxBackoff`. A doubling without a cap grows past a day after eleven failures, and the source is never checked again. The cap keeps recovery possible.
 
+`Record` writes both `Last` and `Next` in one call, so a crash cannot leave the two out of step. A failure count that survives but a next time that does not makes the scheduler retry a dead site every minute after a restart.
+
 ### Step 3: the cap is never below the interval
 
-`if max < interval { max = interval }` in the constructor. A cap smaller than the base interval makes a failing source check more often than a healthy one, which is the opposite of what the reader wants.
+`if max < interval { max = interval }` in the constructor. A cap smaller than the base interval makes a failing source checked more often than a healthy one, which is the opposite of what the reader wants.
+
+The check runs once, at construction. Comparing on every `Record` call hides the bad config in a branch nobody reads. The reader then cannot tell why a failing source is checked more often than a working one.
 
 ### Step 4: jitter is a function, not a random call
 
 `Jitter func(string) time.Duration` takes the source ID. A test passes `func(string) time.Duration { return 0 }` and gets exact times. A `math/rand` call inside the scheduler makes every test flaky and every failure impossible to reproduce.
 
+Jitter is added after the cap, so a failing source still lands off the exact minute. Adding it before the cap would let a large jitter push the wait past `MaxBackoff`, and the cap would stop meaning anything.
+
 ### Step 5: due checks are sorted
 
-The list of due sources is sorted by `Next` and then by ID. A map range would check them in a different order per run, and the reader would see the health list reshuffle for no reason. One order, one report.
+The list of due sources is sorted by `Next` and then by ID. A map range would check them in a different order per run, and the reader would see the health list reshuffle for no reason.
+
+`Due` copies the ids and returns a new slice, so the caller cannot delete from the scheduler's map by accident. A source removed from the returned slice stays scheduled, and the health report still shows it.
 
 ## Your turn
 

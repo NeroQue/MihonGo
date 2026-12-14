@@ -124,23 +124,23 @@ release: SHA256SUMS.txt + 3 assets (draft)
 
 ### Step 1: the tag is the trigger and the version
 
-`tags: ["v*"]` starts the job. `${GITHUB_REF_NAME#v}` strips the leading `v`, so the tag `v1.0.0` becomes `1.0.0` in the binary. One value, two uses, and the version in About matches the tag a user downloaded.
+`tags: ["v*"]` starts the job, so a push to a branch never publishes. `${GITHUB_REF_NAME#v}` strips the leading `v`, which turns the tag `v1.0.0` into `1.0.0` inside the binary. One value, two uses. If the strip is missing, the version in About reads `v1.0.0` while the changelog says `1.0.0`, and support has to guess which is right. A user who reports a version that exists nowhere costs more time than the strip costs to write.
 
 ### Step 2: the matrix names the file
 
-`include` lists three systems with a `name` and an `ext`. A Windows build ends in `.exe` and the other two do not. Putting the name in the matrix keeps the build step one line and the file names correct on all three runners.
+`include` lists three systems with a `name` and an `ext`. A Windows build ends in `.exe` and the other two do not. Putting the extension in the matrix keeps the build step to one line and the file names correct on all three runners. A fixed `.exe` name on Linux produces a file that runs, but users on two systems see a misleading name. On Windows the file then has no extension, and a user cannot start it by double-clicking.
 
 ### Step 3: the artefact step is the handoff
 
-`upload-artifact` stores the binaries from each runner. The `release` job downloads them with `merge-multiple: true`, so one folder holds all three. Without that flag the files land in three nested folders and the checksum pattern misses two of them.
+`upload-artifact` stores the binaries from each runner, and the `release` job downloads them with `merge-multiple: true` so one folder holds all three. Without that flag the files land in three nested folders, and the checksum pattern `dist/*` misses two of them. The release then ships one binary and a checksum file that looks complete.
 
 ### Step 4: checksums are made after the downloads
 
-`cd dist && sha256sum * > SHA256SUMS.txt` runs in the release job, after every binary is present. A checksum made per runner records a file the release does not contain, and a user cannot verify it.
+`cd dist && sha256sum * > SHA256SUMS.txt` runs in the release job, after every binary is present. A checksum made per runner records a file the release does not contain, and a user who downloads the real binary cannot match the line. The order of the two jobs is the correctness condition, which is why `needs: build` is not optional. Without it a checksum file lists files that the release does not contain.
 
 ### Step 5: the release is a draft first
 
-`--draft` creates the release without publishing it. You open the page, read the generated notes and check the file list before anyone can download a broken build. A published release is public in the first second.
+`--draft` creates the release without publishing it. You open the page, read the generated notes and check the file list before anyone can download a broken build. A published release is public in the first second, and a tag that moves confuses everyone who already downloaded. The draft is the pause that makes the earlier steps worth doing. A draft also lets you delete the tag before anyone downloads it, which is impossible after publishing.
 
 ## Your turn
 

@@ -21,11 +21,11 @@ The app files are `internal/backup/backup.go`. The lab verifies two backups, cor
 
 ## Type this
 
-Three backups exist, named by their creation time. `Verify` recomputes the SHA-256 of the bytes and compares it with the stored checksum. The newest copy passes, so rotation may run.
+One name carries the safety. `Backup` is one copy of the library: a name, the bytes and a checksum of those bytes. `Verify` recomputes the checksum and compares it with the stored value, so a file that changed on disk is caught before it is used.
 
-`Rotate` copies the slice, sorts it by time, keeps the newest two and returns the third in a removal list. It returns the list instead of deleting, so the caller decides when bytes leave the disk. That order matters: verify first, delete later.
+The program holds three backups and verifies the newest. `Rotate` sorts by time, keeps the newest copies and returns the older ones as a list. It returns the list instead of deleting, so the caller decides when bytes leave the disk.
 
-The program then changes one byte in a copy and asks `Restore` for it. The checksum fails and the error names the reason. The last line restores a good copy and prints `<nil>`, which is how Go prints a missing error.
+Without the checksum, a truncated file looks like a good backup until the day the reader needs it. Without rotation, the folder grows until the disk is full and the newest write fails.
 
 ```go
 package main
@@ -149,21 +149,31 @@ restore ok: backup-12:01 <nil>
 
 `Checksum(b.Data)` hashes the content. A path changes when the file moves, and a name changes when the reader renames it. The bytes are the thing that must arrive unchanged.
 
+Hashing the name would pass for a file that was replaced by an empty one with the same name. That is exactly the failure a backup exists to survive, and the check would report success.
+
 ### Step 2: verification needs a stored value
 
-`b.Sum != ""` comes first. A missing checksum is not a pass, because a file written before the feature existed has nothing to compare. Treating an empty checksum as valid turns the check off for the oldest files.
+`b.Sum != ""` comes first. A missing checksum is not a pass, because a file written before the feature existed has nothing to compare. Treating an empty checksum as valid turns the check off for the oldest files, which are the most likely to be damaged.
+
+An old backup without a checksum should be reported as unverified, not as bad. The reader may still want it, and the message must not claim the bytes are wrong.
 
 ### Step 3: rotation sorts before it cuts
 
-`sort.SliceStable` by `CreatedAt.After` puts the newest first, and the cut keeps a prefix. Cutting before sorting deletes files by name order, which is unrelated to age and often deletes the newest one.
+`sort.SliceStable` by `CreatedAt.After` puts the newest first, and the cut keeps a prefix. Cutting before sorting deletes files by name order, which is unrelated to age. The newest backup is then removed and the reader cannot restore the library they still had.
+
+The timestamp comes from the file, not from the loop. A rotation that stamps every copy with the current time makes them all equal, and the stable sort then keeps whichever came first in the folder listing. The reader sees three files that look the same age, and cannot tell which one is complete.
 
 ### Step 4: the newest copy is never removed
 
 `if keep < 1 { keep = 1 }` guarantees at least one survivor. A setting of zero from a bad config otherwise deletes every backup, and the reader learns about it when they need one.
 
+`Rotate` returning a list instead of deleting is the second guard. The caller can verify the survivors, write a log line, and only then remove the files.
+
 ### Step 5: a restore is the test
 
-Task 4 imports a rotated backup into an empty library and compares the counts. A backup file that only passes a checksum has proved its bytes, not its usefulness. Restoring proves the format, the merge and the counts together.
+Task 4 imports a `Rotate` result into an empty library and compares the counts. A `Backup` that only passes a checksum has proved its bytes, not its usefulness. Restoring proves the format, the merge and the counts together.
+
+A rotation tested only by listing files proves the wrong thing. The list can be perfect while every copy fails to load, and nobody finds out until the library is gone.
 
 ## Your turn
 

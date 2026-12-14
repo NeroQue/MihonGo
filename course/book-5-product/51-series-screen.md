@@ -7,17 +7,23 @@
 
 The library screen opens a series. The series screen has one job: list the chapters of that series and offer the actions that make sense for it.
 
-The actions differ by origin. A local series has files on this disk, so Read is always available and Download has nothing to fetch. A remote series has no files yet, so Read must fetch pages and Download can save them for later. A single button list for both cases either offers a download that does nothing or hides a download the reader needs.
+The actions differ by origin. Files on this disk belong to a local series, so Read is always available and Download has nothing to fetch. A series that lives on a remote source has no files yet, so Read must fetch pages and Download can save them for later. A single button list for both cases either offers a download that does nothing or hides a download the reader needs.
 
 The lab builds one local series and one remote series and prints both screens. `Rows` and `Actions` are pure functions of `State`, so the window code stays a thin layer. The app file is `internal/ui/series.go`, and the reader route it opens comes from Lesson 47.
 
 ## Type this
 
-Two methods do the work. `Rows` turns the chapter list into strings, one per chapter. `Actions` reads `Series.Remote` and returns the choices for that origin. Neither method draws anything, so the output is the same on every run and the screen code has little to test.
+The library screen opens a series. The series screen has one job: list the chapters of that series and offer the actions that make sense for it.
 
-Read the last line of each block. `actions: [Read]` prints with brackets and no commas, because `fmt.Println` shows a `[]string` that way. `[Read Download]` is two entries in one slice, not two lines.
+`State` holds the `Series` and the `Chapters` for that one series. `Series` is the record you opened: a `Title` and a `Remote` flag. `Chapter` is one row of the list: a number, a title and a page count.
 
-An **action** is one thing the reader can choose, such as Read or Download. In the app, this is `internal/ui/series.go`.
+`Rows` turns `State.Chapters` into strings, one per chapter. `Actions` reads `Series.Remote` and returns the choices for that origin. Neither method draws anything, so the output is the same on every run and the screen code has little to test.
+
+The actions differ by origin. Files on this disk belong to a local series, so Read is always available and Download has nothing to fetch. A series that lives on a remote source has no files yet, so Read must fetch pages and Download can save them for later.
+
+A single button list for both cases offers a download that does nothing, or hides a download the reader needs. That is the failure this lesson removes: two origins, two lists, decided in one function instead of three callbacks.
+
+The app file is `internal/ui/series.go`. The reader route that Read opens comes from Lesson 47.
 
 ```go
 package main
@@ -104,25 +110,41 @@ actions: [Read Download]
 
 ## How it works
 
-### Step 1: `State` holds the series and its chapters
+### Step 1: `State` holds one series and its chapters
 
-`State` has the series plus the chapter list for that one series. A screen that also held the whole library would re-render every card when one chapter list changes. One screen, one series, one list.
+`State` has the series plus the chapter list for that one series. A screen that also held the whole library would re-render every card when one chapter list changes, and it would need a rule for which series the current list belongs to.
 
-### Step 2: the row format names the number first
+One screen, one series, one list. When the reader opens a different series, the screen is built again from that series. Store two series in one state and the rule breaks: the chapter list no longer says which series it belongs to. Lesson 54 avoids the same trap by keeping one index, not a map of every position.
 
-`"%s. %s (%d pages)"` prints `1. Arrival (20 pages)`. The chapter number leads because a reader scans for the next chapter, not for a title they have already read. The page count is in the row so the reader knows the length before opening it.
+### Step 2: the row format puts the number first
 
-### Step 3: `Actions` reads one field
+`fmt.Sprintf("%s. %s (%d pages)", ch.Number, ch.Title, ch.Pages)` prints `1. Arrival (20 pages)`. The chapter number leads because a reader scans for the next chapter, not for a title they have already read. The page count is in the row so the reader knows the length before opening it.
+
+If you print the title first, a list of thirty chapters reads as a wall of words and the number is lost at the end of each line.
+
+### Step 3: `Rows` builds a new slice every call
+
+`Rows` starts with `make([]string, 0, len(s.Chapters))` and appends one formatted line per chapter. The capacity is the chapter count, so the slice does not grow and copy while it fills. The method returns a fresh slice each time, so the window cannot change the state by editing a row.
+
+A method that appended to a slice stored on `State` would keep every old render in memory. Open the screen twice and the rows would double.
+
+### Step 4: `Actions` reads one field
 
 `if s.Series.Remote` returns two buttons, and the default returns one. The condition lives in a function, not in the widget code, so a test can prove both cases without a window. A remote check scattered across three callbacks drifts the first time a fourth action appears.
 
-### Step 4: `fmt.Println` prints the slice
+The zero value of `Remote` is `false`, which means local. That is the right default: a series the app cannot place is treated as files on this disk, and Read still works.
 
-`fmt.Println("actions:", local.Actions())` prints `[Read]` because a slice prints as its values in brackets. That is enough for the lab, and task 2 uses the exact same text as its check.
+### Step 5: `fmt.Println` prints the slice as text
 
-### Step 5: Read needs a page, and zero is the honest one
+`fmt.Println("actions:", local.Actions())` prints `[Read]` because a slice prints as its values inside brackets, with a space between entries and no commas. That format is enough for the lab, and task 2 uses the same text as its check.
 
-Task 3 wires Read with page `0`. Lesson 54 stores the last page, and Lesson 57 reads it. Starting at page zero now keeps the route honest: the reader opens the chapter and shows the first page, instead of opening a screen that waits for data it does not have.
+Do not format the slice by hand for the lab. The brackets are a property of `fmt`, and a hand-written `[Read, Download]` would not match the output the check expects.
+
+### Step 6: Read starts at page zero for now
+
+Task 3 wires Read with page `0`. Lesson 54 stores the last page, and Lesson 57 reads it. Starting at zero now keeps the route honest: the reader opens the chapter and shows the first page, instead of a screen that waits for data it does not have.
+
+If you invent a saved page here, two lessons later there are two sources for the same number, and the screen shows a page the progress store never wrote.
 
 ## Your turn
 

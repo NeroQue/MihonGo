@@ -13,9 +13,15 @@ A file fixes that, but the file outlives the code. The file you write today must
 
 The file shape is the **schema**. It has a version number, and it holds only the fields a file may carry. Version 1 is `fileV1`.
 
+`Store` holds one map of `Series`. `Load` reads the bytes and fills that map. One row in that file is a `seriesV1`: plain strings, no strong types. Without the separate file type, a change to `Series` changes the file, and last week's library fails to load.
+
 Type the lab in a new folder, as `main.go`. The app file that keeps this code is `internal/library/store.go`.
 
 ## Type this
+
+The lab defines `Store`, `fileV1`, `seriesV1` and `Load`. `Store` holds one map of `Series`. The file shape is `fileV1`, one row in it is a `seriesV1`, and `Load` reads bytes into the map.
+
+Without the separate file type, a change to `Series` rewrites the file, and an old library fails to load.
 
 **A map is a lookup table.** You give it a key, it gives you a value. `map[SeriesID]Series` means the key is a `SeriesID` and the value is a `Series`.
 
@@ -145,7 +151,7 @@ v2 load: library version 2: want 1
 
 `Series` is the runtime type. `ID` is a `SeriesID`, and `AddedAt` is a `time.Time`. Every other package gets these strong types.
 
-`seriesV1` is the file type. Its fields are plain strings. It exists so the file format can stay still while the runtime type moves.
+Inside the file, each row is a `seriesV1`. Its fields are plain strings. It exists so the file format can stay still while the runtime type moves.
 
 If you tagged `Series` with JSON names and decoded into it directly, the file would change every time the runtime type changed. An old library file would stop loading. Two types cost you a copy loop and save you that failure.
 
@@ -165,15 +171,23 @@ Tags do nothing else. They are not validation and not documentation for the scre
 
 `Version` is the first field in the file on purpose. A future loader reads the version before it reads anything else.
 
+Write the series as a map and each ID becomes a JSON key, so one missing comma in a long key list is invisible at a glance. Drop `Version` and a version 2 file fails only when some field turns out to be missing, far from the cause.
+
 ### Step 4: Unmarshal fills the file type
 
-`json.Unmarshal(data, &f)` takes the bytes and a pointer to `fileV1`. It fills `f` field by field, matching JSON keys to tags. If the bytes are cut short mid-object, the call returns `unexpected end of JSON input`.
+`json.Unmarshal(data, &f)` takes the bytes and a pointer to `fileV1`. It fills `f` field by field, matching JSON keys to tags. If the bytes are cut short mid-object, the call stops with `unexpected end of JSON input`.
+
+A file cut in half is the common case here: an editor closed mid-write, and half an object reaches the loader.
 
 The error is wrapped with `fmt.Errorf("decode library: %w", err)`. The reader then sees `decode library: unexpected end of JSON input`, which names the step that failed.
 
 ### Step 5: the version check comes before the data
 
-`if f.Version != 1` refuses a file this code does not understand. Without that check, a version 2 file would load its series and silently drop every field that version 2 added. The user would lose data and see no error.
+`if f.Version != 1` refuses a file this code does not understand. Without that check, a version 2 file would load its series and silently drop every field that version 2 added.
+
+Keep the check before the loop that reads records. A check after the loop has already trusted the bytes it was meant to reject, and the damage is done by the time the error appears. The user would lose data and see no error.
+
+An error costs one click to report; a guess costs the reader a library they cannot get back.
 
 ### Step 6: parse once, when the file is read
 
@@ -184,6 +198,10 @@ The error is wrapped with `fmt.Errorf("decode library: %w", err)`. The reader th
 ### Step 7: Series() copies and sorts
 
 `Series()` builds a new slice from the map. The caller cannot change the map by changing the slice. `sort.Slice` orders the copy by title, so two runs print the same order.
+
+Return the copy, not the map, and sort before you hand it out.
+
+Sort the copy, never the map. A map has no order to sort, and a screen that sorts the shared map would change the store's data from a read.
 
 ## Your turn
 

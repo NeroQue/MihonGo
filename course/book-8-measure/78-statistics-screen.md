@@ -13,7 +13,9 @@ The stats screen shows one summary, the last active days and the top series. It 
 
 The report is numbers. The screen is sentences. `Blue Hour · 7 pages · 2 min · 1 chapter` is a row a person reads without decoding a table.
 
-Keeping the row building out of Fyne is what makes the screen testable. `Screen` holds a `Report` and a theme name, and its methods return strings. The widget layer turns those strings into labels and nothing else.
+Keeping the row building out of Fyne is what makes the screen testable.
+
+`Screen` holds the `Report` and the theme name, and it owns three methods: `Summary`, `DailyRows` and `SeriesRows`. `Day` is one row of the report, and `Series` is one row of the per-series totals. `minutes` and `chapterWord` are the two small helpers that keep the wording the same on every row. `Screen` holds a `Report` and a theme name, and its methods return strings. The widget layer turns those strings into labels and nothing else.
 
 The lab prints the summary, five daily rows and one series row from a fixed report. The app file is `internal/ui/stats.go`.
 
@@ -22,6 +24,8 @@ The lab prints the summary, five daily rows and one series row from a fixed repo
 The program prints the summary, five daily rows and one series row from a fixed report. `Screen` holds a `Report` and a theme name, and `Summary`, `DailyRows` and `SeriesRows` return strings. Lesson 77 computed the numbers. This program turns them into sentences.
 
 The split is the point. No method here imports Fyne, so the whole screen can be tested with `go test` and no window. `minutes` and `chapterWord` keep the two fiddly rules in one place.
+
+`Day` carries a date, pages and seconds for one bucket. `Series` carries a title, pages, seconds and a chapter count for one series. `Report` holds both slices. The program builds one by hand, so the output never depends on the clock or on a saved file.
 
 Watch the rounding. Minutes round up, and zero seconds stay zero. A singular gets its own branch, so one page does not print as `1 pages`. Daily rows come newest first, because that is the order a reader scans.
 
@@ -153,23 +157,23 @@ theme: dark
 
 ### Step 1: minutes round up, and zero stays zero
 
-`(seconds + 59) / 60` rounds up, so 61 seconds is 2 minutes. A reader who spent a minute reading expects to see 1, not 0. The `seconds <= 0` guard keeps a missing value at 0 instead of rounding an empty session up to 1.
+`(seconds + 59) / 60` rounds up, so 61 seconds reads as 2 minutes. A reader who spent a minute and a half expects to see 2, not 1, and rounding down would make a week of short sessions look smaller than it was. The `seconds <= 0` guard keeps a missing value at 0. Without it, an event with no duration rounds up to 1 and invents a minute that nobody read.
 
 ### Step 2: a singular needs a branch
 
-`chapterWord` returns `chapter` for one and `chapters` for the rest. The same rule appeared in the library row. A screen that prints `1 chapters` looks unfinished, and it is the kind of detail a reader notices before the numbers.
+`chapterWord` returns `chapter` for one and `chapters` for the rest. The library row already had this rule, and the stats screen reuses it so both screens agree. A screen that prints `1 chapters` looks unfinished, and a reader notices that before any number on the row. The function takes a count, not a list, so the same call works for a series with a hundred chapters.
 
 ### Step 3: daily rows come newest first
 
-`DailyRows` walks the day slice backwards and stops at `limit`. The report stores days oldest first, which is the order the chart needs, and the list needs the opposite. Reversing at the edge keeps one source of truth.
+`DailyRows` walks the day slice backwards and stops at `limit`. `Report` stores days oldest first, because that is the order a chart needs, and a list of recent days needs the opposite. Reversing at the edge keeps one order in the data and one place to change it. The limit is a cap, not a promise: a report with three days returns three rows, and a limit of zero returns none. Walk forwards by mistake and the screen shows last month above today, which reads as an empty week at the top.
 
 ### Step 4: the theme name is a string
 
-`SetTheme` takes a name and calls `ThemeByName`. An unknown name falls back to light, so a config written by an older version does not produce a blank screen. The screen never holds a colour value, which is what lets the two themes work with one layout.
+`SetTheme` takes a name and calls `ThemeByName`. An unknown name falls back to light, so a config file written by an older version does not produce a blank window. The screen holds no colour value of its own. That is what lets one layout serve both themes, and it means a test can check the choice without a display.
 
 ### Step 5: no widget in the model file
 
-The check in task 1 is a build of `internal/ui` plus a look for a Fyne import. A model file that imports a widget cannot be tested in a terminal, and the next change to the report then needs a window to see. The import list is the cheapest test of the split.
+The check in task 1 builds `internal/ui` and looks for a Fyne import. That build is the cheapest proof that the split survived the edit, A model file that imports a widget cannot be tested in a terminal, and every later change to the report then needs a window to see. The import list is the cheapest test of the split, and it fails at build time instead of at review time.
 
 ## Your turn
 

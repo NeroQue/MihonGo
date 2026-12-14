@@ -17,10 +17,15 @@ who has to guess stops reading.
 
 ## The voice
 
-The rules below come from the observable AI-like prose patterns list: empty
-metadiscourse, stock transitions, preview-and-summary sentences, repeated
-openings and content-free symmetry. Judge a page by how many of these appear
-close together, not by one phrase alone.
+The rules below come from the writing skill's prose audit
+(`scripts/audit_prose_patterns.py`): repeated sentences and openings, stock
+phrases, consecutive demonstrative openings, dash punctuation, short
+transition-led sentences, formulaic connectives, and one five-word phrase in
+three or more sentences. `course/tools/check_voice.py` enforces those patterns,
+so they are tested, not only stated. The one exception is single-word overuse:
+it is printed as a report because course words like "reader" and "chapter"
+repeat on purpose. The indirect-verb pattern is narrowed to its academic sense
+(`draw on data`, `draw on evidence`), because this app also draws on a canvas.
 
 - Talk to one person. Use "you". Never "we", never "let us", never "the reader".
 - One idea per sentence. Most sentences under 20 words. A long sentence is a
@@ -143,11 +148,27 @@ Rules that follow from the table:
 - If the program reads a file, create that file inside the program so the
   command stays one line.
 
-## Length
+## Length and depth
 
-Aim for 1100 to 1400 words and under 240 lines. The hard limit is 260 lines,
-checked by `course/tools/check_lessons.py`. If the lesson needs more, move an
-aside into `## If it fails` or cut a repeated explanation.
+The checker sets the floor. These are the numbers it fails on:
+
+| Part | Floor | Aim for |
+|---|---|---|
+| Words after `## Type this` and before the code | 120 | 150 to 220 |
+| Words in `## How it works` | 340 | 400 to 600 |
+| Words in one named step | 60 | 80 to 120 |
+| Numbered tasks in `## Your turn` | 4 (5 in Book 9) | 4 to 6 |
+
+Every step needs three things: the lines or names it is about, in backticks;
+the reason the choice exists; and what goes wrong at that point if the reader
+takes the easy path. A step that only says what the code does is not finished.
+
+The lead-in needs two things: every type and method the program declares, so
+nothing is met for the first time in code; and one sentence that says what
+breaks without this idea.
+
+Keep the whole file under 250 lines. The hard limit is 260, checked by
+`course/tools/check_lessons.py`.
 
 ## What not to touch
 

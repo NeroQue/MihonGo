@@ -5,7 +5,9 @@
 
 ## What you build
 
-Your notes from Lesson 26 show one type doing too much. The original stores a series, a chapter and a page list in a single value, so every screen has to know which fields matter today. A type with three jobs is hard to change and easy to misuse.
+Your notes from Lesson 26 show one type doing too much. The original stores a series, a chapter and a page list in a single value, so every screen has to know which fields matter today. A type with three jobs is hard to change and easy to misuse. The lab separates them into `Series`, `Chapter` and `PageRef`, plus two ID types from Lesson 28's pattern.
+
+`PageRef` is the small one: it names a page by index and path and never holds the image bytes. Without these types, every screen invents its own record, and the store cannot check one screen's record against another's.
 
 You replace it with three small types. A **series** is the work: one title, one author. A **chapter** is one unit of reading inside that series. A **page reference** says where one page lives. It does not hold the image bytes.
 
@@ -14,6 +16,10 @@ The app file that grows is `internal/domain/domain.go`. The word **domain** mean
 The lab prints four lines from these types. Each line proves one relationship: a series has an author, a chapter belongs to a series, a chapter has pages, and a page has a path.
 
 ## Type this
+
+The lab defines `Series`, `Chapter`, `PageRef` and the two ID types. `Series` holds a title and an author. `Chapter` holds a number and a `SeriesID`. `PageRef` names one page by index and path, never the bytes.
+
+Without these three, each screen keeps its own copy of the record, and the store cannot check one against another.
 
 `SeriesID` and `ChapterID` are separate types, both built on `string`. Go lets you define a new named type on an existing one, and the compiler then refuses to mix them: a `ChapterID` cannot be passed where a `SeriesID` is needed.
 
@@ -106,21 +112,29 @@ first page 001.jpg
 
 `type SeriesID string` makes a new type. It has the same memory layout as `string` and none of its freedom: a function that wants a `SeriesID` will not accept a plain string, so a title can never arrive where an ID belongs. Lesson 28 fills these IDs from a hash.
 
+Keep the two ID types apart from the start. Write one helper that takes a `string` and returns a `SeriesID` when the bytes are a series ID. A cast in the middle of a screen is the first place a `ChapterID` reaches a series slot, and the compiler cannot help once the cast is there.
+
 ### Step 2: `Origin` answers one question
 
 `OriginLocal` and `OriginRemote` say where the series came from. The zero value is local, which is the safe default: a series built without an origin is a folder on this disk, not something fetched from a server.
+
+Order the values once and never insert in the middle. A stored number is the value, so inserting a new origin at the top turns every saved remote series into a local one at the next load, with no error.
 
 ### Step 3: a chapter points back to its series
 
 `Chapter.SeriesID` is the link. The `Series` struct does not hold a chapter slice, because two owners of one list drift apart. The series keeps an old copy, the real list changes, and a screen shows a chapter that no longer exists. One owner, one list.
 
+Store the chapters next to the series in one place and ask that place for them by series ID. The chapter carries the ID; the series stays small enough to copy.
+
 ### Step 4: `PageRef` is a pointer, not a picture
 
 A page is an image of a few hundred kilobytes. `PageRef` stores an index and a path, so a chapter with 200 pages costs a few kilobytes in memory. The reader loads the page it shows and drops the rest.
 
+Keep the bytes out of the record. A `[]byte` field here costs one copy per screen that touches the chapter, and the copies are what make the window slow on a large library.
+
 ### Step 5: the output proves the links
 
-`ch.SeriesID` equals `s.ID`. Change the series ID and forget the chapter, and the lab still prints the old link. That is the bug you will meet in the chapter list later. `pages[0].Path` proves the index starts at zero, not one.
+`ch.SeriesID` equals `s.ID`. Change the series ID and forget the chapter, and the lab still prints the old link. That is the bug you will meet in the chapter list later, where a chapter shows under the wrong series. `pages[0].Path` proves the index starts at zero, not one. Print the last path as well: a separator that is wrong for the other system opens here and fails there.
 
 ## Your turn
 

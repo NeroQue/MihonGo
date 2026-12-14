@@ -19,6 +19,8 @@ Two printing styles are in the program. `Println` puts a space between values an
 
 The last line of output comes from a variable that the program never sets. Find it before you run the program.
 
+Names save work and prevent a class of bug. Without `pages` you would retype `20` at every print, and a change from 20 to 22 would need an edit in each place. One name, one edit.
+
 Replace the contents of `main.go` with this program:
 
 ```go
@@ -71,6 +73,8 @@ The two characters `:=` mean "make a new variable and let Go work out its type".
 
 The name is yours to choose. It must start with a letter, may contain digits and the underscore, and may not contain a space.
 
+A name that does not exist fails at compile time: `undefined: titel` names the line and the missing word. That error is cheaper than a wrong number, which compiles and runs.
+
 ### Step 2: the four basic types
 
 ```go
@@ -90,6 +94,8 @@ Go reads the value and picks the type from its shape:
 
 `20` and `20.0` are different types. The first is an `int`, the second a `float64`. Go will not mix them without a conversion, because the conversion can lose data.
 
+Each type has a fixed set of values, and Go never guesses which one you meant. Put `20` in quotes and it becomes a string: printing still works, but `pages + 1` fails with `invalid operation: pages + 1 (mismatched types string and int)`. The type is decided once, when the variable is made.
+
 ### Step 3: print several values on one line
 
 ```go
@@ -99,6 +105,8 @@ fmt.Println(title, pages, read, rating)
 `Println` takes any number of values and prints them with one space between each. It ends with a new line, so the next print starts below.
 
 The output starts with `Arrival 20 false 8.5`. The values keep their order.
+
+Give it a slice and the brackets come along: `[Arrival The Long Road]`. `Println` prints each value in its basic form, so a list shows its raw shape. `Printf`, below, gives you control over that.
 
 ### Step 4: `Printf` with verbs
 

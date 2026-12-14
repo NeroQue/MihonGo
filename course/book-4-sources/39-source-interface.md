@@ -18,6 +18,8 @@ An **interface** is a list of method signatures. It says what a value can do, no
 
 `Source` has one method in the lab: `Search`. The real app interface has five, and the other four follow the same rule.
 
+Two sources exist by this lesson, so the search screen needs one shape for both. Without `Source`, every screen that searches carries a branch per source, and a third source means editing every screen. `fakeSource` is the second implementation. It proves the interface is real, and it tests the screen with no network.
+
 `Page[T]` is a generic type. The `[T any]` part is a type parameter: the caller fills `T` with `Series`, and a chapter list fills the same struct with `Chapter`. One shape serves both lists.
 
 ```go
@@ -132,6 +134,8 @@ type Source interface {
 Read it as a contract: anything called a `Source` must have a `Search` method that takes these three parameters and returns these two values.
 
 The signature must match exactly. Same parameter types, same order, same results. A method that returns `([]Series, error)` does not satisfy it, even though it looks like the same idea.
+
+Get one parameter type wrong and the error appears at the assignment, not at the method. That is the useful place for it: the message names the method that does not match and stops the build before the screen runs.
 
 ### Step 3: a type satisfies the interface by having the method
 

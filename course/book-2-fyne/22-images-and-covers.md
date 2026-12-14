@@ -17,7 +17,9 @@ The lab shows one image inside one card. The same widget goes into `card.go` and
 
 An image also has a **fill mode**. The mode decides what happens when the space given to the image and the shape of the picture do not match. Stretch fills the space and may distort the picture. Contain fits the picture inside the space and keeps its shape. Original draws at the picture's own size.
 
-A cover must keep its shape, so the lab uses Contain. Replace `main.go` with this.
+A cover must keep its shape, so the lab uses Contain. Contain leaves empty space when the picture is narrower than the box. Stretch fills the box and distorts the art, which is the wrong result for a face.
+
+Without `SetMinSize` the image reports a size of zero, and the card collapses to a strip before any art appears. The lab sets the size first, then builds the card. Replace `main.go` with this.
 
 ```go
 package main
@@ -73,7 +75,7 @@ image := canvas.NewImageFromResource(theme.FyneLogo())
 
 `theme.FyneLogo()` returns a `fyne.Resource`. A resource is a small interface with two methods: one returns the name, the other returns the bytes. The logo is compiled into the Fyne module, so the call always succeeds.
 
-The name `image` shadows nothing here, but it is also the name of a standard package. In the app, the field is called `art` or `picture` to avoid confusion.
+The name `image` is your variable, and it also names a standard package. Keep the two apart when you import one. In the app, the field is called `art` or `picture` to avoid confusion.
 
 ### Step 2: the fill mode
 
@@ -89,7 +91,9 @@ image.FillMode = canvas.ImageFillContain
 | `ImageFillContain` | Fits inside the box, keeps the aspect ratio | Covers |
 | `ImageFillOriginal` | Draws at the picture's own pixel size | Icons and small art |
 
-Contain leaves empty space when the picture is narrower than the box. That space is visible. The alternative is a cover with a squashed face on it.
+Contain leaves empty space when the picture is narrower than the box. That space is visible, and it is the cost of keeping the shape.
+
+Leave `FillMode` alone and the zero value is `ImageFillStretch`. A tall cover then comes out wide and flat. That default is the reason the assignment is not optional: forget it once and every cover in the grid is wrong.
 
 ### Step 3: the minimum size
 
@@ -101,6 +105,8 @@ An image can report a size of zero when it has no pixels. A card asks its conten
 
 The number does not force the image to grow. It sets the smallest size the image accepts. The card still decides the rest.
 
+Leave it out and the card shrinks to a strip the height of its title, which breaks the look of the grid rather than showing a small cover.
+
 ### Step 4: the card
 
 ```go
@@ -108,6 +114,8 @@ card := widget.NewCard("Yomu", "M0 skeleton", image)
 ```
 
 `NewCard` takes a title, a subtitle and one content object. It draws the title above the content and the subtitle below it. Passing `nil` as the third argument gives a card with no content, which is useful while you build the rest.
+
+That third argument is the only content. Put a label there by mistake and the card draws text where a picture belongs, which is the wrong widget for a cover.
 
 ### Step 5: the centre
 

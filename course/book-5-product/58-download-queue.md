@@ -13,15 +13,15 @@ The lab queues two jobs, lets two workers drain them, and prints the counts in a
 
 ## Type this
 
-A download is a queue. Two workers take jobs. Each job counts its pages. The queue, not the button, decides when a job runs.
-
 A chapter has twenty pages, and each page is one request. Fetching them one after another leaves the window waiting on the network. Fetching all twenty at once opens twenty connections to a server that asked you to slow down.
 
-`Job` is one chapter being downloaded. It holds the page count and how many pages are done. `Manager` holds the queue and a fixed number of workers. A worker takes one job and finishes it before it takes the next, so the number of open requests never goes above the worker count.
+A **queue** holds work until a **worker** is free. `Job` is one chapter being downloaded: its page count and how many pages are done. `Manager` owns a channel of jobs and a fixed number of workers.
 
-`WaitGroup` counts jobs that are still running. That is what lets `Wait` return after the last page instead of after a sleep.
+`NewManager` builds one and never allows fewer than one worker. `Start` launches the workers once. `Enqueue` adds a job and tells the wait group. `Wait` blocks until every job is done, then closes the channel. `worker` is the loop that takes jobs and finishes them.
 
-In the app, this is `internal/downloads/manager.go`.
+The channel is unbuffered, so `Enqueue` waits when both workers are busy. That wait is the point: it stops a thousand clicks from becoming a thousand open connections.
+
+Type the program in a new folder as `main.go`. The app file is `internal/downloads/manager.go`.
 
 ```go
 package main
@@ -116,23 +116,33 @@ j2: 2/2
 
 ### Step 1: the channel is the queue
 
-`jobs chan *Job` is unbuffered, so a send waits until a worker is free. That back pressure is the point: `Enqueue` cannot run ahead of the workers and build a list of a thousand pending jobs in memory.
+`jobs chan *Job` is unbuffered, so a send waits until a worker is ready to receive. The queue is not a slice on purpose.
+
+With a slice and no lock, two workers would read the same index and download one page twice, then write the same file at the same moment. A buffered channel would accept work faster than the disk can finish it, and the pending list would grow without limit.
 
 ### Step 2: `Start` creates the workers, `Enqueue` does not
 
-Workers start once and run until the channel closes. A version that started a goroutine per job would ignore the worker count and open as many connections as there are pages.
+`Start` runs `worker` in a loop, once per worker in the count, and then returns. Workers live until the channel closes.
+
+A version that started a goroutine per job would ignore the worker count. Every click would open its own connection, and the server would see the burst this lesson exists to prevent, which ends in errors for every job on that chapter.
 
 ### Step 3: `WaitGroup` counts jobs, not workers
 
-`wg.Add(1)` happens in `Enqueue`, before the send, and `wg.Done()` happens when a job finishes. Counting jobs is what lets `Wait` return after the last page and not after the last worker idles.
+`Enqueue` calls `wg.Add(1)` before the send, and `worker` calls `wg.Done()` when a job finishes. `Wait` then returns after the last page.
+
+Count workers instead of jobs and `Wait` returns as soon as each worker idles, sometimes before the last job arrives. The print then runs on half-filled jobs and the counts in the output are wrong. Counting jobs gives one exact moment for the print.
 
 ### Step 4: close after `Wait`, never before
 
-`Wait` blocks until the count is zero, then closes the channel, and each `range` loop ends. A close before the last `Done` sends on a closed channel and panics, which is the most common bug in a first queue.
+`Wait` blocks on the counter, reaches zero, then closes the channel. Each `range` loop in `worker` ends, and the goroutines exit.
+
+Close early and the next `Enqueue` sends on a closed channel and panics with `send on closed channel`, because a closed channel refuses every later send. The panic happens on the UI goroutine, so the whole window goes down. The window closes and the pending chapter is lost, which is the most common bug in a first queue.
 
 ### Step 5: sort before printing
 
-Two workers finish in either order, so the job slice is sorted by ID before the print. The output is then the same on every run, which is what makes the check possible.
+Both workers finish in an order the scheduler chooses, so the lab sorts `jobs` by `ID` before the loop prints.
+
+Print in completion order and the two lines swap between runs, so the output check fails at random and the reader cannot tell a bug from a fast disk. The sort is what lets `## See this` name one exact output, and it is the same reason `Continue` sorts in Lesson 57.
 
 ## Your turn
 

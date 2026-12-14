@@ -9,9 +9,11 @@ Lesson 72 installed a manifest and stored it. An installed manifest is a source,
 
 ## Type this
 
-The adapter is the piece that makes a manifest behave like a source. It turns the four endpoint paths into `Search` and `Chapters` calls, and it keeps each ID inside its own source by adding the extension ID as a prefix. Lesson 39 fixed the shape of a source, so this type has to match MangaDex without copying its code.
+The program turns one installed manifest into a source. `Source` holds a `Manifest` and a `Fetcher`. `Manifest` carries the ID, the base URL and its `Endpoints`, which are the four path templates. `Fetcher` has one method, `Get`, and `FetcherFunc` is a function that satisfies it, so `main` answers with a map and the lab needs no server.
 
-Two functions carry that rule. `Search` and `Chapters` add `example:` to every ID they return. `remote` removes the prefix again and rejects an ID that carries a different one. The stub fetcher in `main` answers by URL, so the program runs without a network and prints the first result and the chapter count.
+`Source` has five methods. `Search` sends the query and decodes a `SeriesPage`. `Chapters` sends a series ID and decodes a `ChapterPage`. `Series` and `Chapter` are the rows inside those two pages. `endpoint` builds a URL from a template and a map of values, `getJSON` fetches and decodes in one step, and `remote` handles the `example:` prefix.
+
+Without the prefix, a chapter ID from one source can reach another source and open the wrong series. Without `getJSON`, each method repeats the same three error checks and one of them forgets. Lesson 71 wrote the manifest rules; this lesson turns the manifest into the contract from Lesson 39.
 
 ```go
 package main
@@ -28,7 +30,6 @@ import (
 type Fetcher interface {
 	Get(ctx context.Context, url string) ([]byte, error)
 }
-
 type FetcherFunc func(ctx context.Context, url string) ([]byte, error)
 
 func (f FetcherFunc) Get(ctx context.Context, url string) ([]byte, error) {
@@ -186,12 +187,9 @@ func main() {
 	})
 	src := Source{
 		Manifest: Manifest{ID: "example", BaseURL: "https://example.test", Endpoints: Endpoints{
-			Search: "/search?q={query}&page={page}", Series: "/series/{id}",
-			Chapters: "/series/{id}/chapters", Pages: "/chapters/{id}/pages",
-		}},
+			Search: "/search?q={query}&page={page}", Series: "/series/{id}", Chapters: "/series/{id}/chapters", Pages: "/chapters/{id}/pages"}},
 		Fetch: fetch,
 	}
-
 	results, err := src.Search(ctx, "blue", 0)
 	if err != nil {
 		fmt.Println("search:", err)
@@ -199,7 +197,6 @@ func main() {
 	}
 	series := results.Items[0]
 	fmt.Printf("search: %s %s\n", series.ID, series.Title)
-
 	chapters, err := src.Chapters(ctx, series.ID)
 	if err != nil {
 		fmt.Println("chapters:", err)
@@ -224,17 +221,19 @@ chapters: 2
 
 ## How it works
 
-### Step 1: the prefix runs in both directions
+### Step 1: the prefix and the endpoint stay inside the source
 
-Results carry `example:42`, and `remote` strips the prefix and rejects an ID from another source. A wrong ID fails before a request.
+Results carry `example:42`, and `remote` strips the prefix before a request and rejects an ID from another source. The prefix names the source that owns the record, because two sources can both have a chapter called `42`. A wrong ID fails before any request leaves the app. Without the prefix the series screen opens a chapter from the first source that answers, and the reader shows pages from a different series. The prefix is added once, at the edge, so the rest of the app treats every ID as opaque text.
 
-### Step 2: the endpoint fills the placeholders
+`endpoint` trims a trailing slash from the base URL, replaces each `{key}` with its escaped value, and parses the result. `url.QueryEscape` makes a search term safe inside a query string, and `url.PathEscape` makes one value safe as a path segment. A URL with no host is an error, so a manifest cannot send a request into nowhere. A term with a space that is not escaped returns a 404, and the app reports a missing source instead of a bad query. The same builder serves all four endpoints, so one escaping rule covers search, series, chapters and pages.
 
-`endpoint` trims a trailing slash from the base URL, replaces each `{key}` with its escaped value, and parses the result. `url.QueryEscape` makes a search term safe in a query string. `url.PathEscape` makes one value safe as a path segment. A URL with no host is an error, so a manifest cannot send a request into nowhere.
+### Step 2: a failed fetch is an error
 
-### Step 3: a failed fetch is an error
+`getJSON` returns the fetch error and the decode error unchanged, and both callers pass them up. The screen then shows an error state instead of an empty list, and a user can tell a server failure from a source with no results. A decoder that ignores the status code turns a 500 page into an empty list, and the user retries a search that will never work. Both callers return the error unchanged, so the screen shows the reason the source gave, not a message invented by the UI.
 
-`getJSON` returns the fetch error and the decode error unchanged, and both callers pass it up. The screen shows an error state instead of an empty list. The app owns the names of the JSON fields, and the extension supplies only URLs. That is why a manifest cannot run code.
+### Step 3: the adapter stays small because the manifest is data
+
+The app owns the names of the JSON fields, and the extension supplies only URLs. That is why a manifest cannot run code, and why this adapter is one file. `Search` and `Chapters` each have one fetch and one decode, and the shape of the answer lives in `SeriesPage` and `ChapterPage`. A new source means a new manifest, not a new Go file, which is the whole reason for Lesson 71. When an endpoint changes, one string in the manifest moves and no Go code needs a review.
 
 ## Your turn
 

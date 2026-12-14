@@ -116,7 +116,7 @@ return fmt.Sprintf("Chapter %d: %s (%d pages)", number, title, pages), nil
 
 `nil` means "no value". For an error, `nil` means the call succeeded. A good result returns the text and `nil` together.
 
-If you return `nil` as the string by mistake, the caller gets an empty line and no error. Nothing crashes, and the bug hides. That is why the happy path returns `fmt.Sprintf(...)`, never `""`.
+If you return `nil` as the string by mistake, the caller gets an empty line and no error. Nothing crashes, and the bug hides. A caller that trusts that empty text prints a wrong chapter line and never learns why. That is why the happy path returns `fmt.Sprintf(...)`, never `""`.
 
 ### Step 5: check the error before you use the value
 
@@ -134,6 +134,8 @@ fmt.Println(good)
 The rule is simple: if `err` is not `nil`, the other result is not safe. Do not print it, store it or compare it. Print the error and move on.
 
 `return` inside `main` ends the program. Here that is correct: there is no label to print.
+
+Print `good` before you check `err` and a failed call prints an empty line. The empty line looks like a real result, so the reader ships the bug and finds it on a user's screen.
 
 ### Step 6: `else` runs when the `if` does not
 
@@ -167,9 +169,9 @@ Bad input is not a crash. It is a normal event. Return an `error` and let the ca
 
 ## Your turn
 
-1. Call `newChapter(2, "", 18)` in `main` and print the error. **Check:** the output includes `error: chapter title is empty`.
-2. Call `newChapter(2, "Home", 0)`. **Check:** the output includes `error: chapter needs at least one page`.
-3. Add a rule after the others: a number above `999` returns `chapter number is too large`. Call it with `1000`. **Check:** the output includes `error: chapter number is too large`.
+1. Call `newChapter(2, "", 18)` in `main` and print the error. **Check:** `error: chapter title is empty` is printed.
+2. Call `newChapter(2, "Home", 0)`. **Check:** the terminal prints `error: chapter needs at least one page`.
+3. Add a rule after the others: a number above `999` returns `chapter number is too large`. Call it with `1000`. **Check:** printing stops with `error: chapter number is too large`.
 4. Move the good call into its own function so `main` stays short. **Check:** the output is unchanged, and `main` has one call that prints.
 5. Remove the bad calls when you are done. **Check:** `go run .` prints only `Chapter 1: Arrival (20 pages)`.
 

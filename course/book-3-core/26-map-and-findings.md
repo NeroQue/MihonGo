@@ -13,7 +13,11 @@ You also write three findings. A **finding** is one sentence about a real proble
 
 The work happens in `~/code/mihongo-original`. Nothing in `course/app` changes. The reference app keeps its own layers under `internal/`, and you will compare jobs, not code.
 
+Without this list, the next twelve lessons are a pile of files with no owners. A finding you cannot point at is a feeling, and a feeling fails at the design review in Book 6.
+
 ## Type this
+
+The lab is two commands. `go list` answers which packages exist. `find` answers how much code each one holds. Run both before you open a file, or the folder names decide your map.
 
 Two commands answer two questions. `go list ./...` asks the Go tool for the import path of every package under the current folder. The three dots mean this folder and every folder below it, so you do not name each one by hand. `find internal pkg -name '*.go'` lists the files instead, which shows how much code each folder holds.
 
@@ -71,17 +75,31 @@ The shape is what matters: one command, one UI, one library, three source packag
 
 `go list ./...` reads `go.mod` for the module name, then walks the folders. Every folder with a `.go` file becomes a line. The prefix `github.com/NeroQue/MihonGo` is the module path, and `internal/app` is the package inside it.
 
+The three dots are not a path. `./...` means the current folder and everything below it, so run it from the clone. Run it one folder up and Go answers `no Go files` or lists your own module, which looks like a broken clone and is only a wrong working folder.
+
 ### Step 2: `internal` is a fence
 
 Go refuses an import of an `internal` package from outside the module. The original uses that fence on purpose: `internal/library` is not a public API, so it can change without breaking other people. `pkg` has no fence, which means those packages are meant to be reused.
+
+The fence only works if you keep it. Copy a type out of `internal/` into your own code and you have frozen one version of it; import it from outside the module and Go stops with `use of internal package ... is not allowed`. That error means the fence did its job.
 
 ### Step 3: names tell you the job, files tell you the cost
 
 A package name is a claim. `internal/library` claims to own the library. Open one file there and test the claim. If a file named `store.go` also draws widgets, the package has two jobs, and that is a finding, not a style opinion.
 
-### Step 4: a finding needs a file and a line
+Test the claim with an import list, not with the folder name. A package whose files import `fyne` and also open files has a mixed job, whatever it is called. Write that in the map. The cost of a mixed package is a test that needs a window, and a window cannot run on the build machine.
+
+### Step 4: the map is finished when every package has one line
+
+Count the lines from `go list ./...` and count the lines in `notes/map.md`. The two numbers must match. A package you skipped is the one you will not understand when it fails, and the count is the only cheap proof that nothing is missing.
+
+Read the map once from top to bottom. If two lines claim the same job, one package is misnamed or one job is split. That is the second finding, and it matters as much as a broken save.
+
+### Step 5: a finding needs a file and a line
 
 A finding has the form `F-01: internal/library/store.go:88: the save truncates the file before the write. Severity: high.` The file and line let another person check you. The severity says what breaks if nobody fixes it: data loss is high, a slow screen is low.
+
+A line number that does not exist is worse than no line number, because the reader trusts it and finds nothing. Open the file before you write the number. `various` and `messy` are not findings: they cannot be fixed, so nobody can act on them.
 
 ## Your turn
 

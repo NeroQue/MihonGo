@@ -92,11 +92,15 @@ The first line is the **module path**. It is the name other Go code uses to impo
 
 The empty line between them is part of the format. Keep it.
 
+If the file holds only the module line, or the Go line names an older release, the command did not finish. Delete the file with `rm go.mod` and run `go mod init` again, because a half-written module file breaks every later command in this folder.
+
 ### Step 3: why `example.com`
 
 `example.com` is a placeholder. The Go tool never downloads it. It only needs a name that nobody else uses.
 
 If you later publish the code, change the first line to a path you own, such as `github.com/yourname/yomu`. Do it before you import your own packages, because every import uses the module path.
+
+The domain is a name, not a web address. Go never looks it up, so `example.com` works offline. A real domain is only needed when other people import the module through the network, and that is not a beginner step.
 
 ### Step 4: what `go list -m` proves
 
@@ -109,6 +113,8 @@ go: cannot find main module, but found .git/config in /home/you
 ```
 
 That error means the working directory has no `go.mod`. Run `pwd`, then `cd` back to `~/code/yomu`.
+
+The answer comes from the nearest `go.mod`, not from the folder you think you are in. If it prints a path you did not choose, an older module file sits in a parent folder and `go mod init` fails with `go.mod already exists`.
 
 ### Step 5: `command not found`
 
@@ -123,6 +129,8 @@ On Linux the `export` line in `~/.profile` does it. `~/.profile` is a text file 
 If `go version` prints something older than 1.23, another copy of Go is earlier on `PATH` or installed in the same folder.
 
 Remove the old folder with the first `sudo rm -rf` line above, install the current archive, and open a new terminal. `go version` must show the new number before you continue.
+
+Two copies on one machine is the usual cause. The version number is the proof: if it did not change after the install, the terminal is still finding the old copy, and every later lesson breaks in a way that looks unrelated.
 
 ## Your turn
 
@@ -142,10 +150,10 @@ Remove the old folder with the first `sudo rm -rf` line above, install the curre
 
 ## If it fails
 
-- **`go: command not found`:** `PATH` does not list the Go folder. Windows: run the installer again and keep the option that adds Go to `PATH`. macOS: add `export PATH=$PATH:/usr/local/go/bin` to `~/.zshrc`, then run `source ~/.zshrc`. Linux: repeat the install commands and open a new terminal.
+- **`go: command not found`:** `PATH` does not list the Go folder. Windows: run the installer again and keep the option that adds Go to `PATH`. macOS: add `export PATH=$PATH:/usr/local/go/bin` to `~/.zshrc`, then run `source ~/.zshrc`. Linux: repeat the install commands, then start a fresh terminal window.
 - **`go.mod already exists`:** nothing is broken. The file is there from an earlier run. Open it and read the first line.
 - **`command-line-arguments` instead of your module path:** you are not inside the module folder. Run `pwd` and `cd ~/code/yomu`.
-- **The version is below 1.23:** an older Go is still installed. Remove `/usr/local/go`, unpack the current archive again, and open a new terminal.
+- **The version is below 1.23:** an older Go is still installed. Remove `/usr/local/go`, unpack the current archive again, and start a fresh terminal window.
 - **`tar: Cannot open: No such file or directory`:** the archive name in `~/Downloads` differs from the pattern. Run `ls ~/Downloads` and type the real file name.
 
 ## Next

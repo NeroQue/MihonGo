@@ -3,27 +3,29 @@
 **Time:** 75 min
 **Builds on:** [Lesson 54 — Reader state and paging](../book-5-product/54-reader-state.md). You need: a series ID, a chapter ID, the current page and the page count.
 
-A bookmark is a strong reference to one page. It is not a copy of the image and not a saved page number without context. It needs the series, the chapter and the page, because a chapter can be replaced and a series can be merged.
-
-The page number must fit the current chapter. Page zero is not a page. A bookmark on page 12 of a chapter that now has 10 pages is an orphan. Orphans are not errors; they are cleanup work.
-
-A note is optional. Trim it, cap it and store it as plain text. Do not render HTML from a note. The reader wrote the text; show it as text.
-
 ## What you build
 
-Progress remembers a page. A bookmark remembers a page the reader wants to find again, and a note remembers why. They are different records with different lifetimes: progress changes on every page turn, and a bookmark stays until the reader removes it.
+Progress remembers one page. A bookmark remembers a page the reader wants to find again, and a note remembers why. They are different records with different lifetimes: progress changes on every page turn, and a bookmark stays until the reader removes it.
 
-The note is free text, so it needs the same boundary rules as any input: a size limit, a trim, and a stable order when several notes share a page.
+A bookmark is a strong reference to one page: series, chapter and page. A page number alone is useless across chapters, and a chapter alone cannot reopen the exact page. A chapter can also be replaced or shortened, so the reference needs a check against the current length.
 
-The app files are `internal/domain/domain.go` and `internal/reader/state.go`. The lab adds two bookmarks to one chapter, sorts them, and rejects one that is too long.
+`Ref` is that reference. `Bookmark` pairs it with a note. `Store` keeps the bookmarks in a map keyed by `Ref.Key()`. `Validate` refuses an empty ID or page zero, `Set` trims and caps the note, `Get` reads one bookmark back, `Len` counts them, and `Cleanup` removes the orphans.
+
+A note is plain text. Trim it, cap it, and show it as text. Rendering HTML from a note is a hole the reader never asked for.
+
+Orphans are not errors. A chapter that shrank leaves a bookmark on a page that no longer exists. The cleanup removes it and reports the keys, so the screen can say what went.
+
+The app files are `internal/domain/domain.go` and `internal/reader/state.go`. The lab adds three bookmarks, rejects one bad page, reads one back, then cleans up an orphan.
 
 ## Type this
 
-The lab saves two bookmarks, updates the note on one, rejects page zero, then removes the bookmark whose chapter no longer exists.
+The lab saves three bookmarks: two on the same page, so the second must update the first, and one on a chapter that will disappear. `Ref` carries the series, chapter and page, `Bookmark` pairs a `Ref` with the note, and `Store` keeps them in a map. `Validate` refuses a missing ID, a page below one, and a page past `maxPage`.
 
-`Ref` names one page: series, chapter and page number. `Bookmark` pairs that reference with a note. `Cleanup` removes the bookmarks whose chapter is gone and returns their keys. You have the reader position from Lesson 54 and the progress store from Lesson 57.
+`Key` turns the reference into one string, and `Set` stores under it. That is why a second save on the same page updates the note instead of adding a row. `Set` validates first, then trims the note and counts its runes before storing, so a rejected note never lands in the map.
 
-The counts show the rules. An update keeps the total at two. The invalid page is refused with its message. The cleanup removes exactly one bookmark and reports `s1/c2/1`, so the caller can say what it deleted.
+`Get` returns a bookmark and a boolean, which is the difference between "no bookmark" and "a bookmark with an empty note". `Len` counts the entries, and `Cleanup` deletes the orphans and returns their keys.
+
+Read `saved=3` and then `updated=3`. The second save to page 2 must update the note, not add a row. A count of 4 means the key changed between the two saves, and `Get` would then miss the page the reader just marked.
 
 ```go
 package main
@@ -148,25 +150,41 @@ remaining=1
 
 ## How it works
 
-### Step 1: a bookmark names its chapter and page
+### Step 1: `Validate` refuses a page that cannot exist
 
-`ChapterID` plus `Page` is the address. A page number alone is meaningless across chapters, and a chapter alone cannot reopen the exact page. The record also carries a label the reader writes.
+`Validate` checks three things in order: both IDs are present, the page is at least one, and the page fits `maxPage` when the caller knows the length. Page zero is not a page, and a bookmark on it opens an empty screen.
 
-### Step 2: the sort is part of the value
+The `maxPage > 0` guard lets a caller validate before a chapter is open. Without it, a caller with no length would have to pass a fake number, and a real chapter of ten pages would reject page two.
 
-`Sort` orders by page, then by label. Two bookmarks on one page otherwise list in insertion order, which changes after a reload. A stable order makes the list usable and the test possible.
+### Step 2: `Key` gives the map one identity
 
-### Step 3: the note limit is in runes
+`Key` joins series, chapter and page with a slash, so one page in one chapter has one string. `Set` stores under that string, and `Get` looks up the same string. A key built from a different order in the two methods returns false forever, and the bug looks like a lost bookmark.
 
-`len([]rune(text)) > 500` counts characters, not bytes. A note with emoji or accents costs several bytes per character, and a byte limit rejects a note the counter says is fine.
+The separator has to be a character that cannot appear in an ID. The app uses IDs like `local:blue-hour`, which contain no slash, so the key cannot be ambiguous.
 
-### Step 4: trim, then store
+### Step 3: `Set` validates and trims before it writes
 
-`strings.TrimSpace` runs before the length check and before the save. A note of spaces passes a naive check and renders as an empty row. Trimming first makes the empty case an empty string and one rule easier.
+`Set` calls `b.Ref.Validate` first, then `strings.TrimSpace`, then counts runes with `len([]rune(...))`, and only then assigns into the map. A write before validation leaves a bookmark that the next load cannot explain.
 
-### Step 5: a bookmark is not progress
+The rune count matters. A note of 80 emoji is 80 characters to the reader and about 320 bytes to `len`, so a byte limit would reject notes the counter calls legal.
 
-`Reader` writes progress on every turn and writes a bookmark only when the reader asks. Code that treated a bookmark as a page save would move the Continue row whenever the reader marks a page to return to.
+### Step 4: `Len` and `Get` keep callers honest
+
+`Len` returns `len(s.items)`, and `Get` returns a `Bookmark` and a `bool`. The boolean is the part that callers forget: `ok == false` means no bookmark, while a bookmark with an empty note is a real record that the reader made.
+
+Returning a zero `Bookmark` without the flag would make "not saved" and "saved with no note" look the same, and the screen would then draw an empty note row for a page that was never bookmarked.
+
+### Step 5: `Cleanup` deletes while it ranges
+
+`Cleanup` walks the map and calls `delete` on the current key. Go allows a delete during `range`, and the deleted entry is not visited again. Collecting the keys first and deleting afterwards would work too, at the cost of a second slice.
+
+The `valid` map is the source of truth for which chapters still exist. A chapter missing from it is removed, and a page past its count is removed, so a replaced chapter does not leave a bookmark that opens nothing.
+
+### Step 6: a bookmark is not progress
+
+`Reader` writes progress on every turn and writes a bookmark only when the reader asks. Code that treated a bookmark as a page save would move the Continue row whenever the reader marked a page to return to.
+
+The two records also save at different times. Progress may be written on a timer; a bookmark is written on the click, because losing it is visible immediately.
 
 ## Your turn
 

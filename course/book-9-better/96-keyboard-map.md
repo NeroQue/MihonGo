@@ -11,7 +11,7 @@ In `course/app`, the key handler is `FromKey` in `internal/reader/input.go`. It 
 
 ## What you build
 
-A shortcut is a promise: one key, one action, every time. With a chain of `if` statements the promise is checked by reading the code, and the first duplicate key silently wins.
+A shortcut is a promise: one key, one action, every time. With a chain of comparisons the promise is checked by reading the code, and the first duplicate key wins without a word.
 
 The **registry** is a table from key to binding. `Bind` refuses a duplicate key and says which action already owns it. `Help` lists every binding in key order, so the help panel is generated from the same table the reader presses.
 
@@ -19,11 +19,11 @@ The app file is `internal/reader/input.go`. The lab binds four keys, tries a dup
 
 ## Type this
 
-Three actions are registered: `previous`, `next` and `page-down`. A fourth tries to take `Space`, which `page-down` already owns. `Bind` returns an error that names both actions and leaves the map unchanged, so the old shortcut keeps working.
+Three names carry this lesson. `Binding` is one row: an action ID, a label and a key. `Registry` owns the table of bindings and answers two questions, which action runs for this key and which keys exist. `Bind` adds a row and `Help` returns the rows as text.
 
-`Help` builds rows from the map and sorts them by key. Without the sort the rows would follow map order and change between runs. `Action` and `Label` come from one entry, so a row cannot show one without the other.
+`Bind` refuses a duplicate key and returns an error that names both actions. The map keeps the first binding, so the shortcut that already worked still works. `Help` sorts by key, so the panel reads the same on every run.
 
-The app file is `internal/reader/input.go`. Keep the help rows in the same table as the bindings. A separate help list drifts from the real keys within a week.
+Without the registry, the key handler is a long `switch` over key names. Two actions claim `Space`, the first one in the chain wins, and nobody can tell why the second shortcut never fires. The reader presses the key, sees nothing, and loses trust in every other key.
 
 ```go
 package main
@@ -116,23 +116,33 @@ Space | page-down | Page down
 
 ### Step 1: the key is the map key, the action is the value
 
-`byKey map[string]Binding` makes the lookup one operation and the duplicate check one line. A slice of bindings needs a scan on every press and a second scan on every bind.
+`byKey map[string]Binding` makes the lookup one operation and the duplicate check one line. A slice of bindings needs a scan on every key press and a second scan on every bind. Ten shortcuts make ten comparisons on each press, which is small, but the duplicate check is the part that hurts: a slice happily holds two rows for `Space`, and the second row fails with no error at all.
+
+The map makes the conflict impossible to store. That is the reason for the map, not speed.
 
 ### Step 2: a binding needs both halves
 
-`Action == "" || Key == ""` is refused. A binding with no action is a key that does nothing, and a binding with no key is an action the help table cannot show.
+`Action == "" || Key == ""` is refused. A binding with no action is a key that does nothing, and a binding with no key is an action the help table cannot show. Both reach the user as a shortcut that appears in the panel and fails on the keyboard.
+
+Rejecting them at `Bind` means the mistake appears in a test, at the call site, with the bad value in the error. Rejecting them later means a row in the help panel that lies.
 
 ### Step 3: the conflict message names both actions
 
-`%s conflicts with %s on %s` tells the reader what already uses the key. `duplicate key` alone leaves them to read the whole table and guess which one to rename.
+`%s conflicts with %s on %s` tells the reader what already uses the key. A message that only says `duplicate key` leaves them to read the whole table and guess which of the two to rename.
+
+The failed bind must not change the map. If you write the new binding first and check after, the old shortcut is gone and the duplicate wins, so the key that worked yesterday stops working after a config edit.
 
 ### Step 4: help is sorted by key
 
-`sort.Strings(keys)` gives one order, so the help panel does not reshuffle between builds. A map range would list the arrows in a different order on every render, which makes a screenshot of the help useless.
+`sort.Strings(keys)` gives one order, so the help panel does not reshuffle between builds. A map range lists the arrows in a different order on every render, which makes a screenshot of the help useless and makes a diff of two builds noisy.
+
+Sorting also gives the reader a way to scan: arrow keys together, letters together. The order is a small kindness that costs four lines.
 
 ### Step 5: the registry is data, not behaviour
 
-The registry stores strings and returns rows. It does not call the reader. That keeps the help panel and the key handler reading one source, and it lets a test prove every promise without a window or a key press.
+`Registry` stores strings and `Help` returns rows. It never calls the reader, so the help panel and the key handler read one source. A test can prove every promise without a window or a key press.
+
+If `Registry` called the reader directly, the test would need a window, and the help panel would need the same call path. The two would drift, and the panel would list a key that the handler no longer routes.
 
 ## Your turn
 

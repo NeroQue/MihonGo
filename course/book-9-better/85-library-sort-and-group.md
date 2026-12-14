@@ -15,17 +15,27 @@ The lab sorts five series, prints the groups and shows the fallback for an unkno
 
 ## What you build
 
-The library list has one order: whatever the store returned. A reader with 200 series wants the list sorted by status, then by unread count, then by title, and wants that order to stay the same after a reload.
+The library list has one order: whatever the store returned. A reader with 200 series cannot find anything in it, and the order can change between two loads because the store walks a map.
 
-A sort needs a **total order**: for any two items, the comparison says which one comes first, and the answer never depends on the order they arrived in. Two series with the same status, the same unread count and the same title break that unless one more field decides. The series ID is that field.
+Sorting fixes the reading order, but only when the comparison answers every pair. Two series can share a status, an unread count and a title. Without one more field, their order depends on the input, and the list jumps under the cursor on reload. The series ID decides that case, and it never changes.
 
-The app files are `internal/config/config.go` for the saved mode and `internal/ui/library.go` for the comparison. The lab sorts four series with the full chain of rules.
+**Sorting** puts a list in order by one rule. A **total order** gives one answer for every pair, including pairs that look equal. A **stable** sort keeps the incoming order of items that compare equal, which is what a second filter wants.
+
+Grouping is a second view over the sorted list. A map holds the groups, but the headings come from a fixed list, so the sections never reorder themselves.
+
+The reader's choice is saved as text. A value from an older build, or a hand-edited config, must not stop the library from opening. `ParseSort` maps anything it does not know to `status`.
+
+`Series` is the row this lesson sorts, and `SortMode` is the saved choice. The app files are `internal/config/config.go` for the mode and `internal/ui/library.go` for the comparison and the groups.
 
 ## Type this
 
-The lab sorts five series and groups them by status. `less` is the one comparison the sort uses, so every mode shares a single order. `ParseSort` turns stored text into a known mode, and an unknown value falls back to `status` instead of failing. You have `Series` and its status field from Lesson 28, and the sorted library from Lesson 48.
+The lab sorts five `Series` values and groups them by status. `less` is the one comparison every mode shares: status rank, then unread count, then title, then updated time, then ID. `statusRank` turns a status name into a number, so `ongoing` comes before `paused` instead of following the alphabet.
 
-Read `titles` to see what is printed: a joined list in sorted order. The last line shows the fallback, which is what keeps a save file with an old sort value safe to load.
+`SortMode` is the saved choice: a string with three legal values and a default. `ParseSort` turns stored text into a `SortMode` and returns `SortStatus` for anything else, so an old config cannot break the screen.
+
+`titles` joins names for printing. It keeps `main` short and shows the order as one line the reader can check by eye.
+
+Read the output in this order: the full sorted list, one line per group, then the fallback for `bogus`. If the last line prints `bogus`, the parser is casting the string instead of checking it, and a bad config will reach the screen.
 
 ```go
 package main
@@ -130,10 +140,6 @@ func main() {
 }
 ```
 
-The comparator checks status first, then unread count, then title, then updated time, then ID. Each field answers a different question. The ID is not visible in the list, but it decides the rare exact tie.
-
-`ParseSort` returns `SortStatus` for an empty or unknown value. That is a shared default, not a silent guess about what the reader meant. If the saved value is `title`, it returns `title`; if it is `bogus`, it returns `status`.
-
 ## Run this
 
 ```bash
@@ -154,23 +160,35 @@ invalid sort fallback: status
 
 ### Step 1: `statusRank` turns a name into a number
 
-`ongoing` ranks 0, `paused` 1, `completed` 2, and anything else 3. A string comparison would put `completed` before `ongoing` because `c` comes before `o`, which is the wrong reading order. The rank is a decision, written down in one place.
+`ongoing` ranks 0, `paused` 1, `completed` 2, and any other status 3. Comparing the words would put `completed` first, because `c` comes before `o`. The reader expects active series at the top, so that order is a decision, and this function is where the decision is written down.
 
-### Step 2: each tie-breaker answers one case
+The `default` arm matters. A store from an older build can hold a status this lesson never saw. Rank 3 sends that row to the end instead of dropping it or panicking, so one unknown value cannot break the whole list.
 
-Unread count descending, then title in lower case, then the later update, then the ID. Each line handles the case where every earlier rule returned equal. Removing the last line makes the order depend on the input order, and the list then jumps on reload.
+### Step 2: `less` answers one pair at a time
+
+`sort.SliceStable` calls `less(sorted[i], sorted[j])` for the pairs it needs. The function returns true only when the first argument must come before the second. Each `if` handles the case where every earlier rule returned equal: status, then unread count (`a.Unread > b.Unread` puts more unread first), then title, then the later update, then `a.ID < b.ID`.
+
+The comparator must be strict. With `<=` on equal items, both directions return true, and the sort then produces a wrong order that changes between runs.
 
 ### Step 3: `ToLower` before comparing titles
 
-`strings.ToLower` makes `blue hour` and `Blue Hour` sort together. A byte comparison puts every capital before every lower-case letter, so the list splits into two groups by accident of spelling.
+`strings.ToLower` is applied to both titles before the `<`. A byte comparison puts every capital letter before every lower-case letter, so `Blue Hour` sorts before `ash`, which is the wrong order for a reader looking for titles.
 
-### Step 4: sort a copy
+Lower-case is enough here. Trimming spaces or removing accents would be a different rule, and one the reader has not asked for.
 
-`slices.SortFunc` on the store's slice changes the store. The library screen may hold that slice in another goroutine, and a sort while it is read is a data race the detector will report. Copy, then sort, then return.
+### Step 4: sort a copy, not the store
 
-### Step 5: the mode comes from the config
+`sorted := append([]Series(nil), library...)` copies the slice, then `sort.SliceStable` reorders the copy. The store still holds its own slice, and the library screen may read it from another goroutine. Sorting the shared slice in place is a data race, and `go test -race` fails on it rather than warning.
 
-The saved sort mode is a string in the config, and its zero value must be valid. A missing field decodes to `""`, so the loader maps `""` to `status`. A mode the app does not know is rejected at the boundary, not in the comparison function.
+The copy also leaves `library` in its original order, which is what the printed groups are built from. A sort that writes through to the store would make the demo pass today and lose rows tomorrow.
+
+### Step 5: groups follow a fixed list
+
+The loop walks `[]string{"ongoing", "paused", "completed"}` and appends each match. Ranging over a map would give a different heading order on each run, and the reader would watch the sections move on every redraw.
+
+An empty group is skipped by `if len(group) > 0`, so a library with no paused series shows two headings instead of a third heading with a blank line under it.
+
+The saved mode is read at the edge. `ParseSort` runs once on the config value, and the rest of the screen receives a `SortMode` it can trust. Checking the string inside `less` would repeat the same test on every pair.
 
 ## Your turn
 

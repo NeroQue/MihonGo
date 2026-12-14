@@ -13,9 +13,13 @@ The lab builds its own folder and its own CBZ in a temporary directory, scans bo
 
 ## Type this
 
-A local chapter has two shapes: a folder of images, or a ZIP file with a `.cbz` name. Both give an ordered list of page names. The order is natural, so `2.jpg` comes before `10.jpg`.
+A local chapter has two shapes: a folder of images, or a ZIP file with a `.cbz` name. Both must give the same ordered list of page names, because the reader does not care which shape it opened.
 
-This program scans a folder and a CBZ it creates in a temporary folder. In the app, the code goes in `internal/formats/formats.go`; the `PageRef` it returns is in `internal/domain/domain.go`.
+The order is natural, not alphabetical. `2.jpg` comes before `10.jpg`. Sort the names as plain text and page 2 lands after page 10, so the reader moves backwards at the start of every chapter.
+
+`scanFolder` lists a folder with `os.ReadDir`. `scanCBZ` reads the archive directory with `zip.OpenReader`. `isImage` decides what counts as a page. `lessNatural` orders two names. The program builds its own folder and CBZ under a temporary path, so one `go run main.go` needs no setup.
+
+In the app, the code goes in `internal/formats/formats.go`. The `PageRef` it returns is in `internal/domain/domain.go`.
 
 ```go
 package main
@@ -135,21 +139,29 @@ cbz: 1.jpg 2.jpg 10.jpg
 
 `isImage` looks at the extension in lower case, so `.JPG` and `.jpg` both pass. `scanFolder` keeps only files, never folders, and only names that pass the filter. Sorting a short list of real pages is cheaper than sorting every entry and removing some later.
 
+The `e.IsDir()` check runs before the extension test. Remove it and a folder called `pages.jpg` enters the list, then fails when the reader tries to open it as an image.
+
 ### Step 2: a natural comparison needs two numbers
 
 `lessNatural` takes the base name, drops the extension, and tries `strconv.Atoi`. When both names are numbers, it compares the numbers, so `2.jpg` comes first. When either name has no number, it compares the text, so an extra page called `cover.jpg` lands somewhere stable instead of jumping between runs.
+
+Numbers with leading zeros compare equal after `Atoi`, so `007.jpg` and `7.jpg` keep the order the folder gave them. That is stable, which is what the reader needs.
 
 ### Step 3: the zip directory is enough to list pages
 
 `zip.OpenReader` reads the central directory at the end of the archive and gives one entry per file. No page bytes are read. `f.FileInfo().IsDir()` skips folder entries, which some archivers add. `filepath.Base(f.Name)` drops a folder inside the archive, so `chapter/002.jpg` becomes `002.jpg` and matches what a loose folder would give.
 
+Without `filepath.Base`, the name keeps `chapter/` in front and the reader's image loader looks for the file in the wrong folder. The archive opens, the list has three names, and every page is blank.
+
 ### Step 4: a limit protects memory
 
-An archive is a file from the internet. It can claim a million entries while being a few kilobytes. A `maxEntries` check before the loop keeps the app from building a slice it cannot hold, and it fails with a clear message instead of an out-of-memory kill.
+An archive is a file from the internet. It can claim a million entries while being a few kilobytes. A `maxEntries` check before the loop keeps the app from building a slice it cannot hold, and it fails with a clear message instead of an out-of-memory kill. The limit is a product decision, so pick a number a real chapter cannot reach. The app then refuses a hostile archive before it opens a single page, which is the cheapest place to say no.
 
 ### Step 5: indexes are assigned after the sort
 
 The page number in a file name is not the index. `Index: i` in the sorted loop gives `0, 1, 2` even when the names are `1.jpg, 2.jpg, 10.jpg`. The reader uses the index to move one page forward, so a gap or a repeated value turns into a page that never appears.
+
+Counting from one is the easy mistake. The first Left press then shows a page that does not exist, and the reader thinks the chapter is broken.
 
 ## Your turn
 

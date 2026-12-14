@@ -9,9 +9,11 @@ Lesson 11 saved one line of text. To load it back, the program would have to spl
 
 **JSON** is a text format for structured data. A value has named keys, so nothing depends on the position of a field or on a separator that a title might contain.
 
-Go can turn a struct into JSON and JSON back into a struct. The app keeps its boundary in `internal/library/store.go`: the file record type, the runtime type, and the conversion between them.
+Go can turn a struct into JSON and JSON back into a struct. The lab declares `Chapter` with a tag on each field, writes it to `chapter.json`, and reads it back into a second value. The app keeps its boundary in `internal/library/store.go`: the file record type, the runtime type, and the conversion between them.
 
 ## Type this
+
+The program declares `Chapter` with three tagged fields, then prints the JSON and reads it back.
 
 A **struct tag** is the text in backticks after a field. `json:"number"` tells the encoder which key to write. Without a tag the key would be the field name `Number`, with a capital letter, and the file would not match the one in Book 3.
 

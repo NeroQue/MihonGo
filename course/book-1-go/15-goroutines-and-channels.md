@@ -103,6 +103,8 @@ The last line can move by 10 ms on a busy machine. What matters is that it is ne
 
 Call `search("Local", 50ms)`, then `search("MangaDex", 60ms)`, then the slow one. Each call sleeps, so the waits add: 50 + 60 + 70 = 180 ms. Nothing is computed during that time. The program is asleep, not busy.
 
+One slow source holds up every source after it. Add a source that waits two seconds and the local answer, ready in 50 ms, still reaches the screen two seconds late. The cost is paid by the reader, who sees an empty list while the fastest source has already answered.
+
 ### Step 2: start a function beside you
 
 ```text
@@ -133,6 +135,8 @@ The buffer of three means each send completes even when the receiver is not read
 
 ### Step 5: receive once per source
 
+This loop is where the speed becomes visible, and where a wrong count hangs the program. `for i := 0; i < 3; i++` receives three values, so the bound has to match the number of sources; leave a stale `2` and the third send has nowhere to go, and the program stops with `all goroutines are asleep`.
+
 ```text
 for range names {
 	results = append(results, <-ch)
@@ -146,6 +150,8 @@ Receiving in a loop is how you avoid guessing which source finishes first. The c
 ### Step 6: the order you get back
 
 The results arrive in finish order: Local (50 ms), MangaDex (60 ms), Slow Site (70 ms). That happens to match the input order here, because the delays increase.
+
+`searchAll` appends whatever `<-results` hands it, so the order is the order of finishing. Swap the two delays and the printed lines swap with them, while the code does not change.
 
 Change the delays and the order changes. This is a real property of the design, not a bug. If a screen needs a fixed order, sort after collection, or keep each result at its input index in the slice.
 

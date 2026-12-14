@@ -73,23 +73,23 @@ docs/v1-scope.md
 
 ### Step 1: seven stops, ten minutes
 
-Seven stops at roughly eighty seconds each fits the time. A demo with fifteen stops runs long, and the last four get skipped. The stops are promises, not features: "opens a local folder as covers" is a promise, "has a grid" is a feature.
+Seven stops at roughly eighty seconds each fills the time. A demo with fifteen stops runs long, and the last four get skipped by the person watching. `docs/DESIGN-NOTES.md` holds the seven promise sentences; each one is a promise the app keeps, not a feature it has. "Opens a local folder as covers" is a promise. "Has a grid" is a feature, and nobody can judge it.
 
 ### Step 2: a stranger watches
 
-One person who did not write the app watches and writes one sentence per stop saying what it proved. Their sentence is the honest version of your intent. When they write "it opened a folder" for the stop you meant as "it remembers the folder", the demo is missing a restart.
+One person who did not write the app watches and writes one sentence per stop saying what it proved. Their sentence is the honest version of your intent. When they write "it opened a folder" for the stop you meant as "it remembers the folder", the demo is missing a restart, and the note in `docs/QA.md` is the evidence. A listener who cannot say what a stop proved has seen a feature, not a promise.
 
 ### Step 3: the first unanswered question is the gap
 
-Write down the first question you could not answer. Do not answer it from memory after the demo. It names a real gap, and the gap goes into the scope document or into a fix. A demo that answers every question has not been tested.
+Write down the first question you could not answer, in the words it was asked. Do not answer it from memory after the demo; that answer is a guess with a confident tone. The question names a real gap, and the gap goes into `docs/v1-scope.md` or into a fix before the next demo. A guess written down later cannot be checked, and it looks like a decision the next demo repeats.
 
 ### Step 4: a limitation is a sentence, not a feature
 
-If version 1 does not merge duplicate series, write that. Adding a half-built merge to hide the gap creates a second problem. The scope document exists so a limitation is a decision, not a surprise.
+If version 1 does not merge duplicate series, write that sentence in `docs/v1-scope.md`. Adding a half-built merge to hide the gap creates a second problem and hides the first. The scope document exists so a limitation is a decision a reader can find, not a surprise in the middle of the demo.
 
 ### Step 5: the scorecard is the check
 
-`docs/SCORECARD.md` lists each promise and the evidence for it: a test name, a command, a screenshot of the state. A promise with no evidence is a wish. The scorecard turns the demo into a checklist you can run again after the next change.
+`docs/SCORECARD.md` lists each promise and the evidence for it: a test name, a command, the number it printed. `go test -race ./...` is evidence; "feels fast" is not. A promise with no evidence is a wish, and the scorecard turns the demo into a list you can run again after the next change. A reader who repeats the command gets the same answer, or finds the change that moved it. A row with no command cannot be repeated by anyone else, so it proves nothing.
 
 ## Your turn
 

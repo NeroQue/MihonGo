@@ -19,6 +19,8 @@ The button needs a function that runs later, when the user clicks it. That funct
 
 The label must be one object, not one string. You create it once, then call `SetText` on it. Fyne redraws that object.
 
+Without the closure the count would have to live in a package-level variable, so a second counter on the same screen would share it. The closure keeps each count beside the button that owns it, which is the shape every later screen uses.
+
 Replace all of `main.go` with this:
 
 ```go
@@ -89,6 +91,8 @@ label := widget.NewLabel("Covers: 0")
 
 The pointer is the reason the callback can change what you see. A copied label would change and be thrown away.
 
+A label you never store is still drawn, but no variable points at it, so there is nothing to call `SetText` on. The text on the screen then never changes and no error appears.
+
 ### 3. The button takes a function
 
 ```go
@@ -104,11 +108,15 @@ add := widget.NewButton("Add cover", func() {
 
 ### 4. The closure keeps `count` alive
 
+Write the callback as a separate function and `count` is no longer in scope, so the build stops with `undefined: count`. The closure is what keeps the variable reachable after `main` has moved on.
+
 The function inside `NewButton` uses `count` and `label`, both declared in `main`. Go keeps those two variables alive for as long as the closure exists, which is as long as the button exists.
 
 This is why `count++` works on the second click. The closure does not get a fresh copy of `count` each time. It sees the same variable, already increased.
 
 ### 5. The layout decides the order
+
+The order inside the container is the order on the screen. Swap the two arguments and the button sits above the label, and no error is printed because the program did what it was told.
 
 ```go
 container.NewCenter(container.NewVBox(label, add))

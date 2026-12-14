@@ -5,7 +5,7 @@
 
 Offline use is not only reading a downloaded page. The reader can also change progress, add a bookmark or mark a chapter read while the network is down. Those changes must reach the store later without overwriting a newer change from another device.
 
-This lesson uses two guards. An idempotency key makes a replay harmless: the server remembers a key it already applied. A base version makes a conflict visible: an operation built from version 1 cannot apply to version 2. The queue keeps the operation until it applies or the reader resolves the conflict.
+Two guards make the case safe. An idempotency key makes a replay harmless: the server remembers a key it already applied. A base version makes a conflict visible: an operation built from version 1 cannot apply to version 2. The queue keeps the operation until it applies or the reader resolves the conflict.
 
 ## What you build
 
@@ -104,23 +104,33 @@ value=done version=3
 
 ### Step 1: the base version is the whole mechanism
 
-`if op.Base != current { return current, "conflict" }` is the check. The client sends the version it read, so a change built on an old read cannot overwrite a newer one. Last write wins without a base version, and the lost change is invisible.
+`if op.Base != current { return current, "conflict" }` is the check. `Base` is the version the client read before it started editing. A change built on an old read cannot overwrite a newer one.
+
+Last write wins without `Base`, and the lost change is invisible: the reader edits the title on a phone, the laptop saves a rating, and one of the two disappears. The version is small, but it is the only record of what the client had seen.
 
 ### Step 2: duplicates are recognised, not applied twice
 
-`Applied[op.Key]` holds the operation ID. A retry after a timeout sends the same ID, and the second arrival returns `duplicate` with the current version. Applying it twice would bump the version for one change and make every other client conflict.
+`Applied[op.Key]` holds the operation ID. A retry after a timeout sends the same ID, and the second arrival returns `duplicate` with the current version. Applying it twice would bump the version for one change and make every other client conflict on its next save.
+
+The check comes before the version check. A replay carries an old `Base`, so a version test first would report a conflict that never happened, and the client would drop a change that already landed.
 
 ### Step 3: the version rises only on a change
 
 `current + 1` runs inside the success branch. A bump on a conflict teaches the client that its change landed, and the next retry then matches a version that never changed.
 
+The version is per record, not per server. One global counter makes every save on every record conflict with every other, and the reader cannot save a chapter that nobody else touched.
+
 ### Step 4: the client keeps the losing change
 
-A `conflict` returns both the server version and its value. The client needs both to show the reader a choice or to merge. Returning only an error throws away the reader's edit, which is the outcome the lesson exists to prevent.
+A `conflict` returns both the server version and its value. The client needs both to show the reader a choice or to merge. Returning only an error throws away the reader's edit, which is the outcome this lesson exists to prevent.
+
+Without the value, the client cannot show the two versions side by side and has to pick one blind. The value in the answer is the server's, and the reader decides which title to keep.
 
 ### Step 5: the queue is per record and ordered
 
-Offline changes are queued per record, in the order the reader made them. A single global queue mixes records and sends an older change after a newer one. Per-record order is the smallest guarantee that makes the base version meaningful.
+Offline changes are queued per record, in the order the reader made them. A single global queue mixes records and sends an older change after a newer one, so a rename made at noon lands after a rename made at six.
+
+Per-record order is the smallest guarantee that makes `Base` meaningful. Two records can be sent in parallel because they never share a version, and the queue keeps each record's order.
 
 ## Your turn
 

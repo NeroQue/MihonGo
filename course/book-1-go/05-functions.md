@@ -73,6 +73,8 @@ Read it in four pieces. `func` starts a function. `label` is the name. The brack
 
 The parameters have names too. Inside the body, `title` and `pages` are variables. They are filled at the moment of the call, not when you write the code.
 
+Leave the result type off and `first := label("Arrival", 20)` stops with `label(...) used as value`. The compiler checks the signature before it reads the body, so a wrong promise is caught at the call.
+
 ### Step 2: `return` hands one value back
 
 ```go
@@ -83,11 +85,15 @@ return fmt.Sprintf("Chapter: %s (%d pages)", title, pages)
 
 Every path through a function with a result must return one. If you delete the `return`, the compiler says `missing return`.
 
+Leave out `return` and the compiler stops with `missing return`. The error points at the closing brace, because that is where the function ends without a value.
+
 ### Step 3: `Sprintf` builds text, `Println` prints it
 
 `fmt.Sprintf` works like `fmt.Printf`: it fills `%s` with the title and `%d` with the page count. The difference is the result. `Sprintf` returns a string. `Printf` writes to the screen.
 
 `label` does not print. That is the point. A function that returns text can be printed, saved to a file, or put in a window later. A function that prints can only print.
+
+A function that prints cannot be tested on its own. You can only read what appeared on the screen, so a wrong format inside `label` has to be checked by eye at every call.
 
 ### Step 4: the call fills the parameters
 
@@ -106,6 +112,10 @@ Two calls, one body. Change the format inside `label` and both lines change.
 `main` takes no parameters and returns nothing. Go calls it when the program starts. You have used it since Lesson 3.
 
 `label` is different: nobody calls it for you. Your code has to call it, or it never runs.
+
+A function nobody calls is not an error in Go. The program compiles, prints nothing and exits with no message. When the output is empty, count the calls in `main` before you change the function.
+
+Rename `main` and the program builds as a library. `go run .` then fails with `function main is undeclared in the main package`.
 
 ### Step 6: parameters are copies
 
@@ -126,6 +136,8 @@ which starts in Lesson 10.
 Pick a verb for the name and let the parameters say the rest. `label` is good.
 `doLabelForChapterWithPages` says the same thing with more noise. A reader
 should be able to guess what the function returns from its signature alone.
+
+A name that hides the job costs every reader a trip to the body. A wrong guess about the result turns into a bug at the call.
 
 ## Your turn
 

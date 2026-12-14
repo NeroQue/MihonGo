@@ -21,9 +21,11 @@ The app file is `internal/config/config.go`, beside the theme values from Lesson
 
 ## Type this
 
-A tone is two numbers, so the model stays small. `Clamp` brings a value back into range: brightness from 20 to 100, warmth from 0 to 100. It works on a copy and returns that copy, so the caller decides what to keep. `Overlay` turns the two numbers into a colour and an alpha, which is how transparent the layer is.
+A tone is two numbers, so the model stays small: `Tone` holds `Brightness` and `Warmth`. `Clamp` brings a value back into range, brightness from 20 to 100 and warmth from 0 to 100. It works on a copy and returns that copy, so the caller decides what to keep. `Overlay` turns the two numbers into a colour and an alpha, which is how transparent the layer is.
 
 The program clamps a tone of 10 and 150, and the result is 20 and 100. It then prints the overlay for that tone and for two more cases. A brightness of 100 gives alpha 0, so nothing is drawn over the page.
+
+Without the clamp, a hand-edited config with brightness 0 turns every page black and the reader shows no error. The user blames the app, not the file.
 
 ```go
 package main
@@ -105,21 +107,29 @@ warm alpha: 80
 
 `Brightness` stays in `20..100` and `Warmth` in `0..100`. A brightness of zero turns the page black, and a warmth of 140 is outside the range the overlay formula was designed for. The floor of 20 keeps the page readable at the dimmest setting.
 
+The clamp belongs in the model, not in the slider. A config restored from an old backup never passes through a slider, so a slider-only clamp leaves brightness 5 in memory and the first page is black. Clamping on load and again on apply costs two comparisons.
+
 ### Step 2: dim comes from the distance to 100
 
 `(100 - Brightness) * 255 / 100` gives the alpha of a black overlay. At brightness 100 the alpha is 0 and the page is untouched. At 20 the alpha is 204, which is dark and still readable.
 
+The subtraction points the right way. `Brightness * 255 / 100` would make 100 fully black, so the brightest setting would hide the page. When the screen goes black at the top of the slider, check the order of that subtraction first.
+
 ### Step 3: warmth lowers blue more than green
 
-`green := 255 - Warmth*40/100` and `blue := 255 - Warmth*80/100` keep red at 255. Removing blue makes an image look warmer without tinting it orange. Removing all three equally would only darken it.
+`green := 255 - Warmth*40/100` and `blue := 255 - Warmth*80/100` keep red at 255. Removing blue makes an image look warmer without tinting it orange. Removing all three channels by the same amount would only darken the page, so the reader could not tell warmth from brightness.
+
+Red stays at 255 on purpose. A lower red value makes skin tones grey, and a manga page loses the warm paper look that the setting is named after.
 
 ### Step 4: the larger of the two effects wins
 
-`alpha = max(dim, warm)` uses one layer for both settings. Two layers double the compositing cost on every page. A reader who wants a warm night page gets one overlay, and the values are independent.
+`alpha = max(dim, warm)` uses one layer for both settings. Two layers double the compositing cost on every page and, worse, the page counter sits between them, so one value dims the text and the other does not. A reader who wants a warm night page gets one overlay, and the values stay independent.
+
+Without the maximum, the two values would need two passes over the page and each pass would use a different opacity. Without the minimum warmth alpha of 80, the warm preset at full brightness returns alpha 0 and looks exactly like the normal preset. The user presses the preset and sees nothing happen.
 
 ### Step 5: one path from config to the layer
 
-The slider writes the draft, Apply saves the config, and the reader reads the config when it builds a page. A second copy inside the reader drifts the first time a settings change is cancelled, and the reader then shows a value the config does not hold.
+The slider writes the draft, Apply saves `Config`, and the reader reads `Config` when it builds a page. A second copy of `Tone` inside the reader drifts the first time a settings change is cancelled. The reader then shows the wrong brightness, and the page dims even though Cancel was pressed. A restart fixes the display and hides the cause, which makes the bug hard to find later. Keep one `Tone` value in `Config` and pass it down.
 
 ## Your turn
 

@@ -3,25 +3,28 @@
 **Time:** 75 min
 **Builds on:** [Lesson 77 — The statistics report](../book-8-measure/77-statistics-report.md) and [Lesson 91 — Chapter read state](91-chapter-read-state.md). You need: page events with timestamps and the read-state rule.
 
-A reading goal is not one number. “Twenty pages a day” needs a day boundary. “One hundred pages a week” needs a week boundary. The reader may travel, so the boundary belongs to a timezone, not to the computer's current offset. A day also has a beginning and an end: at 10:00 the day is only part done, and the app must not call the goal failed yet.
-
-This lesson keeps timestamps in UTC and converts them to the goal's location only when it groups pages. That rule prevents the common bug where a page read at 02:00 UTC counts on a different local day for two users. The local date string is the bucket key. The week starts on Monday. Use `time.Date` in the target location to find midnight, because a day can be 23 or 25 hours long when the clocks change.
-
-The goal has two targets. The daily target is for the local day that contains `now`. The weekly target is for the local week that contains `now`. A page counts once in each total. The report also says whether the current day is partial. A partial day can be behind and still be on track; only a day that has ended can be called missed.
-
 ## What you build
 
-"Twenty pages a day" sounds like one number and hides three decisions: where a day starts, where a week starts, and what a partial day should say at ten in the morning.
+"Twenty pages a day" sounds like one number and hides three decisions: where a day starts, where a week starts, and what a partial day should say before noon.
 
-A goal has a daily count, a weekly count and a time zone. The time zone is stored, not read from the computer, because a reader who travels must keep the same day boundary. A partial day reports progress without calling the goal a failure.
+`Goal` holds the daily count, the weekly count and a location. `Entry` is one reading event with a time and a page count. `dayKey` turns a time into a local date string, and that string is the bucket. `startOfWeek` finds Monday in that location, and `report` adds the entries into today and into this week and says whether the day has ended yet.
+
+The location is stored, not read from the computer. A reader who travels must keep the same day boundary, and two users in different zones must not disagree about which day a page belongs to.
+
+A partial day reports progress without calling the goal failed. A goal judged at ten in the morning is a goal the reader learns to ignore, and then the feature is dead.
 
 The app files are `internal/config/config.go` for the two numbers and `internal/stats/stats.go` for the count. The lab counts three entries against a fixed clock and a fixed zone.
 
 ## Type this
 
-The lab counts entries against a fixed clock and a fixed zone. `Goal` holds a daily number, a weekly number and a location. `dayKey` turns a timestamp into a local date string, and that string is the bucket. `startOfWeek` finds Monday. `report` returns today's count, this week's count, and whether the day is partial. You have the page events from Lesson 76 and the report from Lesson 77.
+The lab counts entries against a fixed clock and a fixed zone. `Goal` holds the daily number, the weekly number and the location, and `Entry` is one event with a time and a page count.
 
-The clock in `main` reads 10:00, so the day is partial. A partial day reports `14/20` without calling the goal failed. Read `dayKey` last and check the zone argument: the date moves when the zone changes, and that is the bug this lesson prevents.
+`dayKey` formats a time in the goal's zone as `2006-01-02`, and `report` compares that string with today's key. `startOfWeek` walks back to Monday with `AddDate`, and the week ends seven days later, so next Monday is excluded from this week.
+
+`report` returns today's pages, this week's pages, and whether the day is still open. The clock in `main` reads 10:00, so the day is partial and the report says so instead of failing the goal.
+
+Read `dayKey` last and check the zone argument. The date moves when the zone changes, and that shift is the bug this lesson exists to prevent.
+
 
 ```go
 package main
@@ -119,23 +122,33 @@ weekly met: false
 
 ### Step 1: the day key is a string, not a time
 
-`t.In(loc).Format("2006-01-02")` gives one key per calendar day in one zone. Comparing formatted strings is cheaper than comparing times cut to midnight, and it cannot drift by an hour when the zone has a daylight-saving change.
+`t.In(loc).Format("2006-01-02")` gives one key per calendar day in one zone. Comparing formatted strings is cheaper than cutting times to midnight, and it cannot drift by an hour when the zone has a daylight-saving change.
+
+The zone comes from the goal, so the same timestamp lands in the same bucket for every reader with that goal. Reading the computer's offset instead would move a page read at 02:00 UTC onto a different local day for two users, and their counts would disagree.
 
 ### Step 2: the week starts on Monday
 
 `(int(local.Weekday()) + 6) % 7` maps Sunday to 6 and Monday to 0, and `AddDate(0, 0, -offset)` walks back to Monday. A week that starts on Sunday in one place and Monday in another makes the weekly number disagree with the calendar the reader uses.
 
+`time.Date` then rebuilds midnight in that location rather than subtracting hours. A day can be 23 or 25 hours long when the clocks change, and hour arithmetic fails on exactly those two days.
+
 ### Step 3: the week has an end as well as a start
 
 `end := start.AddDate(0, 0, 7)` excludes entries from next week. Without the end, an entry dated next Monday counts in this week as well as the next one, and the weekly total grows by a day that has not happened.
 
+The comparison is `!local.Before(start) && local.Before(end)`, which includes midnight on Monday and excludes midnight on the next Monday. Using `<=` on the end would count one page twice in two different weeks.
+
 ### Step 4: `partial` is a state, not an excuse
 
-The function returns `partial` when the period is still running. The screen shows `12 of 20 pages` and not `goal missed`. A goal judged at 10 a.m. is a goal the reader learns to ignore.
+`report` returns `partial` when the day is still running. The screen shows `14 of 20 pages` and not `goal missed`. A goal that reports failure at ten o'clock is a goal the reader stops reading, and a number nobody reads fails at the one job it had.
+
+The flag is computed from `now` and the next midnight in the goal's zone, so it stays correct across a zone change and across a clock change.
 
 ### Step 5: zero means no goal
 
-`DailyGoal: 0` is a valid config and means the reader set nothing. A negative or absurd value is rejected at the config boundary, so the report never divides by a goal that cannot exist. Validation belongs to the loader, and the report trusts its input.
+`Daily: 0` is a valid config and means the reader set nothing. A negative or absurd value is rejected at the config boundary, so the report never divides by a goal that cannot exist.
+
+Validation belongs to the loader, and `report` trusts its input. Two places validating the same number is how the two rules drift apart, and then a saved value passes one check and fails the other.
 
 ## Your turn
 

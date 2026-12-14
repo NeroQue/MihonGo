@@ -15,11 +15,11 @@ In the app, this is `internal/ui/router.go`.
 
 ## Type this
 
-A **route** is one screen name plus an optional ID. The name is a string such as `library`, `series` or `reader`. The ID says which series or chapter, so the series screen can reload after the reader comes back from a chapter.
+`Route` is one screen name plus an optional ID. The name is a string such as `library`, `series` or `reader`. The ID says which series or chapter, so the series screen can reload after the reader comes back from a chapter.
 
-The router keeps a **stack**, a list where the last item added is the first item removed. `Go` pushes a route. `Back` pops one. `Replace` swaps the top route, so clicking a tab does not grow the stack.
+`Router` keeps a **stack**, a list where the last item added is the first item removed. `Go` pushes a route, `Back` pops one, and `Replace` swaps the top route so a tab click does not grow the stack. `Current` reads the top route and `Depth` reports how many routes are held.
 
-Two rules make the stack safe. The first route is always `library` and never leaves. `Back` returns `false` when only that route is left, instead of emptying the stack and panicking on the next `Current`.
+Two rules make the stack safe. The first route is always `library` and never leaves. `Back` returns `false` when only that route is left. Drop that check and the next `Current` reads an empty slice and panics with `index out of range [-1]`, which is the failure the whole design is built to prevent.
 
 ```go
 package main
@@ -108,7 +108,7 @@ type Route struct {
 
 Two fields cover every screen in this app. The library needs no ID. The series screen needs a series ID. The reader needs a chapter ID. When a screen needs two IDs later, add a second field then, not now.
 
-A `string` for `Kind` is a choice with a cost. A typo such as `"Serie"` compiles and produces a screen that never matches. Book 5 keeps the strings and adds a test per route; Book 9 can replace them with constants if the typos become real.
+A `string` for `Kind` is a choice with a cost. A typo such as `"Serie"` compiles, produces a route that matches no screen, and leaves the window on the old one with no message. The compile succeeds and the screen is wrong. Book 5 keeps the strings and adds a test per route; Book 9 can replace them with constants if the typos become real.
 
 ### Step 2: the bottom of the stack is fixed
 
@@ -163,6 +163,8 @@ return r.stack[len(r.stack)-1]
 The router does not build widgets, refresh the sidebar or load a chapter. The screen reads `Current()` after every change and decides what to show. One function, `refresh`, becomes the only place that maps a route to a widget tree.
 
 That single point of contact is why the app can restore the last screen on start. Read the route from the saved settings, push it, call `refresh`. No widget has to remember anything.
+
+Let the router build widgets and that stops being true. The path and the window become the same object, a test cannot read the path without a display, and restoring the last screen needs a window before it can know where to go.
 
 ## Your turn
 

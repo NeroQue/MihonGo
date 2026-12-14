@@ -19,11 +19,11 @@ The app file is `internal/sources/source.go`, beside the interface from Lesson 3
 
 ## Type this
 
-Three sources sit in one slice, in priority order. `search` walks the slice and calls each one through `bounded`, which gives that call its own deadline. A slow source returns `context deadline exceeded` and the loop moves on. The failure is printed, because a fallback that hides errors looks like a working search.
+Three names carry the merge. `Series` is one result row: an ID, a title, a source ID and the rank that found it. `source` is one searchable endpoint behind the interface from Lesson 39. `answer` is what one search returns: the rows, the error and how long the call took.
 
-`normalize` lower-cases a title and collapses spaces, so `Blue  Hour` and `blue hour` share one key. The map holds the source that kept each key, and the duplicate line names both sides.
+`search` walks the ranked slice in priority order and calls each source through `bounded`, which gives that call its own deadline. `normalize` lower-cases a title and collapses spaces, so two sources that spell one series differently produce one row.
 
-The output follows the slice order, not map order, so two runs print the same lines.
+Without the rank, the list order follows the slice and the first source to answer wins. Without `normalize`, the reader sees the same series twice and cannot tell which row to open.
 
 ```go
 package main
@@ -159,23 +159,33 @@ total=3
 
 ### Step 1: the rank lives beside the source
 
-`Ranked` pairs a source with a number. The `Source` interface stays as it was in Lesson 39, so a source does not need to know its own priority. A rank field inside every source would be copied wrong in a plugin.
+`Ranked` pairs a source with a number. The `Source` interface stays as it was in Lesson 39, so a source does not need to know its own priority. A rank field inside every source would be copied wrong in a plugin, and two sources could claim the same rank.
+
+The rank sits in the caller's list because priority is a user setting, not a property of the site. The reader can move a source up without a new build of that source.
 
 ### Step 2: a slow source is bounded by the caller's context
 
 `bounded` runs one search in a goroutine and selects on `ctx.Done()` and the result channel. The caller sets the deadline. Without it, a source that never answers holds the search screen until the user closes the app.
 
+The goroutine must send on a buffered channel, or it leaks when the deadline wins. The send blocks forever because nobody reads, and every timed-out search leaves one goroutine behind.
+
 ### Step 3: a failure falls through, a timeout does not wait
 
 A source that returns an error moves the loop to the next rank. A source that hits the deadline returns `ctx.Err()` and the loop stops, because the caller's time is gone. Retrying a third source after the deadline spends time the screen no longer has.
+
+A source that fails is skipped in the output, but the error is printed. A fallback that hides failures looks like a working search, and the reader never learns that half their library is unreachable.
 
 ### Step 4: normalization decides what counts as a duplicate
 
 `normalize` lower-cases, splits on spaces and joins with one. `Blue Hour` and `blue  hour` become one key. A byte comparison keeps both, and the reader sees two rows for one series, from two sources.
 
+Normalization is not fuzzy matching. `Blue Hour` and `Blue Hour: Side Story` stay apart, because they are different series and merging them would hide a volume the reader wants.
+
 ### Step 5: the first rank wins the tie
 
 The merged list keeps the row from the higher-priority source and records where it came from. The `Source` field on the row is what lets the series screen call the right source later. A merged row without a source cannot open its chapters.
+
+Ties are decided once, at merge time, not at draw time. A screen that re-sorts by source name would show a different winner from the one the merge recorded, and the chapter list would open the wrong source.
 
 ## Your turn
 

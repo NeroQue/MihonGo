@@ -19,11 +19,11 @@ The app file is `internal/downloads/manager.go`. The lab moves a job through fiv
 
 ## Type this
 
-The job has 100 bytes to write and starts in `queued`. `Start` moves it to `running`. `Advance(40)` writes 40 bytes and stops there, because `Advance` refuses to write unless the state is `running`. `Pause` moves to `paused` and keeps the offset, so the work already done is not lost.
+Two names carry the rules. `State` is the job's condition, and `Job` is the record that holds it with the bytes written so far, the total size and the attempt count.
 
-`Fail` returns 2 seconds the first time and 4 the next. It returns a number instead of sleeping, which keeps the test fast and puts the timer in one place. `Retry` moves a `retrying` job back to `running` and leaves the offset alone, so the next attempt starts at 60 instead of zero.
+`Start` moves a queued job to running, `Advance` writes bytes while it runs, `Pause` stops it and keeps the offset, and `Retry` resumes after a failure. Each one refuses to run from the wrong `State` and reports the state it found. `Fail` returns the wait before the next attempt instead of sleeping, so the test stays fast and the timer lives in one place. The job record keeps its offset, so a retry continues where the last attempt stopped.
 
-The app file is `internal/downloads/manager.go`. The offset is the reason a retry is cheap.
+Without the split between `paused` and `failed`, a retry cannot tell a chapter the reader stopped from a chapter the network dropped. The queue then either restarts finished work or never retries at all, and the reader sees two jobs in one state do opposite things.
 
 ```go
 package main
@@ -139,23 +139,33 @@ done 100/100 attempts=1
 
 ### Step 1: six states, and each one is a fact
 
-`queued`, `running`, `paused`, `retrying`, `done` and `failed` describe what the queue knows. A boolean plus an offset leaves the reader guessing whether a stopped job will continue. The state is the answer.
+`queued`, `running`, `paused`, `retrying`, `done` and `failed` describe what the queue knows. A boolean plus an `Offset` leaves the reader guessing whether a stopped job will continue. `State` is the answer, and the screen can print it without asking a second question.
+
+Six names are also the reason the UI can show a verb that fits: Resume for `paused`, Retry for `failed`. With one flag, every stopped job gets the same button and half of them do the wrong thing.
 
 ### Step 2: every method guards its entry state
 
 `Start` accepts `queued` and `paused`, `Pause` accepts only `running`. An unguarded method turns a double click into two workers on one job, and the second writes the same page over the first.
 
+The guard also gives the caller an error instead of a silent no-op. A paused job that receives `Pause` twice keeps its offset and reports the state it is in, which is what the button needs to grey itself out.
+
 ### Step 3: the error names the state
 
-`cannot pause from queued` tells the caller what happened. A bare `invalid state` sends the reader to the logs, and the logs say the same sentence.
+`cannot pause from queued` tells the caller what happened. A bare `invalid state` sends the reader to the logs, where the same sentence appears with no state in it.
+
+Name both ends when you can: `cannot pause from queued, want running`. The reader then knows which move to make first, and the message doubles as the help text for the button. A log line from last week still names the state, so you can tell whether the job was queued or paused when it stopped.
 
 ### Step 4: the offset is the resume point
 
-`Advance(n)` adds to `Offset` only while the job is running. The offset is where the next request starts. A retry that begins at zero re-downloads the pages that are already on disk and wastes the one thing the queue exists to save.
+`Advance(n)` adds to `Offset` only while the job is running. `Offset` is where the next request starts. A retry that begins at zero re-downloads the pages already on disk and wastes the one thing the queue exists to save.
+
+The check is not only about speed. A chapter that fails at page 40 of 41 and restarts at page 1 can fail again at page 40, so the download never finishes, and the reader sees a job that never completes.
 
 ### Step 5: backoff grows between attempts
 
-`Attempts` counts the tries, and the wait is a function of that count. A fixed wait hammers a server that is already failing. A wait that grows gives the server time and stops the reader from retrying in a tight loop that never succeeds.
+`Attempts` counts the tries, and the wait is a function of that count. A fixed wait hammers a server that is already failing. A wait that grows gives the server time and stops a tight retry loop that never succeeds.
+
+Returning the wait instead of sleeping keeps `Fail` testable. A test calls `Fail` twice and compares 2 and 4 seconds; with a real `time.Sleep` the test takes six seconds and proves less.
 
 ## Your turn
 

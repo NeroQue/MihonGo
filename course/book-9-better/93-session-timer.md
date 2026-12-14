@@ -3,25 +3,26 @@
 **Time:** 60 min
 **Builds on:** [Lesson 77 — The statistics report](../book-8-measure/77-statistics-report.md) and [Lesson 91 — Chapter read state](91-chapter-read-state.md). You need: reading events, a progress record and a clock you can replace in tests.
 
-A reading session is a length of time, not a pair of timestamps. If you store “started at 19:00” and subtract it from “closed at 20:00”, a clock change, a sleep or a crash can invent an hour that nobody read. Go's `time.Time` values from `time.Now` carry a monotonic reading. Subtraction uses that reading, so it is not affected by a wall-clock adjustment. The lab below uses fixed times so its output is stable; the app uses `time.Now` and the same subtraction.
-
-A session also needs an idle rule. Turning one page and leaving the app open for an hour is not an hour of reading. Activity moves a `last` mark. A tick closes the active part when the gap since the last activity is longer than the idle limit. The timer stops at the idle boundary, not at the tick time, so a late tick cannot add the idle hour.
-
-Only the active total is persisted. Do not save the in-memory `last` time and resume from it after a restart: the computer may have been off for a day. Restore the total in a paused state. The next real activity starts a new segment.
-
 ## What you build
 
-The statistics need seconds. A reading session is a length of time, not a pair of wall-clock stamps: a clock change, a sleep or a crash between two stamps invents an hour nobody read.
+The statistics need seconds. A **session** is a length of time, not a pair of wall-clock stamps: a clock change, a sleep or a crash between two stamps invents an hour nobody read.
 
-So the timer accumulates. `Start` records a mark, `Tick` adds the time since the last mark, and an idle gap is capped. The total is a `time.Duration` built from additions, and a long pause adds the cap and ends the session instead of adding an hour.
+`Session` holds the active total, the mark of the last activity and an idle limit. `Start` records a mark, `Touch` moves it on a page turn, `Tick` adds the time since the mark and caps an idle gap, and `Duration` returns the total without reading the clock.
 
-The app file is `internal/progress/store.go`, where the timer sits beside the saved record. The lab runs a session with one long pause and prints the total.
+A reader who leaves the window open overnight must not gain eight hours. `Tick` stops the active stretch at the idle limit and ends the session, and the next page turn starts a new stretch from that turn.
+
+Only the total is saved. Saving the last mark and resuming from it after a restart would add the time the computer was off, because the mark is a wall-clock time and the gap is real.
+
+The app file is `internal/progress/store.go`. The lab drives one session with fixed times and one long pause, then prints the total.
 
 ## Type this
 
-Lesson 91 stores which chapters are read. Time spent needs its own record. `Session` holds three values: the active total, the mark of the last activity and an idle limit. `Start` and `Touch` move the mark forward. `Tick` takes the time since the mark, adds it to the total and moves the mark.
+The lab uses fixed times, so no printed line depends on the machine. `Session` holds `total`, `last` and `idle`. `Start` sets the mark, `Touch` calls `Start` when the timer is stopped and moves the mark when it runs, and `Tick` adds the time since the mark.
 
-The program drives that with fixed times, so no line depends on the machine. Read the fourth line. The tick at forty minutes finds a gap of thirty, which is longer than the idle limit. It adds the limit and stops. The touch at forty-five begins a new active stretch without adding the idle time.
+`Tick` is where the idle rule lives. At forty minutes it finds a gap of thirty, longer than the idle limit, so it adds the cap and stops. `Duration` returns the total without calling `time.Now`, so two reads during one render agree with each other.
+
+Read the fourth line. If it adds thirty minutes instead of the cap, `Tick` trusts the gap. If it adds nothing, `Tick` returned before it wrote the capped interval.
+
 
 ```go
 package main
@@ -123,23 +124,33 @@ go run main.go
 
 ### Step 1: `now.Sub` uses the monotonic reading
 
-A `time.Time` from `time.Now` carries a monotonic value beside the wall clock. `Sub` uses it, so a clock change during a session does not move the total. Rebuilding a time from year, month and day loses that value, which is why the marks are kept as they arrive.
+A `time.Time` from `time.Now` carries a monotonic value beside the wall clock, and `Sub` uses that value. A clock change during a session therefore does not move the total, which is what a reader expects when the hour goes back.
 
-### Step 2: the idle cap is the rule that keeps the number honest
+Rebuilding a time from year, month and day drops the monotonic value. That is why the marks are kept as they arrive instead of being formatted and parsed again in the middle of a session.
 
-`if gap > s.idle { gap = s.idle; s.running = false }` turns a two-hour pause into one capped interval and stops the session. A reader who leaves the window open overnight gets two hours of "reading" without this line.
+### Step 2: the idle cap keeps the number honest
+
+`if gap > s.idle { gap = s.idle; s.running = false }` turns a two-hour pause into one capped interval and stops the session. A reader who leaves the window open overnight gets eight hours of "reading" without that line, and the weekly statistics lose all meaning.
+
+The cap is applied to the gap, not to the total. A session with three pauses still adds the real time between them; only the idle stretch is cut.
 
 ### Step 3: `Touch` starts a session
 
-`Touch` on a stopped timer calls `Start`. A page turn after a break is the reader coming back, and the next interval must begin from that turn. A version that only added to a running timer loses the first interval after every pause.
+`Touch` on a stopped timer calls `Start`. A page turn after a break is the reader coming back, and the next interval must begin from that turn.
+
+A version that only added to a running timer loses the first interval after every pause. The reader turns a page, reads for ten minutes, and the statistics record nothing until the next turn, which never comes.
 
 ### Step 4: `Duration` returns what was measured
 
-`Duration()` returns `s.total` and never calls `time.Now`. A getter with a clock in it changes the answer on every read, and two reads in one render disagree. The caller decides when to tick.
+`Duration()` returns `s.total` and never calls `time.Now`. A getter with a clock in it changes its answer on every read, and two reads in one render disagree, so the label flickers by a second.
+
+The caller decides when to tick. That keeps the arithmetic in one place and makes the printed total repeatable in a test. It also means a paused reader shows the same number until the next tick, instead of a value that climbs on its own.
 
 ### Step 5: the widget sends events, the model owns time
 
-The reader screen calls `Touch` on a page turn and `Tick` from a timer. It does not compute a duration. That split is what lets the whole session run in a test with fixed times, and it keeps the window code free of arithmetic.
+The reader screen calls `Touch` on a page turn and `Tick` from a timer. It does not compute a duration. That split is what lets the whole session run in a test with fixed times.
+
+A window that measured time itself would need a display to test, and the arithmetic would then sit in the one file this course cannot run on a server.
 
 ## Your turn
 

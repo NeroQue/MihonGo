@@ -137,23 +137,23 @@ OFFLINE
 
 ### Step 1: a token is a name for a decision
 
-`Background`, `Surface`, `Ink`, `Muted` and `Accent` are **tokens**. A screen asks for `Ink` and does not know the hex value. A redesign changes five strings, not fifty call sites.
+`Background`, `Surface`, `Ink`, `Muted` and `Accent` are **tokens**: names a screen asks for instead of hex values. A redesign changes five strings, not fifty call sites. A screen that hard-codes `color.NRGBA{...}` cannot follow the theme, and the dark version of that screen then shows light text on a light box. The token is the seam between the decision and the drawing.
 
 ### Step 2: light and dark are two values of one type
 
-`Light()` and `Dark()` return the same struct with different strings. The theme switch from Lesson 23 sets one value. An unknown name falls back to light, so a bad config shows a readable app instead of a blank window.
+`Light()` and `Dark()` return the same struct with different strings, so every screen asks for the same names and gets the right value. The theme switch from Lesson 23 sets one value. An unknown name falls back to light, because a bad config should show a readable app, not a blank window. Without the fallback a typo in the settings file leaves the app unusable and the error invisible.
 
 ### Step 3: the progress bar is text in the model
 
-`Card.Lines()` clamps the percent to `0..100`, rounds to ten cells and builds `[###-------]`. The model has no widget in it, so the bar can be tested and the view has one job: draw the string.
+`Card.Lines()` clamps the percent to `0..100`, rounds it to ten cells and builds `[###-------]`. The model holds no widget, so the bar can be tested without a window, and the view has one job: draw the string. A widget bar inside the model would need a display to test and would tie the data to Fyne; then the same model cannot feed the statistics screen.
 
 ### Step 4: the badge is a state, not a decoration
 
-`OFFLINE` appears only when the chapter files are on disk. A badge shown for every card stops meaning anything, and the reader loses the one signal that says "this works without a network".
+`OFFLINE` appears only when the chapter files are on disk. A badge shown for every card stops meaning anything, and the reader loses the one signal that says "this works without a network". The check reads the chapter path, not the series title, so a half-downloaded chapter does not claim to be available. A wrong badge costs the user a trip to a dead reader.
 
 ### Step 5: the focus ring is part of the theme
 
-A reader who uses the keyboard must see where the next key press goes. The ring needs a colour that contrasts with both surfaces, which is why task 4 checks it in both themes. A focus ring that disappears on the dark background makes the app unusable without a mouse.
+A reader who uses the keyboard must see where the next key press goes. The ring needs a colour that contrasts with both surfaces, which is why task 4 checks it in both themes. A focus ring that disappears on the dark background makes the app unusable without a mouse, and the user cannot report it as a bug because nothing looks broken. The ring is a value in `Theme`, next to `Ink` and `Accent`, so it follows a redesign like every other colour. `SetTheme` is the one call that applies it.
 
 ## Your turn
 

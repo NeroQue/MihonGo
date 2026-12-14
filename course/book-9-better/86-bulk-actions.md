@@ -11,19 +11,23 @@ A bulk operation also needs an undo record. An undo record is data, not a promis
 
 ## What you build
 
-Selecting five series and marking them read is one command with five outcomes. The loop is easy. The report is the feature: two succeeded, one was locked, two were skipped for a reason the reader must see.
+Selecting five series and marking them read is one command with five outcomes. The loop is the easy part. The report is the feature: two succeeded, one was locked, and the reader must see which one failed and why.
 
-The selection is a set of IDs, not a list of rows. A set makes a second click remove the ID and makes "is this row selected" one lookup. The report holds the action, the IDs that worked, and the failures with their errors.
+The selection is a set of IDs, not a list of rows. A set makes a second click remove the ID, and makes "is this row selected" one lookup. The screen owns the set. It is view state, so it never reaches the store.
 
-The app files are `internal/ui/library.go` and the store method that applies the action. The lab runs three IDs against a backend that locks one of them and prints the report.
+A **bulk action** is one command applied to many series. `Action` names the command. `Backend` is the one call that does it for a single ID, and the real store provides that call in the app. `Bulk` holds the selection and runs the command. `Report` counts what worked and keeps each failure with its error, so the screen can print `2 done, 1 failed` and put the locked title under it.
+
+`Undo` is data, not a promise. It carries the command and the IDs that changed, nothing else. The caller decides whether an opposite command exists: marking read can be undone, a download cannot.
+
+The app files are `internal/ui/library.go` for the selection and the report, and `internal/app/library.go` for the single save at the end. The lab runs three IDs against a `Backend` that locks one of them.
 
 ## Type this
 
-The lab applies a mark-read action to three series. The backend rejects one ID. Notice that the failed ID stays selected and the success IDs are cleared.
+The lab applies a mark-read command to three series, and the backend rejects one. `NewBulk` takes the starting IDs, `Selected` returns them sorted, and `Bulk.Apply` walks that sorted list. Each success goes into `Report.Done` and into `Undo.IDs`. Each error goes into `Report.Failed`, and its ID stays selected so the reader can retry it.
 
-`Bulk` holds the selection. `Backend.Apply` is the one call the real store will provide, and here it returns an error for the locked id. `Report` counts what worked. `Undo` records the action and the ids that changed. You have the library state from Lesson 48 and the saved metadata from Lesson 81.
+`Action` is the command name. `Failure` pairs one ID with the error it produced. `Backend` stands in for the store, and it is the only thing that touches data. `Report` is the value the screen draws, and `Undo` holds the command with the IDs that changed.
 
-Read the `undo` and `still-selected` lines together. Undo holds only the two writes that worked, so pressing undo can never claim a write that failed.
+Read the `undo` and `still-selected` lines together. Undo holds only the two writes that worked, so pressing undo can never claim a write that failed. The failed ID is still in the selection, which is what makes a retry possible without a second click on the row.
 
 ```go
 package main
@@ -122,9 +126,6 @@ func main() {
 }
 ```
 
-`Bulk.Apply` visits a sorted copy of the selection. The report holds only real successes and real failures. The selection keeps the failed IDs, so the user can retry them without selecting them again.
-
-The loop is not atomic. Mark-read can succeed for two series and fail for one. For a remove action, that is dangerous: the user may expect all or nothing. Decide the rule before you write the button. A safe rule is: remove only after a full preflight, and save once at the end. If one remove fails, restore the previous library state.
 
 ## Run this
 
@@ -144,25 +145,35 @@ still-selected=locked-series
 
 ## How it works
 
-### Step 1: the set is the selection
+### Step 1: `Bulk` holds a set, not a slice
 
-`selected map[string]bool` toggles with one assignment. A slice needs a search and a delete, and a duplicate ID in a slice makes a row look selected twice. `Selected()` returns a sorted slice so the report reads in a fixed order.
+`selected map[string]bool` toggles with one assignment. A slice needs a search and a delete, and a duplicate ID in a slice makes one row look selected twice. The map cannot hold a duplicate key, so the bug is impossible rather than fixed.
+
+`Selected()` copies the keys into a slice and sorts it with `slices.Sort`. Map order changes between runs, so an unsorted report would print the same three IDs in a different order on every launch, and the demo would fail when it compares output.
 
 ### Step 2: one failure does not stop the batch
 
-`Apply` returns an error per ID, and the loop records it in `Failed` and continues. Stopping at the first error leaves the remaining series untouched and the reader unsure which ones changed.
+`Bulk.Apply` calls `backend.Apply(action, id)` and checks the error inside the loop. A failure is recorded in `Report.Failed` and the loop continues with `continue`. Stopping at the first error would leave the remaining series untouched while the reader believes the whole batch ran.
+
+The error is wrapped later by the store, but here it is kept as it arrives, because the screen shows the message the backend gave.
 
 ### Step 3: the report is the contract
 
-`Report{Action, Done, Failed}` names the action, lists what worked and carries every error. The screen shows `2 done, 1 failed` and lists the failures under it. A single count loses the reason, and the reader has to try each series to find the locked one.
+`Report` holds the `Action`, the `Done` IDs and a `Failure` per error. The screen prints `2 done, 1 failed` and lists each failure with its ID and message. A single count loses the reason, and the reader has to open each series to find the locked one.
 
-### Step 4: `Undo` holds the inverse
+A count also hides a partial success. `Done: 2, Failed: 1` tells the truth about the library; `OK` does not.
 
-The inverse of `mark-read` is not always `mark-unread`, and a download cannot be undone by a second download. `Undo` stores the action and the IDs so the caller decides whether an inverse exists. A record with only IDs cannot say what to undo.
+### Step 4: `Undo` holds only what changed
+
+`Undo{Action, IDs}` is built inside the success branch, so it can never name a row that failed. The inverse of `mark-read` is not always `mark-unread`, and a download has no inverse at all, so the value stores the original command and lets the caller decide.
+
+An undo record built from the original selection would offer to reverse rows that were never touched, and the second undo would report success while changing nothing.
 
 ### Step 5: save once, after the batch
 
-The store applies every change and saves once at the end, following the rule from Lesson 82. A save per series turns a 50-series batch into 50 writes, and a crash halfway leaves a library where half the batch is applied and the report was never written.
+The store applies every change through `store.Save` once at the end, following the rule from Lesson 82. One save per series turns a 50-series batch into 50 writes, and a crash halfway leaves the library with half the batch applied and no report written.
+
+If the single save fails, the store restores the snapshot it took before the batch, and the screen puts the affected IDs back into the selection.
 
 ## Your turn
 

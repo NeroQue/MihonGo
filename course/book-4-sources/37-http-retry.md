@@ -181,6 +181,8 @@ This is the whole policy. A `404`, `401` or `403` returns at once, with the stat
 
 `lastErr` holds the reason, not a boolean. When the retries run out, the caller gets the last real failure. An error that says only "gave up" hides the status the server sent.
 
+Treat a `404` as retryable and every typo in a URL costs four requests, then returns the same status. The reader waits for an answer that was never going to change, and the server logs four times the traffic for one mistake.
+
 ### Step 5: wait, and let the context win
 
 ```go

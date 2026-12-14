@@ -23,6 +23,8 @@ The app files are `internal/domain/domain.go` and `internal/library/store.go`. T
 
 The lab is the record on its own, with no window and no file. `SeriesMeta` holds the personal facts. `Migrate` fills the fields that an old record does not have. `Validate` is the gate before a save. You have `Series` and its chapter list from Lesson 27, and the store from Lesson 30.
 
+`Status` is the small set of named values a series can be in. `SeriesMeta` is the saved record for one series, and `Series` is the title and author list the card shows. `parseDate` reads the `2006-01-02` layout, `Migrate` fills what an old record is missing, and `Validate` refuses a record that cannot be saved.
+
 Read `main` last. It writes a record with no version, migrates it, marshals it to JSON, unmarshals it back, and compares the fields you care about. Then it gives `Validate` a finish date that comes before the start date. The two printed lines are the whole contract: a valid record survives the round trip, and a broken one is named.
 
 ```go
@@ -167,23 +169,27 @@ bad: finished before start
 
 ### Step 1: the version is a promise about the shape
 
-`Version int` is written into every record. A zero means the record was written before the field existed. `Migrate` turns a zero into one and fills defaults. Without that step, the loader cannot tell an old record from a corrupt one.
+`Version int` is written into every record. A zero means the record was written before the field existed. `Migrate` turns a zero into one and fills the defaults. Without that step the loader cannot tell an old record from a corrupt one, and a record with no status fails validation for a reason that is not the reader's fault. One number at the top of the file is enough, because every later change compares against it.
 
 ### Step 2: a default status is a decision
 
-`StatusOngoing` is the default because most series a reader adds are being read. An empty status would appear as a blank chip on the card and fail validation. One named default removes a whole class of empty-string checks.
+`StatusOngoing` is the default because most series a reader adds are still being published. An empty status would appear as a blank chip on the card and fail validation at the same time. One named default removes a whole class of empty-string checks, and the three values are compared as `Status` values, so a typo in a comparison fails to build instead of matching a string.
 
 ### Step 3: tags start as an empty slice
 
-`m.Tags = []string{}` keeps the JSON as `[]` instead of `null`. A `null` decodes to a nil slice, and appending to a nil slice works, while ranging over it works too. The difference shows in the file, and a diff of `null` to `[]` is noise in every commit.
+`m.Tags = []string{}` keeps the JSON as `[]` instead of `null`. A `null` decodes to a nil slice, and appending to a nil slice works, so the bug hides until code ranges over it and prints nothing. The difference also shows in the file: a diff from `null` to `[]` is noise in every commit. Migrate sets the empty slice once, and every later save keeps the shape.
 
 ### Step 4: dates are text in a fixed layout
 
-`time.Parse("2006-01-02", value)` accepts `2026-01-15` and rejects an instant with a time zone. A reading date is a day, not a moment. Storing it as text keeps the file readable and avoids a time-zone shift that moves a date by one day.
+`parseDate` calls `time.Parse("2006-01-02", value)`, which accepts `2026-01-15` and rejects an instant with a time zone. A reading date is a day, not a moment. Storing it as text keeps the file readable, and a fixed layout stops a time-zone shift from moving the date by one day. The layout is a reference time, so `01` is the month and `02` is the day, in that order.
 
 ### Step 5: `Validate` names the field
 
-`version %d needs migration` and the status switch give two different errors for two different fixes. The screen can show the first beside the version and the second beside the status picker.
+`version %d needs migration` and the status switch give two different errors for two different fixes. The screen can show the first beside the version and the second beside the status picker. A single message such as `invalid record` breaks that link: the reader hunts through every field and edits the wrong one. Naming the field is the difference between an error and a hint.
+
+### Step 6: the round trip is the test
+
+`main` marshals the record, unmarshals it back and compares the fields. That is the cheapest proof that the struct tags, the dates and the empty slices survive a save. A test that only builds a record in memory never touches the tags, so a wrong tag passes every check and loses the field on the next load.
 
 ## Your turn
 
