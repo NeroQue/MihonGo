@@ -16,7 +16,7 @@
 |---|---|
 | `internal/library/library.go:LoadMangas` | one goroutine per folder; an error channel nobody drains until the end. |
 | `internal/library/library.go:Save` | reading shared slices without the lock. |
-| `internal/ui/reader_view.go` | package-level `scale` and `scroll`; two assignments to `Moved`. |
+| the original reader view | package-level `scale` and `scroll`; two assignments to `Moved`. |
 | `internal/ui/library_view.go` | a mutex held during disk I/O in a renderer. |
 | `internal/ui/search_view.go` | an unbuffered-in-practice channel that blocks the second search. |
 
@@ -34,7 +34,7 @@ Write these rules in `docs/CONCURRENCY.md` and hold yourself to them:
 
 ## 2. The bugs this prevents
 
-`reader_view.go` declares `scale` and `scroll` at package level. Open two books: the second window overwrites `scroll`, so zoom in the first window scrolls the second. The variable is shared mutable state with no owner (F-26).
+The original reader view declares `scale` and `scroll` at package level. Open two books: the second window overwrites `scroll`, so zoom in the first window scrolls the second. The variable is shared mutable state with no owner (F-26).
 
 `Library.Save` reads `l.Mangas` while another goroutine appends. `go test -race` would catch it if there were a test. There is not (F-02).
 

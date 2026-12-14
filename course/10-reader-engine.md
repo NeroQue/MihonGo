@@ -14,7 +14,7 @@
 
 | File | Read for |
 |---|---|
-| `internal/ui/reader_view.go` | the whole file. It is the reader, and it is the cautionary tale. |
+| the original reader view | the whole file. It is the reader, and it is the cautionary tale. |
 | `internal/reader/reader.go` | page state, PDF data URI, `TotalPages` returning 0. |
 | `internal/ui/manga_details_unified.go:openLocalReader` | constructing a fake `Manga` just to open a chapter. |
 | `internal/config/config.go` | `ReadingDirection` is read; `ImageQuality` is not. |

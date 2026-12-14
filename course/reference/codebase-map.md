@@ -117,7 +117,7 @@ If you only read five files, read these:
 1. `internal/sources/core/types.go` — 60 lines. The best design in the repo.
 2. `internal/library/manga.go` — the model, and its flaw.
 3. `internal/library/library.go` — persistence, locking, and the save bug.
-4. `internal/ui/reader_view.go` — the reader, and the threading/zoom problems.
+4. The original reader view — the reader, and the threading/zoom problems.
 5. `internal/app/app.go` — how it is all wired, and where the wiring is wrong.
 
 Then skim the two source clients to see how much is duplicated. That is the shape of the app.

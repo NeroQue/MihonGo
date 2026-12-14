@@ -46,7 +46,7 @@ Use this as the answer key for module 00 and as a "do not repeat" list while you
 
 **F-18 [S1] `internal/reader/reader.go`** — `TotalPages()` returns `len(r.Pages)`, which is 0 for a PDF, while `CurrentPageNumber()` returns 1. `NextPage` and `PreviousPage` do nothing for a PDF because `Pages` is nil. → The counter reads `1/0` and the arrow keys do nothing. PDF books are unreadable. → One page provider interface: `Count() int`, `At(i) image.Image`, for folders, archives and PDFs. Module 04 and 10.
 
-**F-19 [S1] `internal/reader/reader.go:CurrentPagePath`** — returns `data:application/pdf;base64,...`, and `reader_view.go` passes it to `canvas.NewImageFromFile`. → Fyne cannot decode a data URI as a file; the PDF reader shows nothing. → Render the page to an image with a PDF renderer, return `image.Image`. Module 10.
+**F-19 [S1] `internal/reader/reader.go:CurrentPagePath`** — returns `data:application/pdf;base64,...`, and the original reader view passes it to `canvas.NewImageFromFile`. → Fyne cannot decode a data URI as a file; the PDF reader shows nothing. → Render the page to an image with a PDF renderer, return `image.Image`. Module 10.
 
 **F-20 [S1] `internal/reader/reader.go:New`** — PDF page count is `bytes.Count(data, []byte("/Type /Page"))`. → Counting matches `/Type /Pages`, misses objects in compressed streams, and breaks on linearised files. Wrong count, wrong navigation. → Ask the PDF parser for `GetNumPages()`. Module 10.
 
@@ -62,7 +62,7 @@ Use this as the answer key for module 00 and as a "do not repeat" list while you
 
 **F-25 [S2] `internal/ui/manga_browser.go:performSearch`** — calls `b.results.Objects = nil` and `updateResults` from a raw goroutine. → Mutating canvas objects off the Fyne thread. Since Fyne 2.6 all events and drawing happen on one goroutine; this is a data race that surfaces as crashes or blank panels. → `fyne.Do(func(){ ... })`. Module 02 and 08.
 
-**F-26 [S2] `internal/ui/reader_view.go`** — `scale` and `scroll` are package-level variables, shared by every reader window. `baseWidth`/`baseHeight` are read from `image.Size()` before any layout, so they are always the 800×600 default. → Opening a second reader resets the first window's zoom target; zoom-to-centre maths is wrong from page one. → Zoom state belongs to a `ReaderView` struct, one per window; base size comes from the decoded image, not the canvas object. Module 10.
+**F-26 [S2] The original reader view** — `scale` and `scroll` are package-level variables, shared by every reader window. `baseWidth`/`baseHeight` are read from `image.Size()` before any layout, so they are always the 800×600 default. → Opening a second reader resets the first window's zoom target; zoom-to-centre maths is wrong from page one. → Zoom state belongs to a `ReaderView` struct, one per window; base size comes from the decoded image, not the canvas object. Module 10.
 
 **F-27 [S2] `internal/ui/search_view.go:performSearch`** — sends to `sv.searchDone` (buffer 1) after every search; nothing ever receives. → The second search blocks its goroutine forever. → Delete the channel, or use `context.WithCancel` and cancel the previous search. Module 08.
 
@@ -76,7 +76,7 @@ Use this as the answer key for module 00 and as a "do not repeat" list while you
 
 **F-32 [S3] `internal/ui/library_view.go`** — `onlineMangaItem` always shows `theme.FileImageIcon()`; `CoverURL` is stored but never fetched. → An online library is a wall of identical placeholders. → Async thumbnail loader with decode at target size. Module 08.
 
-**F-33 [S2] `internal/ui/reader_view.go`** — assigns `scrollWrapper.Moved` twice; the first closure is dead. Mouse drag reads `startPos` shared across windows. → Confusing pan behaviour and cross-window interference. → One `ReaderView` struct owns its drag state. Module 10.
+**F-33 [S2] The original reader view** — assigns `scrollWrapper.Moved` twice; the first closure is dead. Mouse drag reads `startPos` shared across windows. → Confusing pan behaviour and cross-window interference. → One `ReaderView` struct owns its drag state. Module 10.
 
 **F-34 [S4] `internal/ui/theme.go`** — `Font` returns the default font for both branches; `Color` has no `ColorNameInputBackground`, `Selection`, `Button`, or `Disabled` entries, so those fall back to Fyne defaults and clash with the custom background. → The "custom theme" is a partial colour override. → Theme every semantic colour you use; test both variants for WCAG AA contrast. Module 09.
 

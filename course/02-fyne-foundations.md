@@ -18,7 +18,7 @@
 | `internal/ui/sidebar.go` | a `Border` layout, buttons, a custom split layout, and manual resizing. |
 | `internal/ui/theme.go` | a partial theme; note which colours are missing. |
 | `internal/ui/library_view.go` | `AdaptiveGrid`, a custom widget with a renderer, and a cache inside a renderer. |
-| `internal/ui/reader_view.go` | keyboard handling, drag, scroll, and package-level state. |
+| the original reader view | keyboard handling, drag, scroll, and package-level state. |
 
 ---
 
