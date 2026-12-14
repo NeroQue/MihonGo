@@ -92,4 +92,4 @@ The app treats the engine as a service. It does not start it, and it does not as
 - It does not verify the APK signature itself. The engine installs signed files from the repository.
 - It cannot use an extension for a site whose catalogue needs real control flow unless that extension works in the engine.
 
-The app also keeps a small local JSON source type for offline tests and fixtures. It is not a Mihon extension and it is not part of the repository format.
+The app keeps no loader of its own. Every extension goes through the engine, so the code you wrote in Book 7 is the only path.

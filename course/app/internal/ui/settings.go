@@ -6,13 +6,15 @@ import (
 	"fmt"
 
 	"example.com/yomu/internal/config"
-	"example.com/yomu/internal/extensions"
+	"example.com/yomu/internal/engine"
 )
 
+// ExtensionManager is the engine side of the settings screen. Every call can
+// touch the network, so each one takes a context.
 type ExtensionManager interface {
-	Install(ctx context.Context, indexURL, id string) (extensions.Manifest, error)
-	Remove(id string) error
-	Installed() []extensions.Manifest
+	Install(ctx context.Context, storeURL, pkg string) (engine.Extension, error)
+	Remove(ctx context.Context, pkg string) error
+	Installed(ctx context.Context) ([]engine.Extension, error)
 }
 
 type SettingsScreen struct {
@@ -20,7 +22,7 @@ type SettingsScreen struct {
 	Draft      config.Config
 	Apply      func(config.Config) error
 	Extensions ExtensionManager
-	Health     extensions.HealthChecker
+	Health     engine.Probe
 }
 
 func (s *SettingsScreen) SetTheme(theme string) {
@@ -31,66 +33,77 @@ func (s *SettingsScreen) Theme() Theme {
 	return ThemeByName(s.Draft.Theme)
 }
 
+// SetEngine stores the address in the draft. Save writes it to disk.
+func (s *SettingsScreen) SetEngine(url string) {
+	s.Draft.EngineURL = url
+}
+
+func (s *SettingsScreen) EngineAddress() string {
+	return s.Draft.EngineURL
+}
+
 func (s *SettingsScreen) SetRepository(url string) {
 	s.Draft.RepositoryURL = url
 }
 
-func (s *SettingsScreen) InstallExtension(ctx context.Context, id string) (extensions.Manifest, error) {
+// InstallExtension adds the store, then installs one package. The store comes
+// from the draft, so a user can paste a repository address and install in one
+// action.
+func (s *SettingsScreen) InstallExtension(ctx context.Context, pkg string) (engine.Extension, error) {
 	if s.Extensions == nil {
-		return extensions.Manifest{}, errors.New("settings: no extension manager")
+		return engine.Extension{}, errors.New("settings: no extension manager")
 	}
-	if s.Draft.RepositoryURL == "" {
-		return extensions.Manifest{}, errors.New("settings: set a repository URL first")
+	if s.Draft.EngineURL == "" {
+		return engine.Extension{}, errors.New("settings: set an engine address first")
 	}
-	return s.Extensions.Install(ctx, s.Draft.RepositoryURL, id)
+	return s.Extensions.Install(ctx, s.Draft.RepositoryURL, pkg)
 }
 
-func (s *SettingsScreen) RemoveExtension(id string) error {
+func (s *SettingsScreen) RemoveExtension(ctx context.Context, pkg string) error {
 	if s.Extensions == nil {
 		return errors.New("settings: no extension manager")
 	}
-	return s.Extensions.Remove(id)
+	return s.Extensions.Remove(ctx, pkg)
 }
 
-func (s *SettingsScreen) InstalledExtensions() ([]extensions.Manifest, error) {
+func (s *SettingsScreen) InstalledExtensions(ctx context.Context) ([]engine.Extension, error) {
 	if s.Extensions == nil {
 		return nil, errors.New("settings: no extension manager")
 	}
-	list := s.Extensions.Installed()
+	list, err := s.Extensions.Installed(ctx)
+	if err != nil {
+		return nil, err
+	}
 	if list == nil {
 		return nil, fmt.Errorf("settings: installed list is nil")
 	}
 	return list, nil
 }
 
-// Sources joins the installed manifests with one health probe. A source that
-// is installed but whose probe failed stays in the list as "failed". If no
-// fetcher is configured, the sources stay visible as "not checked" instead of
-// hiding or panicking. The probe can do network work, so a window must call
-// this method off its UI goroutine and apply the rows with fyne.Do.
+// EngineStatus asks the engine for its sources and keeps the answer as a
+// value. A down engine is reported, not raised.
+func (s *SettingsScreen) EngineStatus(ctx context.Context) engine.Status {
+	status := s.Health.Check(ctx)
+	if status.Err == "" && !status.Reachable {
+		status.Err = "engine is not running"
+	}
+	return status
+}
+
+// Sources joins the engine's catalogues with one probe. A source stays in the
+// list when the probe fails, so the user can see which extension is broken.
 func (s *SettingsScreen) Sources(ctx context.Context) []SourceHealth {
-	if s.Extensions == nil {
-		return nil
-	}
-	manifests := s.Extensions.Installed()
-	byID := make(map[string]extensions.Health, len(manifests))
-	if s.Health.Fetch != nil {
-		checks := s.Health.Check(ctx, manifests)
-		for _, check := range checks {
-			byID[check.ID] = check
-		}
-	}
-	out := make([]SourceHealth, 0, len(manifests))
-	for _, manifest := range manifests {
-		check := byID[manifest.ID]
+	status := s.EngineStatus(ctx)
+	out := make([]SourceHealth, 0, len(status.Sources))
+	for _, src := range status.Sources {
 		out = append(out, SourceHealth{
-			ID:        manifest.ID,
-			Name:      manifest.Name,
-			Version:   manifest.Version,
+			ID:        src.ID,
+			Name:      src.Name,
+			Version:   src.Version,
 			Installed: true,
-			OK:        check.OK,
-			CheckedAt: check.CheckedAt,
-			Err:       check.Error,
+			OK:        status.Reachable,
+			CheckedAt: status.CheckedAt,
+			Err:       status.Err,
 		})
 	}
 	return out

@@ -13,6 +13,7 @@ type Config struct {
 	DownloadsDir  string `json:"downloadsDir"`
 	Theme         string `json:"theme"`
 	Workers       int    `json:"workers"`
+	EngineURL     string `json:"engineURL,omitempty"`
 	RepositoryURL string `json:"repositoryURL,omitempty"`
 }
 
@@ -24,6 +25,7 @@ func Default() Config {
 		DownloadsDir: filepath.Join(lib, "downloads"),
 		Theme:        "dark",
 		Workers:      3,
+		EngineURL:    "http://127.0.0.1:4567",
 	}
 }
 
@@ -75,6 +77,12 @@ func (c Config) Validate() error {
 	}
 	if c.Workers < 1 {
 		return errors.New("config: workers must be at least 1")
+	}
+	if c.EngineURL != "" {
+		u, err := url.Parse(c.EngineURL)
+		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+			return errors.New("config: engine URL must use http or https and have a host")
+		}
 	}
 	if c.RepositoryURL != "" {
 		u, err := url.Parse(c.RepositoryURL)

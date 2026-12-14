@@ -2,147 +2,107 @@ package ui
 
 import (
 	"context"
-	"encoding/json"
-	"path/filepath"
-	"strings"
 	"testing"
 	"time"
 
 	"example.com/yomu/internal/config"
-	"example.com/yomu/internal/extensions"
-	"example.com/yomu/internal/sources"
+	"example.com/yomu/internal/engine"
 )
 
-type fakeExtensions struct {
-	installed []extensions.Manifest
-	removed   string
-	indexURL  string
+type fakeManager struct {
+	installed []engine.Extension
+	store     string
+	pkg       string
+	err       error
 }
 
-func (f *fakeExtensions) Install(ctx context.Context, indexURL, id string) (extensions.Manifest, error) {
-	f.indexURL = indexURL
-	m := extensions.Manifest{ID: id, Name: "Example", Version: "1.0.0"}
-	f.installed = append(f.installed, m)
-	return m, nil
+func (f *fakeManager) Install(ctx context.Context, storeURL, pkg string) (engine.Extension, error) {
+	f.store, f.pkg = storeURL, pkg
+	if f.err != nil {
+		return engine.Extension{}, f.err
+	}
+	return engine.Extension{PkgName: pkg, Name: "MangaDex", VersionName: "1.4.207", Installed: true}, nil
 }
 
-func (f *fakeExtensions) Remove(id string) error {
-	f.removed = id
-	return nil
+func (f *fakeManager) Remove(ctx context.Context, pkg string) error { return f.err }
+
+func (f *fakeManager) Installed(ctx context.Context) ([]engine.Extension, error) {
+	if f.err != nil {
+		return nil, f.err
+	}
+	return f.installed, nil
 }
 
-func (f *fakeExtensions) Installed() []extensions.Manifest { return f.installed }
+func TestInstallExtensionUsesTheDraftEngineAndStore(t *testing.T) {
+	manager := &fakeManager{}
+	screen := &SettingsScreen{Extensions: manager}
+	screen.SetEngine("http://127.0.0.1:4567")
+	screen.SetRepository("https://repo.test/index.min.json")
 
-func TestSettingsExtensionFlow(t *testing.T) {
-	fake := &fakeExtensions{}
-	screen := &SettingsScreen{Current: config.Default(), Draft: config.Default(), Extensions: fake}
-	screen.SetRepository("https://repo.test/index.json")
-	if _, err := screen.InstallExtension(context.Background(), "example"); err != nil {
-		t.Fatal(err)
-	}
-	if fake.indexURL != "https://repo.test/index.json" {
-		t.Fatalf("index URL = %q", fake.indexURL)
-	}
-	list, err := screen.InstalledExtensions()
-	if err != nil || len(list) != 1 || list[0].ID != "example" {
-		t.Fatalf("installed = %+v, %v", list, err)
-	}
-	if err := screen.RemoveExtension("example"); err != nil {
-		t.Fatal(err)
-	}
-	if fake.removed != "example" {
-		t.Fatalf("removed = %q", fake.removed)
-	}
-}
-
-func TestSettingsInstallThroughManager(t *testing.T) {
-	manifest := testManifest()
-	const indexURL = "https://repo.test/index.json"
-	fetch := extensions.FetcherFunc(func(ctx context.Context, raw string) ([]byte, error) {
-		switch {
-		case raw == indexURL:
-			return json.Marshal(extensions.Index{Version: 1, Extensions: []extensions.Entry{{
-				ID: manifest.ID, Name: manifest.Name, Version: manifest.Version,
-				ManifestURL: "https://repo.test/manifest.json",
-			}}})
-		case raw == "https://repo.test/manifest.json":
-			return json.Marshal(manifest)
-		case strings.HasPrefix(raw, "https://example.test/search"):
-			return []byte(`{"items":[],"total":0}`), nil
-		default:
-			return nil, context.DeadlineExceeded
-		}
-	})
-	storePath := filepath.Join(t.TempDir(), "extensions.json")
-	store, err := extensions.NewStore(storePath)
+	ext, err := screen.InstallExtension(context.Background(), "eu.kanade.tachiyomi.extension.all.mangadex")
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("InstallExtension: %v", err)
 	}
-	registry := sources.NewRegistry()
-	manager, err := extensions.NewManager(extensions.Repository{Fetch: fetch}, store, registry)
-	if err != nil {
-		t.Fatal(err)
+	if ext.Name != "MangaDex" || manager.pkg != "eu.kanade.tachiyomi.extension.all.mangadex" {
+		t.Fatalf("install sent %q, got %+v", manager.pkg, ext)
 	}
-	now := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
+	if manager.store != "https://repo.test/index.min.json" {
+		t.Fatalf("store = %q", manager.store)
+	}
+}
+
+func TestInstallExtensionNeedsAnEngineAddress(t *testing.T) {
+	screen := &SettingsScreen{Extensions: &fakeManager{}}
+	if _, err := screen.InstallExtension(context.Background(), "x"); err == nil {
+		t.Fatal("install ran with no engine address")
+	}
+}
+
+func TestSettingsWithoutManagerDoesNotPanic(t *testing.T) {
+	screen := &SettingsScreen{}
+	if _, err := screen.InstalledExtensions(context.Background()); err == nil {
+		t.Fatal("expected an error with no manager")
+	}
+	if rows := screen.Sources(context.Background()); len(rows) != 0 {
+		t.Fatalf("Sources with no probe = %v", rows)
+	}
+}
+
+func TestSourcesComeFromTheEngine(t *testing.T) {
+	fake := newFakeEngine()
+	client, _ := fake.serve(t)
+	ready := time.Date(2026, 1, 15, 12, 0, 0, 0, time.UTC)
 	screen := &SettingsScreen{
-		Current: config.Default(), Draft: config.Default(), Extensions: manager,
-		Health: extensions.HealthChecker{Fetch: fetch, Now: func() time.Time { return now }},
+		Health: engine.Probe{Client: client, Now: func() time.Time { return ready }},
 	}
-	screen.SetRepository(indexURL)
-	if _, err := screen.InstallExtension(context.Background(), "example"); err != nil {
-		t.Fatal(err)
+	screen.SetEngine(client.Base.String())
+	rows := screen.Sources(context.Background())
+	if len(rows) != 1 {
+		t.Fatalf("rows = %+v", rows)
 	}
-	list, err := screen.InstalledExtensions()
-	if err != nil || len(list) != 1 || list[0].ID != "example" {
-		t.Fatalf("installed = %+v, %v", list, err)
+	if rows[0].Name != "MangaDex" || rows[0].Version != "1.4.207" || !rows[0].OK {
+		t.Fatalf("row = %+v", rows[0])
 	}
-	if _, ok := registry.Get("example"); !ok {
-		t.Fatal("installed source is not registered")
-	}
-	health := screen.Sources(context.Background())
-	if len(health) != 1 || !health[0].OK || health[0].State() != "ok" {
-		t.Fatalf("health = %+v", health)
-	}
-	if got, want := health[0].Row(), "Example Source · 1.0.0 · ok · checked 2026-01-15 12:00 UTC"; got != want {
-		t.Fatalf("health row = %q, want %q", got, want)
-	}
-
-	// A new store reads the manifest from disk, not from the manager's memory.
-	reloaded, err := extensions.NewStore(storePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := reloaded.List(); len(got) != 1 || got[0].ID != "example" {
-		t.Fatalf("persisted install = %+v", got)
-	}
-
-	if err := screen.RemoveExtension("example"); err != nil {
-		t.Fatal(err)
-	}
-	list, err = screen.InstalledExtensions()
-	if err != nil || len(list) != 0 {
-		t.Fatalf("installed after remove = %+v, %v", list, err)
-	}
-	if _, ok := registry.Get("example"); ok {
-		t.Fatal("removed source is still registered")
-	}
-	reloaded, err = extensions.NewStore(storePath)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if got := reloaded.List(); len(got) != 0 {
-		t.Fatalf("persisted remove = %+v", got)
+	if got := rows[0].Row(); got != "MangaDex · 1.4.207 · ok · checked 2026-01-15 12:00 UTC" {
+		t.Fatalf("row text = %q", got)
 	}
 }
 
-func TestSettingsInstallNeedsRepository(t *testing.T) {
-	screen := &SettingsScreen{Current: config.Default(), Draft: config.Default(), Extensions: &fakeExtensions{}}
-	if _, err := screen.InstallExtension(context.Background(), "example"); err == nil {
-		t.Fatal("wanted a repository URL error")
+func TestSavePersistsTheEngineAddress(t *testing.T) {
+	var saved config.Config
+	screen := &SettingsScreen{
+		Current: config.Default(),
+		Draft:   config.Default(),
+		Apply:   func(c config.Config) error { saved = c; return nil },
 	}
-	screen.Extensions = nil
-	screen.Draft.RepositoryURL = "https://repo.test/index.json"
-	if _, err := screen.InstallExtension(context.Background(), "example"); err == nil {
-		t.Fatal("wanted a manager error")
+	screen.SetEngine("http://192.168.1.10:4567")
+	if err := screen.Save(); err != nil {
+		t.Fatalf("Save: %v", err)
+	}
+	if saved.EngineURL != "http://192.168.1.10:4567" {
+		t.Fatalf("saved engine = %q", saved.EngineURL)
+	}
+	if screen.Current.EngineURL != saved.EngineURL {
+		t.Fatal("Current was not updated after Save")
 	}
 }

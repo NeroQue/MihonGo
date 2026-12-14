@@ -1,7 +1,7 @@
 # 79. Source health
 
 **Time:** 60 min
-**Builds on:** [Lesson 72 — The repository index](../book-7-extend/72-repository-index.md) and [Lesson 73 — Search and chapters](../book-7-extend/73-use-an-extension.md). You need: an installed source and its fetcher.
+**Builds on:** [Lesson 72 — The repository index](../book-7-extend/72-repository-index.md) and [Lesson 73 — Search and chapters](../book-7-extend/73-use-an-extension.md). You need: an installed extension and the engine probe.
 
 A source can stop working after it is installed. The app must show that. A source-health check makes one small request and records the time and the error.
 
@@ -13,9 +13,9 @@ An extension can stop working without telling anyone. The site changes a path, a
 
 A **health check** makes one small request per source and records the outcome. The record has a name, a version, a result, a time and an error. The screen turns that record into one row per source. Nothing is cached as "healthy" for good: each check replaces the last one.
 
-The lab builds three records: one never checked, one healthy, one failed. The app files are `internal/extensions/health.go` and the settings screen that shows the rows.
+The lab builds three records: one never checked, one healthy, one failed. The app keeps the engine probe in `internal/engine/status.go` and the row in `internal/ui/health.go`.
 
-The app splits the same idea over two packages, and the tasks name both. `Health` and `HealthChecker` go in `internal/extensions/health.go`; `HealthChecker` holds a `Fetcher`, a clock function in `Now`, and a query string. `SourceHealth` goes in `internal/ui/health.go` and holds what the settings row needs: the installed source, its flag, the checked time and the error. The lab's `probe` is the small version of the checker without the network.
+The app splits the same idea over two packages, and the tasks name both. `Status` and `Probe` go in `internal/engine/status.go`; `Probe` holds a `Client` and a clock function in `Now`. `SourceHealth` goes in `internal/ui/health.go` and holds what the settings row needs: the source name, its flag, the checked time and the error. The lab's `probe` is the small version of the checker without the network.
 
 ## Type this
 
@@ -23,7 +23,7 @@ The program builds three health records and prints one row for each. `probe` mak
 
 A zero time means never checked, and that is a state of its own. It is not a failure and it is not a success, so the row says `not checked`. `State` returns the word, and `CheckedLabel` returns the time. Two methods, because one line needs both and a test needs each one alone.
 
-The check is one request. It does not download a chapter and it does not touch the library. The time is printed in UTC with a fixed format, so a test compares text and not a machine's clock. Lesson 72 gave the app its installed source.
+The check is one request. It does not download a chapter and it does not touch the library. The time is printed in UTC with a fixed format, so a test compares text and not a machine's clock. Lesson 72 gave the app its installed extension.
 
 `Health` is one source and one result: the name, the version, when it was last checked and whether it worked. `probe` builds that record from a clock, a name, a version and an error. `State` returns the word, `CheckedLabel` returns the time, and `Row` joins them into the line the screen shows.
 
@@ -142,28 +142,28 @@ A failed row adds `: ` and the error. `failed` alone sends the reader to the doc
 
 Test each layer before you connect the next one.
 
-1. Add `internal/extensions/health.go`. Define `Health` with the source ID, name, OK flag, checked time, error text and latency. **Check:** the package builds with the new type.
-2. Add `HealthChecker` with a `Fetcher`, an injected `Now` and a query. For each manifest, build a `Source`, call `Search`, and record the result. **Check:** one healthy fake returns `OK` and a checked time.
-3. If `Fetcher` is nil, return a row with `health: no fetcher` and the checked time. Do not call a method on nil. **Check:** the nil-fetcher test returns an error row, not a panic.
-4. Test one healthy source, one fetcher error and the nil fetcher. Use a fixed clock. No test may use the network. **Check:** `go test ./internal/extensions` passes with the network off.
-5. Add `SourceHealth` in `internal/ui/health.go`. It needs `Installed`, `OK`, `CheckedAt` and `Err` in addition to the name and version. **Check:** a row built from a manifest keeps its name and version.
+1. Add `internal/engine/status.go`. Define `Status` with the engine address, a reachable flag, the error text, the checked time and the source list. **Check:** the package builds with the new type.
+2. Add `Probe` with a `Client` and an injected `Now`. `Check` calls `Client.Sources` and records the result. **Check:** a fake engine with one source returns `Reachable` and a checked time.
+3. If `Client` is nil, return a status with `no engine client` and the checked time. Do not call a method on nil. **Check:** the nil-client test returns an error, not a panic.
+4. Test one reachable engine, one error reply and the nil client. Use a fixed clock and a fake engine. No test may use the network. **Check:** `go test ./internal/engine` passes with the network off.
+5. Add `SourceHealth` in `internal/ui/health.go`. It needs `Installed`, `OK`, `CheckedAt` and `Err` in addition to the name and version. **Check:** a row built from an engine source keeps its name and version.
 6. Add `State` and `Row`. The row must show `ok`, `failed: error` or `not checked`, then `checked YYYY-MM-DD HH:MM UTC`. **Check:** a zero `CheckedAt` gives `not checked`, not `failed`.
-7. In `SettingsScreen.Sources`, join the installed list to the checks. A failed source must stay in the list. If no fetcher is configured, show every installed source as `not checked`. **Check:** one failed source still has one row.
-8. In the demo, pass a fixed clock to the checker and print the first row. **Check:** two runs print the same checked time and the same row.
+7. In `SettingsScreen.Sources`, read the engine status and one row per source. A failed source must stay in the list, and an unreachable engine gives zero rows plus an engine row that carries the error. **Check:** one failed source still has one row.
+8. In the demo, pass a fixed clock to the probe and print the first source row. **Check:** two runs print the same checked time and the same row.
 
 ## Check your work
 
 - [ ] The healthy row ends with a real checked time.
 - [ ] The failed row keeps the error text and the checked time.
 - [ ] A source with no probe says `not checked`.
-- [ ] A missing fetcher does not panic.
+- [ ] A missing client does not panic.
 - [ ] Removing a source removes its row.
-- [ ] `go test ./internal/extensions ./internal/ui` passes without a network.
+- [ ] `go test ./internal/engine ./internal/ui` passes without a network.
 
 ## If it fails
 
 - **The time changes on every run:** inject `Now` in the test and the demo. Do not call `time.Now` inside the row formatter.
-- **A failed source disappears:** build `SourceHealth` from the installed manifests, not from the check results.
+- **A failed source disappears:** build `SourceHealth` from the engine's source list, not from the check results.
 - **The state says `failed` before any probe:** check `CheckedAt.IsZero()` before the `OK` branch.
 - **A nil pointer panic:** test `Fetch == nil` before `NewSource(...).Search`.
 

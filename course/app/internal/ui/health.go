@@ -3,6 +3,8 @@ package ui
 import (
 	"fmt"
 	"time"
+
+	"example.com/yomu/internal/engine"
 )
 
 type SourceHealth struct {
@@ -50,6 +52,7 @@ func (s SourceHealth) Row() string {
 }
 
 type HealthScreen struct {
+	Engine  engine.Status
 	Sources []SourceHealth
 	Theme   Theme
 }
@@ -58,8 +61,24 @@ func (h *HealthScreen) SetTheme(name string) {
 	h.Theme = ThemeByName(name)
 }
 
+// EngineRow is the first row: reachability, address and the moment of the
+// check. A down engine keeps its error text, so the user can act on it.
+func (h *HealthScreen) EngineRow() string {
+	row := fmt.Sprintf("engine · %s · %s", h.Engine.URL, h.Engine.Word())
+	if h.Engine.Reachable {
+		row += fmt.Sprintf(" · %d source", len(h.Engine.Sources))
+	} else if h.Engine.Err != "" {
+		row += ": " + h.Engine.Err
+	}
+	if h.Engine.CheckedAt.IsZero() {
+		return row
+	}
+	return row + " · checked " + h.Engine.CheckedAt.UTC().Format("2006-01-02 15:04 UTC")
+}
+
 func (h *HealthScreen) Rows() []string {
-	out := make([]string, 0, len(h.Sources))
+	out := make([]string, 0, len(h.Sources)+1)
+	out = append(out, h.EngineRow())
 	for _, source := range h.Sources {
 		out = append(out, source.Row())
 	}

@@ -15,6 +15,8 @@ type Source struct {
 	Lang    string
 	IconURL string
 	NSFW    bool
+	PkgName string
+	Version string
 }
 
 // Extension is one installed or installable APK as the engine describes it.
@@ -56,7 +58,7 @@ type Page struct {
 }
 
 const sourcesQuery = `query Sources {
-  sources { nodes { id name lang iconUrl contentWarning } }
+  sources { nodes { id name lang iconUrl contentWarning extension { pkgName versionName } } }
 }`
 
 // Sources lists the catalogues of every installed extension.
@@ -69,6 +71,10 @@ func (c *Client) Sources(ctx context.Context) ([]Source, error) {
 				Lang           string `json:"lang"`
 				IconURL        string `json:"iconUrl"`
 				ContentWarning string `json:"contentWarning"`
+				Extension      struct {
+					PkgName string `json:"pkgName"`
+					Version string `json:"versionName"`
+				} `json:"extension"`
 			} `json:"nodes"`
 		} `json:"sources"`
 	}
@@ -82,7 +88,8 @@ func (c *Client) Sources(ctx context.Context) ([]Source, error) {
 		}
 		list = append(list, Source{
 			ID: n.ID, Name: n.Name, Lang: n.Lang, IconURL: n.IconURL,
-			NSFW: n.ContentWarning != "" && n.ContentWarning != "SAFE",
+			NSFW:    n.ContentWarning != "" && n.ContentWarning != "SAFE",
+			PkgName: n.Extension.PkgName, Version: n.Extension.Version,
 		})
 	}
 	return list, nil

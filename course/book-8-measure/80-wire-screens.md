@@ -13,11 +13,11 @@ The models are finished: the manager installs extensions, the theme names its to
 
 Wiring is the one lesson where a model and a widget meet. The rule stays the same: the screen holds the model, the setter changes one field, and a save happens once when the reader asks for it. A widget never owns state.
 
-The lab builds a small `Screen` with a manager interface, a repository URL, a theme and cards, then prints one line that shows all four. The app file is `internal/ui/settings.go`.
+The lab builds a small `Screen` with a manager interface, an engine address, a store URL, a theme and cards, then prints one line that shows them. The app file is `internal/ui/settings.go`.
 
 ## Type this
 
-The program wires four finished models into one screen and prints the line that shows all four. `Screen` holds a `Manager` interface, a repository URL, a theme name and a list of `Card`. `Install` asks the manager for one source. `View` renders the screen as one string.
+The program wires the models into one screen and prints the line that shows them. `Screen` holds a `Manager` interface, an engine address, a store URL, a theme name and a list of `Card`. `Install` asks the manager for one extension. `View` renders the screen as one string.
 
 This is the only lesson where a model and a widget meet, and the rule does not change. The screen owns the state and a method changes one field. The widget never owns state.
 
@@ -42,21 +42,22 @@ type Card struct {
 }
 
 type Screen struct {
-	RepoURL string
-	Theme   string
-	Manager Manager
-	Cards   []Card
+	EngineURL string
+	StoreURL  string
+	Theme     string
+	Manager   Manager
+	Cards     []Card
 }
 
 func (s *Screen) Install(id string) error {
-	if s.RepoURL == "" {
-		return fmt.Errorf("set a repository URL first")
+	if s.EngineURL == "" {
+		return fmt.Errorf("set an engine address first")
 	}
 	return s.Manager.Install(id)
 }
 
 func (s *Screen) View() string {
-	return fmt.Sprintf("repo=%s theme=%s sources=%d cards=%d", s.RepoURL, s.Theme, len(s.Manager.Installed()), len(s.Cards))
+	return fmt.Sprintf("engine=%s store=%s theme=%s sources=%d cards=%d", s.EngineURL, s.StoreURL, s.Theme, len(s.Manager.Installed()), len(s.Cards))
 }
 
 type memoryManager struct {
@@ -75,12 +76,13 @@ func (m *memoryManager) Remove(id string) error {
 
 func main() {
 	screen := &Screen{
-		RepoURL: "https://repo.test/index.json",
-		Theme:   "dark",
-		Manager: &memoryManager{},
-		Cards:   []Card{{Title: "Blue Hour", Subtitle: "1 chapter · 50%"}},
+		EngineURL: "http://127.0.0.1:4567",
+		StoreURL:  "https://repo.test/index.min.json",
+		Theme:     "dark",
+		Manager:   &memoryManager{},
+		Cards:     []Card{{Title: "Blue Hour", Subtitle: "1 chapter · 50%"}},
 	}
-	if err := screen.Install("example"); err != nil {
+	if err := screen.Install("eu.kanade.tachiyomi.extension.all.mangadex"); err != nil {
 		fmt.Println("install:", err)
 		return
 	}
@@ -88,7 +90,7 @@ func main() {
 }
 ```
 
-The screen owns the repository URL and the theme name. It does not own the installed list. That list comes from the manager. A **manager** is the object that owns the installed manifests, the registry and the save path. If you add a source twice, the manager decides whether that is an update or an error.
+The screen owns the engine address, the store URL and the theme name. It does not own the installed list. That list comes from the manager. A **manager** is the object that talks to the engine: it adds the store, installs one package and lists what the engine reports. If you install a package twice, the engine decides whether that is an update or no change.
 
 ## Run this
 
@@ -99,14 +101,14 @@ go run main.go
 ## See this
 
 ```text
-repo=https://repo.test/index.json theme=dark sources=1 cards=1
+engine=http://127.0.0.1:4567 store=https://repo.test/index.min.json theme=dark sources=1 cards=1
 ```
 
 ## How it works
 
 ### Step 1: the screen holds an interface, not a struct
 
-`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen can install and remove without a network or a disk. If `Screen` held the concrete manager type instead, no test could run without a real repository, and the wiring would only be checked by eye in a window.
+`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen can install and remove without a network or a disk. If `Screen` held the concrete manager type instead, no test could run without a real engine, and the wiring would only be checked by eye in a window.
 
 ### Step 2: a setter changes one field
 
@@ -114,7 +116,7 @@ repo=https://repo.test/index.json theme=dark sources=1 cards=1
 
 ### Step 3: the guard says what is missing
 
-`Install` returns `set a repository URL first` when the URL is empty. A nil pointer or a silent no-op leaves the button doing nothing, and the reader clicks it again and again. The message names the field to fill, so the next action is obvious. A guard is cheaper than a disabled button, because it also covers a URL cleared after the button was built.
+`Install` returns `set an engine address first` when the address is empty. A nil pointer or a silent no-op leaves the button doing nothing, and the reader clicks it again and again. The message names the field to fill, so the next action is obvious. A guard is cheaper than a disabled button, because it also covers a URL cleared after the button was built.
 
 ### Step 4: `View` is a test surface
 
@@ -132,17 +134,17 @@ Each task wires one layer, then runs one build or test. Wiring three layers at o
 
 Wire one layer at a time. Run the named test after each layer.
 
-1. `internal/ui/settings.go`: keep `Current` and `Draft`. Add fields for the manager interface, repository URL, theme and `HealthChecker`. **Check:** `go build ./internal/ui` passes, and a zero `SettingsScreen` does not panic when read.
-2. Add `SetRepository` and `SetTheme`. Each setter changes one field and does not save the whole config by itself. **Check:** a test sets each value and reads back only that value.
-3. Add `InstallExtension` and `InstalledExtensions`, and call the manager for both. The manager owns the lock and saves the store before the registry changes. **Check:** a fake manager sees one install call and returns the new list.
-4. Add `RemoveExtension`. If the manager returns a save error, the manifest must stay in memory so the list still matches the registry. **Check:** a failed remove returns the error and still lists one source.
-5. `Sources` must list installed manifests even when a probe fails. When no fetcher is configured, list them as `not checked`. **Check:** a failed fake source still returns one row.
+1. `internal/ui/settings.go`: keep `Current` and `Draft`. Add fields for the manager interface, engine address, store URL, theme and the `engine.Probe`. **Check:** `go build ./internal/ui` passes, and a zero `SettingsScreen` does not panic when read.
+2. Add `SetEngine`, `SetRepository` and `SetTheme`. Each setter changes one field and does not save the whole config by itself. **Check:** a test sets each value and reads back only that value.
+3. Add `InstallExtension` and `InstalledExtensions`, and call the manager for both. The manager adds the store before the install, and the engine owns the installed list. **Check:** a fake manager sees one install call and returns the new list.
+4. Add `RemoveExtension`. If the engine returns an error, the screen keeps the last list, so the rows still match what the user saw. **Check:** a failed remove returns the error and still lists one source.
+5. `Sources` must list the engine's sources even when a probe fails. When the engine is unreachable, return no rows and let the engine row carry the error. **Check:** a one-source engine still returns one row.
 6. `internal/ui/library.go`: add a `Theme` and a `Cards` method. Set the theme through `SetTheme`. `Cards` reads chapters and progress from the store; it does not read a second list. If a read fails, keep the error in `CardErr`; `CardErr` is the saved read error, not a second card list. Do not show `0 chapters` as if it were real data. **Check:** a dark theme and one stored series produce one dark-theme card; a broken chapter read sets `CardErr`.
 7. `internal/ui/health.go`: make `HealthScreen.Rows` call `SourceHealth.Row`. **Check:** the output contains the checked time.
-8. `cmd/yomu/main.go`: install from the fixture repository, search, log three reading events, save, reload, print the stats summary, run health with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 1 probe, 0 failed` and the checked source row.
-9. Test the settings path through the real manager and a real store. Install, check the registry, reload the store, remove, then reload again. Do not use a live repository. **Check:** the reload after install has one manifest; the reload after remove has none.
+8. `cmd/yomu/main.go`: start a fake engine, install from the fixture store, search, read one chapter, log three reading events, save, reload, print the stats summary, run the probe with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 2 rows, 0 failed` and the checked source row.
+9. Test the settings path through the real manager and a fake engine. Add the store, install, check the source list, remove, then list again. Do not use a live engine. **Check:** the list after install has one row; the list after remove has none.
 10. Run `go test ./...` and `go test -race ./...`. Then run the demo and compare every line with `demo.txt`. **Check:** both test commands exit 0 and the diff is empty.
-11. Do not run a network probe on the UI goroutine. Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake fetcher. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
+11. Do not run a network probe on the UI goroutine. Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake engine. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
 
 ## Check your work
 
@@ -155,8 +157,8 @@ Wire one layer at a time. Run the named test after each layer.
 
 ## If it fails
 
-- **The source list is empty:** check that `Installed()` returns the store list, not a local slice in the screen.
-- **Every card says 0 chapters:** the repository does not implement the card read methods, or the store has no chapters.
+- **The source list is empty:** check that `Installed()` asks the engine, not a local slice in the screen.
+- **Every card says 0 chapters:** the library store has no chapters, or the card read returns an error you hid.
 - **The checked time changes:** pass a fixed `Now` to every checker in the demo and the test.
 - **The card theme is light after choosing dark:** call `SetTheme` before `Load`, or make `Load` keep the chosen theme.
 - **The demo test fails on one line:** print the output, find the first different line, and fix that layer before changing the expected file.

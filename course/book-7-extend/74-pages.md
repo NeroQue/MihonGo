@@ -179,6 +179,7 @@ Pages are addresses, not bytes, and the app keeps that boundary.
 2. Resolve a relative page path against the engine address. **Check:** the returned URL starts with the engine's scheme and host.
 3. Reject a scheme that is not HTTP or HTTPS. **Check:** a `file:` entry returns an error and no list.
 4. Return an error for an empty list. **Check:** the caller gets a message with the chapter ID, not an empty slice.
+5. Run `go test ./internal/ui -run EngineReadEndToEnd`. **Check:** the test drives the store, the install, the source list, search, chapters and pages through a fake engine and passes.
 
 ## Check your work
 

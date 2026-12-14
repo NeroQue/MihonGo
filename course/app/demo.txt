@@ -9,14 +9,18 @@ router: series, back true
 library rows: 1
 series row: Chapter 1 | 2 pages | read 2/2
 search screen: 1 result
-extension: Example Source 1.0.0
+engine: ok, 1 source
+extension: MangaDex 1.4.207
 extension search: 2 found, 0 errors
-health: 1 probe, 0 failed
+chapters: 1, pages: 3
 theme: dark, accent #7BC4B2
 card: Blue Hour | 1 chapter · 50%
 settings: light
 sources: 1 installed
-source: Example Source · 1.0.0 · ok · checked 2026-01-15 12:00 UTC
+health: 2 rows, 0 failed
+health row: MangaDex · 1.4.207 · ok · checked 2026-01-15 12:00 UTC
+source: MangaDex · 1.4.207 · ok · checked 2026-01-15 12:00 UTC
+engine: unreachable, 0 source
 backup: 1 series, 1 chapter
 updates: 2 new chapter
 download: done, 2 pages

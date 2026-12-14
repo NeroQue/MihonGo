@@ -3,13 +3,19 @@ package main
 import (
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
 	"image"
 	"image/png"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
+
+	"example.com/yomu/internal/app"
+	"example.com/yomu/internal/engine"
 
 	"example.com/yomu/internal/backup"
 	"example.com/yomu/internal/buildinfo"
@@ -17,7 +23,6 @@ import (
 	"example.com/yomu/internal/cover"
 	"example.com/yomu/internal/domain"
 	"example.com/yomu/internal/downloads"
-	"example.com/yomu/internal/extensions"
 	"example.com/yomu/internal/formats"
 	"example.com/yomu/internal/httpclient"
 	"example.com/yomu/internal/library"
@@ -53,7 +58,7 @@ func run() error {
 	cfg := config.Default()
 	cfg.LibraryDir = dir
 	cfg.DownloadsDir = filepath.Join(dir, "downloads")
-	cfg.RepositoryURL = "https://repo.test/index.json"
+	cfg.RepositoryURL = "https://repo.test/index.min.json"
 
 	root := filepath.Join(dir, "Blue Hour")
 	if err := os.MkdirAll(filepath.Join(root, "Chapter 1"), 0o755); err != nil {
@@ -158,45 +163,87 @@ func run() error {
 	searchScreen.Run(ctx, "paper")
 	fmt.Printf("search screen: %d result\n", len(searchScreen.State.Results))
 
-	repoFetch := extensions.FetcherFunc(func(ctx context.Context, raw string) ([]byte, error) {
-		switch {
-		case raw == cfg.RepositoryURL:
-			return []byte(`{"version":1,"extensions":[{"id":"example","name":"Example Source","version":"1.0.0","manifestURL":"https://repo.test/example.json"}]}`), nil
-		case raw == "https://repo.test/example.json":
-			return []byte(`{"id":"example","name":"Example Source","version":"1.0.0","baseURL":"https://example.test","endpoints":{"search":"/search?q={query}&page={page}","series":"/series/{id}","chapters":"/series/{id}/chapters","pages":"/chapters/{id}/pages"}}`), nil
-		case strings.HasPrefix(raw, "https://example.test/search"):
-			return []byte(`{"items":[{"id":"blue","title":"Blue Hour","cover":"https://example.test/blue.jpg"}],"total":1,"hasNext":false}`), nil
-		default:
-			return nil, fmt.Errorf("demo repository: no fixture for %s", raw)
+	installed := false
+	engineServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Query string `json:"query"`
 		}
-	})
-	extStore, err := extensions.NewStore(filepath.Join(dir, "extensions.json"))
+		json.NewDecoder(r.Body).Decode(&req)
+		doc := req.Query
+		switch {
+		case strings.Contains(doc, "addExtensionStore"):
+			fmt.Fprint(w, `{"data":{"addExtensionStore":{"extensionStore":{"indexUrl":"https://repo.test/index.min.json"}}}}`)
+		case strings.Contains(doc, "updateExtensions"):
+			installed = true
+			fmt.Fprint(w, `{"data":{"updateExtensions":{"extensions":[{"pkgName":"eu.kanade.tachiyomi.extension.all.mangadex","name":"MangaDex","versionName":"1.4.207","isInstalled":true}]}}}`)
+		case strings.Contains(doc, "extensions {"):
+			fmt.Fprintf(w, `{"data":{"extensions":{"nodes":[{"pkgName":"eu.kanade.tachiyomi.extension.all.mangadex","name":"MangaDex","versionName":"1.4.207","lang":"all","isInstalled":%t,"apkName":"tachiyomi-all.mangadex-v1.4.207.apk","iconUrl":""}]}}}`, installed)
+		case strings.Contains(doc, "sources {"):
+			fmt.Fprint(w, `{"data":{"sources":{"nodes":[{"id":"2499283573021220255","name":"MangaDex","lang":"all","iconUrl":"","contentWarning":"SAFE","extension":{"pkgName":"eu.kanade.tachiyomi.extension.all.mangadex","versionName":"1.4.207"}}]}}}`)
+		case strings.Contains(doc, "fetchSourceManga"):
+			fmt.Fprint(w, `{"data":{"fetchSourceManga":{"mangas":[{"id":12,"title":"Blue Hour","thumbnailUrl":"https://example.test/blue.jpg","author":"A. Writer","description":"A story"}],"hasNextPage":false}}}`)
+		case strings.Contains(doc, "manga(id"):
+			fmt.Fprint(w, `{"data":{"manga":{"id":12,"title":"Blue Hour","thumbnailUrl":"https://example.test/blue.jpg","author":"A. Writer","artist":"A. Writer","description":"A story","genre":["Drama"],"status":"ONGOING","source":{"id":"2499283573021220255"}}}}`)
+		case strings.Contains(doc, "fetchMangaAndChapters"):
+			fmt.Fprint(w, `{"data":{"fetchMangaAndChapters":{"chapters":[{"id":7,"name":"Arrival","chapterNumber":1,"pageCount":3,"uploadDate":0}]}}}`)
+		case strings.Contains(doc, "fetchChapterPages"):
+			fmt.Fprint(w, `{"data":{"fetchChapterPages":{"pages":["/api/v1/page/1","/api/v1/page/2","https://cdn.test/003.jpg"]}}}`)
+		default:
+			http.Error(w, "demo engine: unknown document", http.StatusBadRequest)
+		}
+	}))
+	defer engineServer.Close()
+
+	cfg.EngineURL = engineServer.URL
+	engineState := app.StartEngine(ctx, cfg, engineServer.Client())
+	fmt.Println(engineState.Line())
+
+	extManager, err := engine.NewManager(engineState.Client)
 	if err != nil {
 		return err
 	}
-	extManager, err := extensions.NewManager(extensions.Repository{Fetch: repoFetch}, extStore, registry)
+	extensionApp, err := app.NewExtensions(extManager, registry)
 	if err != nil {
 		return err
 	}
-	installed, err := extManager.Install(ctx, cfg.RepositoryURL, "example")
+	installedExt, err := extensionApp.Install(ctx, cfg.RepositoryURL, "eu.kanade.tachiyomi.extension.all.mangadex")
 	if err != nil {
 		return err
 	}
-	fmt.Printf("extension: %s %s\n", installed.Name, installed.Version)
+	fmt.Printf("extension: %s %s\n", installedExt.Name, installedExt.VersionName)
+	engineSources, err := extManager.Sources(ctx)
+	if err != nil {
+		return err
+	}
 	installedResults, installedErrs := registry.Search(ctx, "blue")
 	fmt.Printf("extension search: %d found, %d errors\n", len(installedResults), len(installedErrs))
+
+	adapter := engine.NewSource(engineState.Client, engineSources[0])
+	engineHits, err := adapter.Search(ctx, "blue", 0)
+	if err != nil {
+		return err
+	}
+	engineChapters, err := adapter.Chapters(ctx, engineHits.Items[0].ID)
+	if err != nil {
+		return err
+	}
+	engineRefs, err := adapter.Pages(ctx, engineChapters.Items[0])
+	if err != nil {
+		return err
+	}
+	fmt.Printf("chapters: %d, pages: %d\n", len(engineChapters.Items), len(engineRefs))
 	freeze := func() time.Time { return readAt }
-	health := extensions.HealthChecker{Fetch: repoFetch, Query: "blue", Now: freeze}.Check(ctx, extManager.Installed())
-	fmt.Printf("health: %d probe, %d failed\n", len(health), failedHealth(health))
 
 	theme := libScreen.Theme
 	card := libScreen.Cards()[0]
 	fmt.Printf("theme: %s, accent %s\n", theme.Name, theme.Accent)
 	fmt.Printf("card: %s | %s\n", card.Title, card.Subtitle)
 
-	settings := &ui.SettingsScreen{Current: cfg, Draft: cfg, Extensions: extManager, Health: extensions.HealthChecker{Fetch: repoFetch, Query: "blue", Now: freeze}, Apply: func(c config.Config) error {
-		return c.Save(filepath.Join(dir, "config.json"))
-	}}
+	settings := &ui.SettingsScreen{Current: cfg, Draft: cfg, Extensions: extensionApp,
+		Health: engine.Probe{Client: engineState.Client, Now: freeze},
+		Apply: func(c config.Config) error {
+			return c.Save(filepath.Join(dir, "config.json"))
+		}}
 	settings.SetTheme("light")
 	if err := settings.Save(); err != nil {
 		return err
@@ -204,9 +251,18 @@ func run() error {
 	fmt.Printf("settings: %s\n", settings.Current.Theme)
 	sourceRows := settings.Sources(ctx)
 	fmt.Printf("sources: %d installed\n", len(sourceRows))
+	healthScreen := &ui.HealthScreen{Engine: settings.EngineStatus(ctx), Sources: sourceRows}
+	rows := healthScreen.Rows()
+	fmt.Printf("health: %d rows, %d failed\n", len(rows), failedRows(sourceRows))
+	if len(rows) > 1 {
+		fmt.Printf("health row: %s\n", rows[1])
+	}
 	if len(sourceRows) > 0 {
 		fmt.Printf("source: %s\n", sourceRows[0].Row())
 	}
+
+	engineServer.Close()
+	fmt.Println(app.StartEngine(ctx, cfg, engineServer.Client()).Line())
 
 	backupPath := filepath.Join(dir, "backup.json")
 	if err := backup.Export(backupPath, store); err != nil {
@@ -254,7 +310,7 @@ func run() error {
 	return nil
 }
 
-func failedHealth(list []extensions.Health) int {
+func failedRows(list []ui.SourceHealth) int {
 	failed := 0
 	for _, item := range list {
 		if !item.OK {
