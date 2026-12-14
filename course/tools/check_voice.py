@@ -29,6 +29,8 @@ import os
 import re
 import sys
 
+import voice_rules
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COURSE = os.path.join(ROOT, "course")
 PROFILE_PATH = os.path.join(ROOT, "course", "tools", "style-profile.json")
@@ -200,23 +202,13 @@ def scan_voice(n, rel, prose):
     if repet:
         fail("repeated sentence opening %r x%d: course/%s" %
              (repet[0], openings[repet[0]], rel))
-    # PROSE008: suspended compounds such as "subgroup- and topic-specific".
-    for m in re.finditer(r"\b[A-Za-z]+-\s+(?:and|or)\s+[A-Za-z]+(?:-[A-Za-z]+)+", scan):
-        fail("suspended compound %r: course/%s" % (m.group(0), rel))
-        break
-    # PROSE010: four or more hyphenated compounds in one sentence.
-    for s in sents:
-        compounds = re.findall(r"\b[A-Za-z]+(?:-[A-Za-z]+)+\b", s)
-        if len(compounds) >= 4:
-            fail("dense hyphenation %s: course/%s" % (", ".join(compounds), rel))
-            break
-    # PROSE011: a registered open compound written with a hyphen.
-    for compound in OPEN_COMPOUNDS:
-        hyphenated = re.sub(r"\s+", "-", compound.strip())
-        if re.search(r"(?<![A-Za-z])" + re.escape(hyphenated) + r"(?![A-Za-z])", scan, re.I):
-            fail("registered open compound written hyphenated (%r): course/%s" %
-                 (hyphenated, rel))
-            break
+    # PROSE008, PROSE010 and PROSE011 run the same functions the test calls.
+    for match in voice_rules.suspended_compounds(scan):
+        fail("suspended compound %r: course/%s" % (match, rel))
+    for match in voice_rules.dense_hyphenation(scan):
+        fail("dense hyphenation %s: course/%s" % (match, rel))
+    for match in voice_rules.open_compounds(scan, OPEN_COMPOUNDS):
+        fail("registered open compound written hyphenated (%r): course/%s" % (match, rel))
     # PROSE009: a short sentence that only carries a transition.
     for s in sents:
         t = tokens(s)
@@ -257,6 +249,18 @@ def scan_voice(n, rel, prose):
         if count >= limit * 3:
             overuse.append("lesson %d: %s x%d" % (n, word, count))
 
+
+# Evidence mode: run the prose rules over one text and exit non-zero on a hit.
+if "--text" in sys.argv:
+    target = sys.argv[sys.argv.index("--text") + 1]
+    text = read(target) if os.path.exists(target) else ""
+    scan_voice(0, target, text)
+    if fails:
+        for line in fails:
+            print(line)
+        sys.exit(1)
+    print("PASS: no prose rule fired on %s" % target)
+    sys.exit(0)
 
 items = []
 for n, book, title, rel, time, builds, milestone in CORE:

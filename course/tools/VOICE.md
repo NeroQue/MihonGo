@@ -220,3 +220,11 @@ Two differences are deliberate and tested:
   lesson and the count, so a real outlier is still visible.
 - PROSE011 reads `course/tools/style-profile.json`. The course registers
   `use case` in the open form; add a compound there and a hyphenated use fails.
+
+The three rules that were ported last live in `course/tools/voice_rules.py`, so
+the checker and the test call the same code. Run this to see them reject a
+violation and accept clean prose:
+
+```bash
+python3 course/tools/test_voice_rules.py
+```

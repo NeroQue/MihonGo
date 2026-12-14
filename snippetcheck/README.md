@@ -55,6 +55,7 @@ go build ./...
 cd ..
 python3 course/tools/check_lessons.py
 python3 course/tools/check_improvements.py
+python3 course/tools/test_voice_rules.py
 python3 snippetcheck/tools/check_course.py --skip-scaffold
 ```
 
