@@ -100,7 +100,7 @@ func main() {
 
 The entry at 02:00 UTC on 9 March is 21:00 on 8 March in the fixed zone. It belongs to Sunday, not Monday. The two entries on 10 March add 12 and 2 pages to the daily total. The Monday entry adds 8 to the week. The result is 14 pages today and 22 pages this week. The day is partial, so 14 of 20 is not a failure.
 
-The fixed zone keeps this lab reproducible. In the app, the user chooses a real location name. Use `time.LoadLocation` when loading settings and keep the location on the goal, not on every page event. Store the event time in UTC.
+The fixed zone keeps this lab reproducible. In the app, the user chooses a real location name. `time.LoadLocation` reads a zone name such as `Europe/Berlin` from the system zone database and returns that location. Call it when loading settings and keep the location on the goal, not on every page event. Store the event time in UTC.
 
 ## Run this
 

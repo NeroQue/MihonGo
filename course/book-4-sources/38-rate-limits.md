@@ -114,7 +114,7 @@ func (e *HTTPError) Error() string {
 }
 ```
 
-The receiver is a pointer, `*HTTPError`, so `errors.As` can fill a `*HTTPError` variable in the caller. `http.StatusText` turns `503` into `Service Unavailable`; the number stays in the text because it is the part a log search uses.
+The receiver is a pointer, `*HTTPError`, so `errors.As` can fill a `*HTTPError` variable in the caller. `errors.As` takes an error and a pointer to a variable, and fills that variable when the error's type matches; the pointer receiver is what makes the fill possible. `http.StatusText` turns `503` into `Service Unavailable`; the number stays in the text because it is the part a log search uses.
 
 Printing an error calls `Error()` for you. `fmt.Println(err)` and `%s` with `err` both produce the same line.
 

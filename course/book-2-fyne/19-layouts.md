@@ -19,7 +19,7 @@ The whole shell is one `Border`. Think of it as five slots: top, bottom, left, r
 
 Two children have no natural size. The header is a title with no box around it, and the sidebar is a coloured rectangle. A widget with no content asks for almost nothing, so you give it a minimum size by hand.
 
-Without a layout the widgets keep their smallest size and sit where they are put, so the sidebar covers the grid as soon as the window shrinks. A layout is the rule that answers "where does this go when the window changes?"
+Without a layout the widgets keep their smallest size and sit where they are put, so the sidebar covers the centre as soon as the window shrinks. A layout is the rule that answers "where does this go when the window changes?"
 
 Replace all of `main.go` with this:
 
@@ -128,7 +128,7 @@ The label is a placeholder. It proves the slot exists and has the right size bef
 
 ### 5. Resize changes one slot
 
-Put `sidebar` in the centre slot and it shares the growth with the grid, so the grid gets narrower every time the window gets wider. The layout does what it is told, and no error marks the mistake.
+Put `sidebar` in the centre slot and it shares the growth with the centre, so the placeholder label gets narrower every time the window gets wider. The layout does what it is told, and no error marks the mistake.
 
 Drag the window edge. The top slot keeps the header's height, the left slot keeps 220 pixels, and the centre grows or shrinks. No widget moves by hand; the layouts run again with a new size.
 

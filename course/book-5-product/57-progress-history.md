@@ -151,7 +151,7 @@ The reader saves often, so a write should wait for a quiet second. A **debounce*
 
 1. Add `Finish(p)` that sets `Page` to the last page and `Finished` to `true`. Run `go test ./internal/progress` with page `18` of `20` before and after the last page. **Check:** only the last page marks the chapter finished.
 2. Add a one-second debounce to `Save` and run `go test ./internal/progress`. A burst of saves must replace the pending record, not append a write. **Check:** after three quick saves and one flush, the fake store received one write with the newest page.
-3. Add `Flush` and call it from `Close`; run the same test package. **Check:** closing the reader flushes a pending page even when the timer has not fired.
+3. Add `Flush` and give the store a `Close` method that calls it; run the same test package. **Check:** closing the reader flushes a pending page even when the timer has not fired.
 4. Ask `Continue` and `History` after a finish and run `go test ./internal/progress`. **Check:** the finished chapter is absent from Continue and still present in History.
 
 ## Check your work

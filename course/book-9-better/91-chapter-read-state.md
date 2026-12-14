@@ -148,6 +148,8 @@ Task 1 keeps the old progress field until the reader uses `Mark` for the first t
 
 Add, switch, then remove. The middle step is the one that runs in production, and the old field is the backup until it does.
 
+`time.RFC3339` is a layout constant, `2006-01-02T15:04:05Z07:00`. `Format` uses it to print the stored time in the same shape on every run.
+
 ## Your turn
 
 Add this rule to the app one layer at a time. Do not replace the old progress field in one edit. Add the new state beside it, make the reader use the new decision, then remove the old decision.

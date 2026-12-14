@@ -118,7 +118,7 @@ func main() {
 }
 ```
 
-`ReadDir` returns names in file order, not page order. `scanFolder` filters images and sorts by the number in the name. `zip.OpenReader` reads the central directory without extracting every file. `filepath.Base` removes any folder inside the archive. Files that start with `._` are macOS metadata, not pages; the next task filters them.
+`ReadDir` returns names in text order, not page order, so `10.jpg` lands before `2.jpg`. `scanFolder` filters images and sorts by the number in the name. `zip.OpenReader` reads the central directory without extracting every file. `filepath.Base` removes any folder inside the archive. Files that start with `._` are macOS metadata, not pages; the next task filters them.
 
 ## Run this
 
@@ -155,7 +155,7 @@ Without `filepath.Base`, the name keeps `chapter/` in front and the reader's ima
 
 ### Step 4: a limit protects memory
 
-An archive is a file from the internet. It can claim a million entries while being a few kilobytes. A `maxEntries` check before the loop keeps the app from building a slice it cannot hold, and it fails with a clear message instead of an out-of-memory kill. The limit is a product decision, so pick a number a real chapter cannot reach. The app then refuses a hostile archive before it opens a single page, which is the cheapest place to say no.
+An archive is a file from the internet. It can claim a million entries while being a few kilobytes. Task 1 adds a `maxEntries` check before the loop, which keeps the app from building a slice it cannot hold, and it fails with a clear message instead of an out-of-memory kill. The limit is a product decision, so pick a number a real chapter cannot reach. The app then refuses a hostile archive before it opens a single page, which is the cheapest place to say no.
 
 ### Step 5: indexes are assigned after the sort
 

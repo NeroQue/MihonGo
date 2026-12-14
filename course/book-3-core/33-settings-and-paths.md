@@ -1,7 +1,7 @@
 # 33. Settings and paths
 
 **Time:** 60 min
-**Builds on:** [Lesson 30 — The store schema and load](30-store-schema.md). You need: JSON, a version field, and the idea that the app owns config and library folders.
+**Builds on:** [Lesson 32 — Atomic writes and backup](32-atomic-and-backup.md). You need: JSON, a version field, a save that survives a crash, and the idea that the app owns config and library folders.
 
 ## What you build
 

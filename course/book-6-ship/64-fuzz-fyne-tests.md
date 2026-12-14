@@ -13,7 +13,7 @@ A table test proves the inputs you thought of. A **fuzz test** tries inputs you 
 
 The lab parser reads a page number by hand, one digit at a time. That loop is the kind of code a fuzzer breaks: an empty string, a digit at the edge of the integer range, a byte that is not a digit.
 
-The second half is a headless Fyne test. A window cannot open on a build machine with no display, so the Fyne test runs with its software driver and checks the model, not the pixels. The app test files are `internal/reader/state_test.go` and `internal/ui/library.go`.
+The second half is a headless test of the reader model. A window cannot open on a build machine with no display, so the test checks the model, not the pixels. The app test files are `internal/reader/state_test.go` and `internal/ui/library.go`.
 
 ## Type this
 
@@ -168,10 +168,10 @@ Leave the limit off and the job runs until the runner cancels it. CI then report
 
 Keep the fuzz target small enough to explain.
 
-1. Add `FuzzParsePageNumber` to `internal/reader/state_test.go`. Seed it with `12`, `0`, an empty string and `12x`. **Check:** `go test ./internal/reader` compiles the target.
+1. Add `ParsePageNumber` from the lab to `internal/reader/state.go`, then add `FuzzParsePageNumber` to `internal/reader/state_test.go`. Seed it with `12`, `0`, an empty string and `12x`. **Check:** `go test ./internal/reader` compiles the target.
 2. Run `go test -fuzz=FuzzParsePageNumber -fuzztime=10s ./internal/reader`. **Check:** the run ends without a panic or a failure.
 3. If the fuzzer finds a panic, save the input it prints, add it as a seed, and fix the parser. **Check:** the same fuzz command passes twice with `-count=1`.
-4. Run the existing headless Fyne test after the parser change. **Check:** the window model still builds without a display.
+4. Add a headless test in `internal/reader/state_test.go` that builds the reader state from the page number and checks the model. **Check:** the test passes with no display.
 
 ## Check your work
 

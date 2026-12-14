@@ -17,7 +17,7 @@ PDF support is a licence question, not a coding question. The usual Go PDF libra
 
 A file extension is a hint, not a fact. A `.cbz` can hold a PNG. A `.pdf` can be a renamed ZIP. Read the first bytes and decide, because the name is chosen by whoever made the file and it can be wrong.
 
-The same rule picks a cover. `chooseCover` tries `cover.jpg`, then `cover.png`, then the first image in page order. A missing cover returns an error, not an empty name, so the grid draws one placeholder instead of a blank card.
+The same rule picks a cover. `chooseCover` tries `cover.jpg`, then `cover.jpeg`, then `cover.png`, then the first image in page order. The lab returns an empty name for a missing cover; Task 3 changes that to an error, so the grid draws one placeholder instead of a blank card.
 
 `detect` compares prefixes with `bytes.HasPrefix`. `%PDF`, `PK\x03\x04` and the PNG signature are fixed byte sequences. `image.Decode` then proves the bytes are a real image, since a signature alone can pass on a truncated file.
 
@@ -140,7 +140,7 @@ A wildcard match would be shorter to write and wrong. `cover-2024.jpg` would bec
 
 ### Step 5: a missing cover is an error, not an empty string
 
-`""` is a valid string, so a caller can pass it to the grid and draw a blank card without noticing. It also passes any `if cover != ""` check in the caller, so the mistake travels one layer further before it shows. Task 3 changes the result to `(string, error)` for that reason. An error forces the caller to choose a placeholder once, in one place.
+`""` is a valid string, so a caller can pass it to the grid and draw a blank card without noticing. A caller that tests `if cover != ""` cannot tell a missing cover from a chosen one, so the mistake travels one layer further before it shows. Task 3 changes the result to `(string, error)` for that reason. An error forces the caller to choose a placeholder once, in one place.
 
 A missing file and a file that is not an image both end here. The caller cannot tell them apart from an empty string, and the user sees the same grey card for two different problems.
 

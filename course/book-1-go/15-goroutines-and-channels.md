@@ -135,7 +135,7 @@ The buffer of three means each send completes even when the receiver is not read
 
 ### Step 5: receive once per source
 
-This loop is where the speed becomes visible, and where a wrong count hangs the program. `for i := 0; i < 3; i++` receives three values, so the bound has to match the number of sources; leave a stale `2` and the third send has nowhere to go, and the program stops with `all goroutines are asleep`.
+This loop is where the speed becomes visible, and where a wrong count hangs the program. `for i := 0; i < 3; i++` receives three values, so the bound has to match the number of sources. Leave a stale `2` and the program prints two results and exits while the third value waits in the buffer. A stale `4` asks for more than you sent, and it stops with `all goroutines are asleep`.
 
 ```text
 for range names {

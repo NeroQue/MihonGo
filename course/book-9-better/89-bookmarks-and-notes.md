@@ -25,7 +25,7 @@ The lab saves three bookmarks: two on the same page, so the second must update t
 
 `Get` returns a bookmark and a boolean, which is the difference between "no bookmark" and "a bookmark with an empty note". `Len` counts the entries, and `Cleanup` deletes the orphans and returns their keys.
 
-Read `saved=3` and then `updated=3`. The second save to page 2 must update the note, not add a row. A count of 4 means the key changed between the two saves, and `Get` would then miss the page the reader just marked.
+Read `saved=2` and then `updated=2`. The second save to page 2 must update the note, not add a row. A count of 3 means the key changed between the two saves, and `Get` would then miss the page the reader just marked.
 
 ```go
 package main

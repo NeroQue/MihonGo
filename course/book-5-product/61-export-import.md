@@ -131,9 +131,9 @@ An import that overwrote `Series` would let a stale backup rename a series the r
 
 ### Step 4: progress follows its series
 
-A `Progress` record is added only when its series is in the library or was just added by this merge.
+The lab's `Import` adds progress whenever `haveProgress` lacks the ID, so it never reads `haveSeries`. That works only because the file's progress belongs to series the file adds.
 
-A record for a missing series is a row the Continue list fails to show, and it stays in the file forever. Import twice and the file grows with orphans nobody can see. The check is cheap and it keeps the file honest.
+The app must check the series map. A record for a missing series is a row the Continue list fails to show, and it stays in the file forever. Import twice and the file grows with orphans nobody can see. The check is cheap and it keeps the file honest. Task 3 asks for it.
 
 ### Step 5: a merge is not finished until it is saved
 
@@ -143,11 +143,9 @@ Save per record and a crash halfway leaves half a library on disk, with no marke
 
 ### Step 6: the output is the contract
 
-The lab prints the counts for `Series` and `Progress`, then the merged titles in sorted order. If a record were added twice, the count would read three and the list would show a duplicate.
+The lab's `Export` and `Import` print two lines: the export counts, then the import counts with the error. The second line is the merge report: one series added, one kept and one progress record added. A record added twice would read two series and the kept count would drop. Two runs print the same two lines, so the counts are what the check compares.
 
-The sorted order is part of the contract too. Two runs must print the same list, or the check fails at random and a real duplicate hides behind a reordered line.
-
-That is the whole claim of the lesson, and the three lines are what the app test asserts later.
+That is the whole claim of the lesson, and these two lines are what the app test asserts later.
 
 ## Your turn
 

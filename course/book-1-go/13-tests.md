@@ -146,7 +146,7 @@ Run this from `~/code/yomu`, the folder with `go.mod`. The tests run with the co
 
 1. Add a second test, `TestChapterLabelSecondChapter`, for chapter 2, `"Home"`, 22 pages. **Check:** `go test -v ./library/` lists both tests and each line ends in `PASS`.
 2. Add a third case with `Pages: 0`. Decide what `Label` should print for an empty chapter and write that answer into `want`. **Check:** the test passes, and if you change `want` by one space, the failure shows both values with `%q`.
-3. Break the function instead of the test: in `Label`, change `%d pages` to `%d page`. **Check:** two tests fail and the report shows `1 pages` against `1 page`.
+3. Break the function instead of the test: in `Label`, change `%d pages` to `%d page`. **Check:** all three tests fail, and each report shows the real text against your expected text, for example `Label() = "Chapter 1: Arrival (20 page)", want "Chapter 1: Arrival (20 pages)"`.
 4. Run only one test by name with `go test -v -run SecondChapter ./library/`. **Check:** the output shows `=== RUN` lines for that test only, and the other test does not appear.
 
 ## Check your work

@@ -15,7 +15,7 @@ The app has more actions than the reader can remember. A **command palette** is 
 
 A command has an ID, a title, optional keywords, an enabled rule and a reason. A disabled command stays in the list with its reason. Hiding it makes the reader think the feature does not exist, and they go looking for a setting instead.
 
-The app files are `internal/ui/settings.go` for the table and `internal/ui/router.go` for the screen that shows it. The lab filters four commands with one query and prints the matches in score order.
+The app files are `internal/ui/settings.go` for the table and `internal/ui/router.go` for the screen that shows it. The lab filters three commands with one query and prints the matches in score order.
 
 ## Type this
 
@@ -151,9 +151,11 @@ A keyword match scores 2, above a title substring, because the reader typed the 
 
 `Enabled` and `Reason` travel together. `No chapter selected` explains why Download is greyed out, and the reader learns the order of operations from the palette itself.
 
-A hidden disabled command is worse than a listed one. The reader searches for `download`, gets nothing, and cannot tell whether the feature is missing or the query is wrong. Listing it with a reason turns a dead end into a next step. ### Step 5: one table, three readers
+A hidden disabled command is worse than a listed one. The reader searches for `download`, gets nothing, and cannot tell whether the feature is missing or the query is wrong. Listing it with a reason turns a dead end into a next step.
 
-The palette, the menu and the keyboard map all read the command table. A second list for the menu drifts the first time a command is renamed, and one of the three then runs an ID that no handler knows, so the command fails with no message.
+### Step 5: one table, three readers
+
+The palette, the menu and the keyboard map all read the command table. A second list of `Command` values for the menu drifts the first time a command is renamed, and one of the three then runs an ID that no handler knows, so the command fails with no message.
 
 Keep the table in one file and pass it to each reader. When a command gains a keyword, every surface picks it up in the same build.
 

@@ -7,7 +7,7 @@ A search can ask one source, then another. The order is a product choice: the fi
 
 Two sources often return the same series. Do not show it twice. Pick a **deduplication key** that describes the work, not the source record. A normalized title plus the first author is a good start. Keep the row from the higher-priority source and record where the duplicate came from.
 
-A per-source **timeout** stops one slow source from holding the whole search. The timeout is not a retry. It is a deadline. When the deadline passes, close that attempt and move on.
+A per-source **timeout** stops one slow source from holding the whole search. The timeout is not a retry. It is a deadline. When the deadline passes, close that attempt and move on. The app records the timeout in the result, so the reader can see which source missed its deadline.
 
 ## What you build
 
@@ -15,15 +15,15 @@ Two sources can both answer a search, and they can disagree. A **priority** list
 
 The result is not only the second list. Two sources often return the same series with different spellings, so the merged answer needs a normalized title and one row per title, with the higher-priority source winning.
 
-The app file is `internal/sources/source.go`, beside the interface from Lesson 39. The lab searches three sources where one is slow, normalizes the titles and prints the merged rows.
+The app file is `internal/sources/source.go`, beside the interface from Lesson 39. The lab searches three sources where one is slow, normalizes the titles and prints the merged rows in priority order.
 
 ## Type this
 
-Three names carry the merge. `Series` is one result row: an ID, a title, a source ID and the rank that found it. `source` is one searchable endpoint behind the interface from Lesson 39. `answer` is what one search returns: the rows, the error and how long the call took.
+Three names carry the merge. `Series` is one result row: an ID, a title, a source ID and the rank that found it. `source` is one searchable endpoint behind the interface from Lesson 39. `answer` is what one search returns: the rows and the error.
 
-`search` walks the ranked slice in priority order and calls each source through `bounded`, which gives that call its own deadline. `normalize` lower-cases a title and collapses spaces, so two sources that spell one series differently produce one row.
+`search` walks the ranked slice in priority order and gives each call its own deadline with `context.WithTimeout`, then runs it through `bounded`. `normalize` lower-cases a title and collapses spaces, so two sources that spell one series differently produce one row.
 
-Without the rank, the list order follows the slice and the first source to answer wins. Without `normalize`, the reader sees the same series twice and cannot tell which row to open.
+Without the rank, the list order follows the slice and the first source to answer wins. Without `normalize`, the reader sees the same series twice and cannot tell which row to open. Both rules are tested in the lab before you write them in the app.
 
 ```go
 package main
@@ -159,7 +159,7 @@ total=3
 
 ### Step 1: the rank lives beside the source
 
-`Ranked` pairs a source with a number. The `Source` interface stays as it was in Lesson 39, so a source does not need to know its own priority. A rank field inside every source would be copied wrong in a plugin, and two sources could claim the same rank.
+`Ranked` pairs a source with a number; the lab keeps the order in the slice itself, and the app will use `Ranked`. The `Source` interface stays as it was in Lesson 39, so a source does not need to know its own priority. A rank field inside every source would be copied wrong in a plugin, and two sources could claim the same rank.
 
 The rank sits in the caller's list because priority is a user setting, not a property of the site. The reader can move a source up without a new build of that source.
 

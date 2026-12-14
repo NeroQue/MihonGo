@@ -143,7 +143,7 @@ Use `_` instead of a name you never read. Write `for i, title := range` and leav
 
 That format is fine for a quick look. A real screen prints one line per item, with `for ... range`.
 
-The brackets are part of the value, so copy that text into a file and it stays. When you need one item per line, write the loop instead of printing the slice.
+The brackets come from `Println`, not from the slice, so text you copy from the output keeps them. When you need one item per line, write the loop instead of printing the slice.
 
 ### Step 8: an empty slice is a normal state
 

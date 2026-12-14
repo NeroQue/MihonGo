@@ -21,7 +21,7 @@ The app file is `internal/updates/updates.go` and the library screen that shows 
 
 ## Type this
 
-Three names carry the feed. `Chapter` is one chapter as a source reports it: an ID, a number and a title. `Event` is one notification: the series, the chapter, the time the app learned about it, and whether the reader has seen it. `Feed` owns the events and the set of keys it has already accepted.
+Three names carry the feed. `Chapter` is one chapter as a source reports it: an ID and a title. `Event` is one notification: the series, the chapter, the time the app learned about it, and whether the reader has seen it. `Feed` owns the events and the set of keys it has already accepted.
 
 `Add` takes a list of chapters and returns only the new events, `Unread` counts the ones not read, `MarkRead` clears one, and `Notices` returns the newest few for the screen.
 

@@ -1,7 +1,7 @@
 # 42. Comick and the registry
 
 **Time:** 75 min
-**Builds on:** [Lesson 39 — The Source interface](39-source-interface.md). You need: `Source`, `SourceInfo`, and a fake implementation.
+**Builds on:** [Lesson 39 — The Source interface](39-source-interface.md). You need: `Source` and its two methods. This lesson defines `SourceInfo` and the registry.
 
 ## What you build
 
@@ -142,7 +142,7 @@ That check is the reason this lesson can add a source without touching the searc
 
 `Registry` holds `byID map[string]Source`, created once in `NewRegistry`. `Add` writes one entry under `s.Info().ID`. The key is the ID, not the name: a name is for people and can change, an ID is for code and stays.
 
-`Add` is a separate call for a reason. A reader of `main` sees every source in one list. Delete a line and the source is gone at compile time, not at run time. Note what `Add` does not do: it does not reject a nil source, and it does not reject a duplicate ID. Both are real bugs in the app, and Lesson 39's version rejects them. The lab keeps the small version so you can see the shape first.
+`Add` is a separate call for a reason. A reader of `main` sees every source in one list. Delete a line and the source is gone at compile time, not at run time. Note what `Add` does not do: it does not reject a nil source, and it does not reject a duplicate ID. Both are real bugs in the app, and the app's `Registry.Add` in `internal/sources/source.go` rejects them. Task 4 adds those checks to your version. The lab keeps the small version so you can see the shape first.
 
 ### Step 3: the list is sorted because maps are not
 

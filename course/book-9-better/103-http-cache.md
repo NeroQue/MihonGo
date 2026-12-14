@@ -21,7 +21,7 @@ The app files are `internal/httpclient/client.go` and the client from Lesson 37.
 
 Four names carry the cache. `Response` is one reply: the body and the two validator headers. `Validators` holds those headers on their own, so the fetch function receives them and can send them back. `Entry` is one stored copy: body, validators, the time it was stored and its expiry. `Cache` owns the entries and decides when to fetch.
 
-`Load` takes a clock and a fetch function, so the test controls time and no request leaves the process. It returns the body, a source string and an error.
+`Cache` holds the clock, and `Load` takes a URL, a TTL and a fetch function, so the test controls time and no request leaves the process. It returns the body, a source string and an error.
 
 Without the stored expiry, every load refetches and the rate limit is spent on pages that never changed. Without the validators, a stale entry costs a full download instead of a `304`, and a chapter read twice can hit the rate limit twice.
 

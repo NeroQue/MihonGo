@@ -156,8 +156,8 @@ One failed source must not hide the good rows.
 
 1. Add a third source that returns one series. **Check:** the output has three
    source rows and `total=3`.
-2. Give the third source an already-cancelled context with
-   `context.WithCancel` and a `cancel()` call before `searchAll`. Make the
+2. Give the third source an already-cancelled context. `context.WithCancel`
+   returns a context and a cancel function; call `cancel()` before `searchAll`. Make the
    search return `ctx.Err()` and print `skipped` for that row.
    **Check:** the row says `skipped` and carries `context canceled`.
 3. Keep the two healthy results through that failure. **Check:** `total` still

@@ -13,7 +13,7 @@ A reader marks a chapter read on the train with no network. Later the phone that
 
 An **operation** is one change with a base version: what the client believed the record was. The server compares `Base` with its own version. A match applies the change and bumps the version. A mismatch returns `conflict` with the current version, and the client decides.
 
-The app file is `internal/progress/store.go`. The lab applies one operation, then a duplicate, then a stale one, and prints the result of each.
+The app file is `internal/progress/store.go`. The lab applies one operation, then a stale one, retries it, then replays the first, and prints the result of each.
 
 ## Type this
 
@@ -110,7 +110,7 @@ Last write wins without `Base`, and the lost change is invisible: the reader edi
 
 ### Step 2: duplicates are recognised, not applied twice
 
-`Applied[op.Key]` holds the operation ID. A retry after a timeout sends the same ID, and the second arrival returns `duplicate` with the current version. Applying it twice would bump the version for one change and make every other client conflict on its next save.
+`Applied[op.Key]` holds the idempotency key. A retry after a timeout sends the same key, and the second arrival returns `duplicate` with the current version. Applying it twice would bump the version for one change and make every other client conflict on its next save.
 
 The check comes before the version check. A replay carries an old `Base`, so a version test first would report a conflict that never happened, and the client would drop a change that already landed.
 
@@ -122,7 +122,7 @@ The version is per record, not per server. One global counter makes every save o
 
 ### Step 4: the client keeps the losing change
 
-A `conflict` returns both the server version and its value. The client needs both to show the reader a choice or to merge. Returning only an error throws away the reader's edit, which is the outcome this lesson exists to prevent.
+A `conflict` returns the server version and the word `conflict`; the server's value stays in `Server.Value`. The client needs both to show the reader a choice or to merge. Returning only an error throws away the reader's edit, which is the outcome this lesson exists to prevent.
 
 Without the value, the client cannot show the two versions side by side and has to pick one blind. The value in the answer is the server's, and the reader decides which title to keep.
 

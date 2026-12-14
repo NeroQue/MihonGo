@@ -86,7 +86,7 @@ Without it the user extracts the archive and gets a folder inside their folder. 
 
 ### Step 5: a checksum is the only proof of integrity
 
-The checksum line reads the archive back with `sha256sum` and prints one hash. The user compares it with the value on the release page.
+The checksum command in task 4 reads the archive back with `sha256sum` and prints one hash. The user compares it with the value on the release page.
 
 A download that stopped halfway still produces a file with the right name and a plausible size. The archive fails to extract, or worse, extracts with one page missing.
 

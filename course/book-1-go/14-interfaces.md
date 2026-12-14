@@ -135,7 +135,7 @@ var _ Store = (*MemoryStore)(nil)
 
 The line produces no code. Its whole job is to make the compiler stop at a clear place when the types drift apart. `nil` is a typed nil pointer here; it is never read.
 
-Delete `Get` from `MemoryStore` and this line stops the build with `*MemoryStore does not implement Store (missing method Get)`. That message names the type and the method, at the line you wrote, before any caller fails.
+Delete `Save` from `MemoryStore` and this line stops the build with `*MemoryStore does not implement Store (missing method Save)`. That message names the type and the method, at the line you wrote, before any caller fails.
 
 ### Step 5: break the promise
 

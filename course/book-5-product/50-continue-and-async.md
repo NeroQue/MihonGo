@@ -99,7 +99,7 @@ The arrow on the left of `chan` is the direction. `chan Result` accepts sends an
 
 ### Step 2: the goroutine owns the slow calls
 
-Everything inside `go func() { ... }()` runs beside the caller. The sleep stands in for `repo.Series()` and `repo.Continue(5)`. Both calls happen once, inside one goroutine, so the UI thread does no disk work and the log shows one call per load.
+Everything inside `go func() { ... }()` runs beside the caller. The sleep stands in for your store's `Series()` and `Continue(5)` calls. Both calls happen once, inside one goroutine, so the UI thread does no disk work and the log shows one call per load.
 
 If you leave either call outside the goroutine, that call blocks the thread that draws the window. The window looks frozen while the call runs, and a second click starts a second load on top of the first.
 
@@ -132,7 +132,7 @@ The strip is separate from `Series` on purpose. A reader may have progress in a 
 Keep the UI thread free while the repository works.
 
 1. Add a result type that carries the series list, the continue list and one error. **Check:** the type compiles and a zero result is safe to read.
-2. Move `repo.Series()` and `repo.Continue(5)` into one goroutine. Send exactly one result on a buffered channel. **Check:** a log line shows each repository call once per load.
+2. Move your store's `Series()` and `Continue(5)` calls into one goroutine. Send exactly one result on a buffered channel. **Check:** a log line shows each repository call once per load.
 3. Set `StatusLoading` before the goroutine starts. In the UI callback, set `StatusReady` or `StatusError`. **Check:** the window says `Loading...` before the result and never stays there after it.
 4. Draw the continue row above the grid. Use the page and total from the progress record. **Check:** the row names the series and shows `page 4/20`, and an empty continue list leaves no blank row.
 
