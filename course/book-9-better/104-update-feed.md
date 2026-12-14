@@ -11,6 +11,14 @@ A feed has an **unread** state. Opening the feed is not the same as reading ever
 
 Notifications have a limit. If ten chapters arrive, do not show ten system notifications. Show the newest one, or a summary. The full list stays in the feed.
 
+## What you build
+
+The library checks for new chapters. A chapter list is a fact; the reader wants an event: this series changed, this chapter arrived, and here is when the app learned it.
+
+The **feed** is that list of events, newest first, with a read flag. Each event is keyed by the series and the chapter, so the same chapter does not appear twice when two checks see it. The chapter stays in the series record; the event is only the notification.
+
+The app file is `internal/updates/updates.go` and the library screen that shows the badge. The lab adds three chapters twice and prints the feed.
+
 ## Type this
 
 This program adds chapters in three passes, ignores repeated IDs, marks one item read and limits the notification list. In the app, the event model belongs in `internal/updates/updates.go`.
@@ -146,6 +154,28 @@ unread=2
 notice blue/c3
 ```
 
+## How it works
+
+### Step 1: the key is series plus chapter
+
+`key := series + "/" + chapter.ID` is unique across the library. A chapter ID alone can repeat between a local and a remote series that both number chapters `1`. Two events for one chapter then look like two new chapters.
+
+### Step 2: `Seen` is the deduplication
+
+`if f.Seen[key] { f.Duplicates++; continue }` keeps the second check from adding a row it already added. `Duplicates` is a counter, not a silent skip, so a test can prove the second pass found nothing new.
+
+### Step 3: the event carries its own time
+
+`At` is when the app learned about the chapter, not when the source published it. Sources disagree about publication dates and some send none at all. The learned time is the one value the app can trust.
+
+### Step 4: the feed is sorted newest first
+
+A feed is read from the top. Sorting on read keeps the stored order from mattering, and a later event inserted in the middle does not need a reindex. The sort is stable on the key, so two events with one timestamp keep a fixed order.
+
+### Step 5: a read flag is per event
+
+`Read` marks the notification, not the chapter. A reader who clears the feed still has the chapter, and a chapter marked read in the reader does not need to clear the event. Two facts, two flags, and no confusion about which one the badge follows.
+
 ## Your turn
 
 Keep events separate from the chapter table. A `Seen` map is the memory of chapter keys that already produced an event; it is not the event list. The list is what the reader sees, and the map is what stops a repeat.
@@ -180,3 +210,7 @@ Do not use the chapter title as the key. Titles get edited. Do not use only the 
 - **The limit shows the oldest items:** the list is not sorted before the slice, or it is sorted oldest first. Sort newest first, then cut.
 - **Notifications repeat after restart:** the event is saved but the seen key is not. Persist both, or rebuild seen from events at load.
 - **A title edit creates a new event:** the key contains the title. Remove the title from the key.
+
+## Next
+
+[Lesson 105 — Backup rotation and verified restore](105-backup-rotation.md)

@@ -11,6 +11,14 @@ Dates use the layout `2006-01-02`. Store a date as text, not a timestamp. A read
 
 The lab below keeps the data in memory. It marshals the series to JSON, unmarshals it, and compares the important fields. That is the same round trip the store performs. The real store still owns the file, the atomic write, and the backup.
 
+## What you build
+
+The library knows a title and a chapter list. It does not know whether you finished the series, what you thought of it, or when you started. Those facts are small, personal, and edited by hand, so they belong in one value beside the series.
+
+`SeriesMeta` holds a status, a list of tags, a note and two dates. Every series gets one, even if all the fields are empty. The value carries a `Version`, and that number is what makes an old save file readable by a new build.
+
+The app files are `internal/domain/domain.go` and `internal/library/store.go`. The lab migrates a record with no version, validates a good one and rejects a bad status.
+
 ## Type this
 
 ```go
@@ -151,6 +159,28 @@ round trip: Blue Hour | ongoing | 2 tags | v1
 bad: finished before start
 ```
 
+## How it works
+
+### Step 1: the version is a promise about the shape
+
+`Version int` is written into every record. A zero means the record was written before the field existed. `Migrate` turns a zero into one and fills defaults. Without that step, the loader cannot tell an old record from a corrupt one.
+
+### Step 2: a default status is a decision
+
+`StatusOngoing` is the default because most series a reader adds are being read. An empty status would appear as a blank chip on the card and fail validation. One named default removes a whole class of empty-string checks.
+
+### Step 3: tags start as an empty slice
+
+`m.Tags = []string{}` keeps the JSON as `[]` instead of `null`. A `null` decodes to a nil slice, and appending to a nil slice works, while ranging over it works too. The difference shows in the file, and a diff of `null` to `[]` is noise in every commit.
+
+### Step 4: dates are text in a fixed layout
+
+`time.Parse("2006-01-02", value)` accepts `2026-01-15` and rejects an instant with a time zone. A reading date is a day, not a moment. Storing it as text keeps the file readable and avoids a time-zone shift that moves a date by one day.
+
+### Step 5: `Validate` names the field
+
+`version %d needs migration` and the status switch give two different errors for two different fixes. The screen can show the first beside the version and the second beside the status picker.
+
 ## Your turn
 
 Add the model first, then connect it to the store and screen. Keep each task small and run the named check before you start the next one.
@@ -179,3 +209,7 @@ Add the model first, then connect it to the store and screen. Keep each task sma
 - **Tags become nil after a reload:** JSON omitted an empty slice. Run `Migrate` after unmarshal and set an empty slice.
 - **The finish date is accepted before the start date:** compare parsed values with `finish.Before(start)`, not the date strings.
 - **The UI prints `0001-01-01`:** a zero `time.Time` reached the label. Keep the stored date as text or check `IsZero` before formatting.
+
+## Next
+
+[Lesson 82 — Metadata editor](82-metadata-editor.md)

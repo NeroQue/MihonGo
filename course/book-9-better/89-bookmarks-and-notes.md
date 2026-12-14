@@ -9,6 +9,14 @@ The page number must fit the current chapter. Page zero is not a page. A bookmar
 
 A note is optional. Trim it, cap it and store it as plain text. Do not render HTML from a note. The reader wrote the text; show it as text.
 
+## What you build
+
+Progress remembers a page. A bookmark remembers a page the reader wants to find again, and a note remembers why. They are different records with different lifetimes: progress changes on every page turn, and a bookmark stays until the reader removes it.
+
+The note is free text, so it needs the same boundary rules as any input: a size limit, a trim, and a stable order when several notes share a page.
+
+The app files are `internal/domain/domain.go` and `internal/reader/state.go`. The lab adds two bookmarks to one chapter, sorts them, and rejects one that is too long.
+
 ## Type this
 
 The lab saves two bookmarks, updates the note on one, rejects page zero, then removes the bookmark whose chapter no longer exists.
@@ -134,6 +142,28 @@ orphans=1 removed=s1/c2/1
 remaining=1
 ```
 
+## How it works
+
+### Step 1: a bookmark names its chapter and page
+
+`ChapterID` plus `Page` is the address. A page number alone is meaningless across chapters, and a chapter alone cannot reopen the exact page. The record also carries a label the reader writes.
+
+### Step 2: the sort is part of the value
+
+`Sort` orders by page, then by label. Two bookmarks on one page otherwise list in insertion order, which changes after a reload. A stable order makes the list usable and the test possible.
+
+### Step 3: the note limit is in runes
+
+`len([]rune(text)) > 500` counts characters, not bytes. A note with emoji or accents costs several bytes per character, and a byte limit rejects a note the counter says is fine.
+
+### Step 4: trim, then store
+
+`strings.TrimSpace` runs before the length check and before the save. A note of spaces passes a naive check and renders as an empty row. Trimming first makes the empty case an empty string and one rule easier.
+
+### Step 5: a bookmark is not progress
+
+`Reader` writes progress on every turn and writes a bookmark only when the reader asks. Code that treated a bookmark as a page save would move the Continue row whenever the reader marks a page to return to.
+
 ## Your turn
 
 Keep the bookmark store small and make cleanup explicit. Do not hide a removed bookmark without telling the user.
@@ -164,3 +194,7 @@ Keep the bookmark store small and make cleanup explicit. Do not hide a removed b
 - **A bookmark opens the wrong page:** the UI may use zero-based indexes. Convert once at the boundary and keep the model one-based.
 - **Old files fail to load:** add the bookmark field with a zero value and initialize its map after decoding.
 - **The bookmark button shows the old state:** refresh it from the store after the save, not from a local boolean.
+
+## Next
+
+[Lesson 90 — Reading queue](90-reading-queue.md)

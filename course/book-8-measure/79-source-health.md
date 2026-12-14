@@ -7,6 +7,14 @@ A source can stop working after it is installed. The app must show that. A sourc
 
 The check is not a new source. It is a probe. It does not download a chapter or change the library.
 
+## What you build
+
+An extension can stop working without telling anyone. The site changes a path, a key expires, or the source blocks this app. The search screen then returns nothing, and the reader cannot tell an empty result from a dead source.
+
+A **health check** makes one small request per source and records the outcome. The record has a name, a version, a result, a time and an error. The screen turns that record into one row per source. Nothing is cached as "healthy" for good: each check replaces the last one.
+
+The lab builds three records: one never checked, one healthy, one failed. The app files are `internal/extensions/health.go` and the settings screen that shows the rows.
+
 ## Type this
 
 ```go
@@ -94,6 +102,28 @@ Broken Source · 0.1.0 · failed: no route · checked 2026-01-15 12:00 UTC
 Waiting Source · 1.0.0 · not checked
 ```
 
+## How it works
+
+### Step 1: the zero time is a state
+
+`CheckedAt.IsZero()` returns `not checked`, not `failed`. A source installed a second ago has not failed. Showing it as failed teaches the reader to distrust a feature that has not run yet.
+
+### Step 2: the state is derived, not stored
+
+`State()` reads `CheckedAt` and `OK` and returns one of three strings. A stored state string can disagree with its own fields after an edit. A derived one cannot.
+
+### Step 3: the error text goes in the row
+
+A failed row adds `: ` and the error. `failed` alone sends the reader to the docs, while `failed: 403 Forbidden` says the source refused the request. The row is one line because the screen is a list.
+
+### Step 4: the label is fixed-width UTC
+
+`Format("2006-01-02 15:04 UTC")` gives the same text in every time zone. The layout string is a Go reference time, not a mask: `15` is the hour in 24-hour form and `04` is minutes.
+
+### Step 5: `probe` turns one request into one record
+
+`probe` takes the clock, the name, the version and an error, and returns a `Health`. A nil error means `OK`. Keeping the request out of this function is what lets a test build every state without a network.
+
 ## Your turn
 
 Test each layer before you connect the next one.
@@ -122,3 +152,7 @@ Test each layer before you connect the next one.
 - **A failed source disappears:** build `SourceHealth` from the installed manifests, not from the check results.
 - **The state says `failed` before any probe:** check `CheckedAt.IsZero()` before the `OK` branch.
 - **A nil pointer panic:** test `Fetch == nil` before `NewSource(...).Search`.
+
+## Next
+
+[Lesson 80 — Wire the screens](80-wire-screens.md)

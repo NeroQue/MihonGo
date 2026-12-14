@@ -3,6 +3,16 @@
 **Time:** 90 min
 **Builds on:** [Lesson 34 — Folders and CBZ](34-folders-and-cbz.md). You need: the scanner, `PageRef`, and the image names it returns.
 
+## What you build
+
+Lesson 34 gave you page names from a folder and from an archive. It trusted the extension. That trust is misplaced. A `.cbz` can be a PNG with a new name, and a `.pdf` can be a renamed ZIP. The reader must look at the bytes.
+
+Every format has a **signature**: a few fixed bytes at the start of the file. A PDF starts with `%PDF`. A ZIP starts with `PK`, then two bytes. A PNG starts with an eight-byte header. Signatures do not lie, because the program that wrote the file had to write them to be read.
+
+You also choose a cover. The rules are ordered: `cover.jpg`, then `cover.jpeg`, then `cover.png`, then the first image in the list. An ordered list means every series gets the same cover on every machine, and a user who adds a proper cover file gets it without a setting.
+
+PDF support is a licence question, not a coding question. The usual Go PDF library is AGPL or paid. The app keeps PDF off, prints a clear error, and leaves the decision recorded in `docs/adr/`. You build detection and covers here. You do not add the dependency.
+
 ## Type this
 
 A file extension is a hint, not a fact. A `.cbz` can be a PNG. A `.pdf` can be a renamed ZIP. Read the first bytes and decide. The same rule picks a cover: `cover.jpg`, then `cover.png`, then the first image.
@@ -100,6 +110,28 @@ cover: cover.jpg
 pdf supported: false
 ```
 
+## How it works
+
+### Step 1: `HasPrefix` compares bytes, not names
+
+`bytes.HasPrefix(data, []byte("%PDF"))` checks the first four bytes of the file. `data` can come from a file header read of 16 bytes, so the check costs almost nothing even for a large file. The extension never enters the decision.
+
+### Step 2: ZIP and PNG signatures carry control bytes
+
+`PK\x03\x04` is the local file header of a ZIP. The `\x03\x04` part is not text; the backslash escape writes those exact byte values. A PNG header is `\x89PNG\r\n\x1a\n`, eight bytes that a text editor cannot show. Copy them exactly, because one wrong byte turns every PNG into `unknown`.
+
+### Step 3: the cover list is ordered, so the result is stable
+
+`chooseCover` tries names in a fixed order, and for each name it scans the list once. A map from name to page would lose the order. The fallback picks the first image in natural page order, which is the first page the reader would see anyway.
+
+### Step 4: decode proves the image is real
+
+`image.Decode` reads the header and returns an `image.Image`; `Bounds().Dx()` and `Dy()` give the size. The lab encodes a 1×1 PNG first, so the decode has real bytes to read. A signature check alone can pass on a truncated file, and the decode is what catches it.
+
+### Step 5: a missing cover is an error, not an empty string
+
+`""` is a valid string, so a caller can pass it to the grid and draw a blank card without noticing. Task 3 changes the result to `(string, error)` for that reason. An error forces the caller to choose a placeholder once, in one place.
+
 ## Your turn
 
 1. Add JPEG detection to `detect`: the first three bytes are `0xff 0xd8 0xff`. **Check:** a small JPEG byte slice prints `image`; a text slice prints `unknown`.
@@ -120,3 +152,7 @@ pdf supported: false
 - **`cover.png` is skipped:** put it in the preferred-name list after `cover.jpg` and `cover.jpeg`.
 - **The empty result is treated as success:** return an error from `chooseCover` and check it at the call site.
 - **The UI is slow on covers:** resize before caching and decode only the thumbnail, not the original.
+
+## Next
+
+[Lesson 36 — The first library rows](36-first-library-rows.md)

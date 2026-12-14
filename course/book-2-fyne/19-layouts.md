@@ -1,14 +1,25 @@
 # 19. Layouts
 
-**Time:** 45 minutes.
+**Time:** 45 min
+**Builds on:** [Lesson 18 — Widgets and events](18-widgets-and-events.md). You need: a button that changes a label, and two containers, `NewVBox` and `NewCenter`.
 
-A **layout** gives children a size and a position. Fyne has built-in layouts for most screens. `Border` pins objects to the edges and gives the rest to the centre. `Stack` layers objects in the same space. `Padded` adds the theme margin. You will build the shell of the reader: a header, a sidebar and a content area.
+## What you build
 
-The reference app builds rows in `internal/ui/library.go`; your layout decides where those rows sit.
+A window with one label in the middle is not a reader. A reader has a bar across the top, a list of places down the left side, and the current screen in the rest of the space.
+
+A **layout** is a container that gives its children a size and a position. You do not set `x` and `y` on widgets. You pick a layout, pass the children in a known order, and the layout arranges them every time the window changes size.
+
+Fyne gives you a small set of layouts, and they cover most screens. `Border` pins objects to the edges and gives what is left to the centre. `Stack` layers objects in the same space. `Padded` adds the theme margin.
+
+You build the shell of the app: header, sidebar, content area. The app builds its library rows in `internal/ui/library.go`. This lesson decides where those rows sit.
 
 ## Type this
 
-Replace `main.go` with this:
+The whole shell is one `Border`. Think of it as five slots: top, bottom, left, right and centre. An edge keeps the smallest size its child needs. The centre takes all the space that remains.
+
+Two children have no natural size. The header is a title with no box around it, and the sidebar is a coloured rectangle. A widget with no content asks for almost nothing, so you give it a minimum size by hand.
+
+Replace all of `main.go` with this:
 
 ```go
 package main
@@ -34,9 +45,9 @@ func main() {
 		widget.NewButton("Search", func() {}),
 		widget.NewButton("Settings", func() {}),
 	)
-	sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
-	sideBG.SetMinSize(fyne.NewSize(220, 0))
-	sidebar := container.NewStack(sideBG, container.NewPadded(nav))
+	background := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
+	background.SetMinSize(fyne.NewSize(220, 0))
+	sidebar := container.NewStack(background, container.NewPadded(nav))
 
 	content := container.NewCenter(widget.NewLabel("Your library appears here."))
 
@@ -46,86 +57,110 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see a 1200×800 window with:
+## See this
 
-- a header across the top, with `Yomu` on the left;
-- a 220 px sidebar on the left, with three buttons;
-- the text `Your library appears here.` in the centre.
+```text
+window title:  Yomu
+header:        Yomu, left edge, bold
+sidebar:       220 px wide, three buttons stacked
+centre:        Your library appears here.
+```
 
-Resize the window. The sidebar keeps its width. The header spans the top. The centre gets the rest.
+Resize the window. The sidebar keeps its width, the header spans the top, and the centre changes width.
 
-## Why it works
+## How it works
+
+### 1. `Border` is five slots
 
 ```go
 container.NewBorder(top, bottom, left, right, centre)
 ```
 
-`Border` gives each edge its **minimum size**. The centre gets what is left. Here the header is the top edge, the sidebar is the left edge, and the content is the centre.
+`Border` gives each edge slot the **minimum size** of its child. The centre gets everything that is left, in both directions. A `nil` slot takes no space.
 
-A `nil` edge is allowed. It takes no space.
+In this program the top is the header, the left is the sidebar, and the centre is the content. Bottom and right are `nil`.
 
-```go
-sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
-sideBG.SetMinSize(fyne.NewSize(220, 0))
-```
-
-A rectangle has no content, so its natural minimum size is zero. `SetMinSize` gives it a width of 220. The height of `0` means "no minimum"; the Border stretches it to the full window height.
-
-If you forget `SetMinSize`, the sidebar collapses to the width of its buttons. That is the most common layout surprise.
-
-```go
-container.NewStack(sideBG, container.NewPadded(nav))
-```
-
-`Stack` puts both children in the same space. The background is first, so it is behind. The padded nav is on top. `Padded` adds the theme's standard margin.
+### 2. The header needs a margin
 
 ```go
 container.NewPadded(container.NewBorder(nil, nil, title, nil, nil))
 ```
 
-The header is a Border with only a left child. The `nil` centre is allowed. `Padded` gives it a margin. Without it, the title touches the window edge.
+The header is a `Border` with only a left child, the title. That inner `Border` has no centre, which is allowed. Without the outer `Padded`, the title sits against the window edge and looks like a mistake.
 
-## The layout table
+`Padded` adds the theme's standard margin on all four sides. The margin is small now and follows the theme later, so do not replace it with a fixed number.
 
-| Container | Behaviour | Use for |
+### 3. The sidebar needs a width
+
+```go
+background := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
+background.SetMinSize(fyne.NewSize(220, 0))
+sidebar := container.NewStack(background, container.NewPadded(nav))
+```
+
+A rectangle has no text and no icon, so its minimum size is zero. `SetMinSize` gives it a width of 220 pixels. The height of `0` means no minimum: the `Border` stretches the left slot to the full window height.
+
+`theme.Color(theme.ColorNameMenuBackground)` asks the current theme for its menu colour. Hard-code a colour here and the app breaks in the dark theme.
+
+`Stack` puts both children in the same space. The rectangle is first, so it sits behind. The padded button list is second, so it sits on top.
+
+### 4. The centre takes the rest
+
+```go
+content := container.NewCenter(widget.NewLabel("Your library appears here."))
+```
+
+`NewCenter` is a layout with one child, placed in the middle of the space it is given. In Book 3 that child becomes the cover grid.
+
+The label is a placeholder. It proves the slot exists and has the right size before there is real content to put in it.
+
+### 5. Resize changes one slot
+
+Drag the window edge. The top slot keeps the header's height, the left slot keeps 220 pixels, and the centre grows or shrinks. No widget moves by hand; the layouts run again with a new size.
+
+This is why layout code is short. You describe the slots once, and Fyne recomputes them on every resize.
+
+### 6. The layouts you will use
+
+| Call | How it places children | Typical use |
 |---|---|---|
-| `NewBorder` | edges keep their minimum size; centre fills | app shell |
-| `NewVBox` | stacked top to bottom | sidebar, forms |
+| `NewBorder` | edges keep their minimum, centre fills | app shell |
+| `NewVBox` | top to bottom | sidebar, forms |
 | `NewHBox` | side by side | toolbars |
-| `NewStack` | same space, last on top | background + content |
-| `NewCenter` | one object in the middle | placeholders |
+| `NewStack` | same space, later child on top | background and content |
+| `NewCenter` | one child in the middle | placeholders |
 | `NewGridWrap` | fixed cells that wrap | covers |
-| `NewVScroll` | scrolls a tall child | long grids |
-| `NewPadded` | theme margin | spacing |
+| `NewVScroll` | a scrolling viewport | long grids |
+| `Padded` | theme margin | spacing |
 
 ## Your turn
 
-1. Add a `Search` field to the header with `widget.NewEntry()`. An entry is a one-line text field. Put it on the right side of the header Border.
-   **Check:** `Yomu` is on the left and the search field is on the right; at 600 px and 1200 px they do not overlap.
-2. Change the sidebar width from 220 to 180.
-   **Check:** the sidebar is narrower, the three buttons still fit without clipping, and the centre area grows.
-3. Run it and resize the window.
-   **Check:** the sidebar stays 180 px wide, the header spans the top, and only the centre changes width.
+1. Add a search field to the header with `widget.NewEntry()`. Pass it as the right slot of the header `Border`. **Check:** `Yomu` sits on the left and the field on the right at both 600 and 1200 pixels wide, and they never overlap.
+2. Change the sidebar width from 220 to 180. **Check:** the sidebar is narrower, all three buttons still show their full text, and the centre is wider.
+3. Add a status bar at the bottom: a label reading `Ready` wrapped in `NewPadded`. **Check:** the bar spans the full width, sits below the content, and stays at the bottom when the window grows taller.
+4. Give the entry a placeholder text with `SetPlaceHolder("Search titles")`. **Check:** the field shows grey `Search titles` before you type, and the text disappears on the first key press.
 
 ## Check your work
 
-- [ ] The header has a left title and a right search field.
-- [ ] The sidebar has an explicit 180 px minimum width.
-- [ ] The centre takes the remaining space at both sizes.
-- [ ] No `nil` edge is used where you meant to place a widget.
+- [ ] The header has a left title and a right field, not two children on one edge.
+- [ ] The sidebar has an explicit minimum width.
+- [ ] The centre is the fifth argument of the outer `Border`, not an edge.
+- [ ] The sidebar background colour comes from the theme, not a hex value.
 
 ## If it fails
 
-- **The sidebar collapses:** the rectangle has no `SetMinSize`, so the Border uses the buttons' width.
-- **The search field covers the title:** both are on the same edge. Put the title on the left edge and the entry on the right edge.
-- **The centre disappears:** you put the content in an edge slot with a `nil` centre. Pass content as the fifth argument.
-- **The header has no margin:** wrap it in `container.NewPadded`.
+- **The sidebar collapses to the width of the buttons:** `SetMinSize` is missing on the rectangle, or it runs after `NewStack`.
+- **The search field covers the title:** both are in the same edge slot. Put the title in the left slot and the entry in the right slot.
+- **The centre is empty:** the content went into an edge slot and the centre is `nil`. Pass it as the fifth argument.
+- **The header touches the window edge:** the outer `NewPadded` is missing.
+- **The entry is one character wide:** an entry in an edge slot keeps its minimum width. Give it a minimum size, or put it in the centre of a small `Border`.
+- **The window shows nothing at all:** `SetContent` was given a `nil` root. Check that the outer `Border` is the value you pass.
 
 ## Next
 

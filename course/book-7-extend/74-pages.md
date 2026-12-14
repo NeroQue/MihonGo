@@ -7,6 +7,14 @@ A chapter is metadata. The pages are URLs. The extension returns one URL per pag
 
 This is the last method in the source contract. It is small, but a wrong page count breaks the reader, so check the index. In the app, `internal/extensions/source.go` returns these page references, and `internal/domain/domain.go` defines the `PageRef` value they use.
 
+## What you build
+
+Search and chapters return metadata. Pages are the last method in the contract, and the last thing the reader needs before it can draw an image.
+
+An extension returns one URL per page, in reading order. An index is included when the source sends one, and the position in the list is the fallback. The app turns each URL into a `PageRef` and downloads it through the queue from Lesson 58.
+
+The rule that matters: `Pages` returns references, not bytes. A chapter with 40 pages must not download 40 images to build a list. The app files are `internal/extensions/source.go` and `internal/domain/domain.go` for `PageRef`.
+
 ## Type this
 
 ```go
@@ -149,6 +157,28 @@ https://example.test/blue/001.jpg
 https://example.test/blue/003.jpg
 ```
 
+## How it works
+
+### Step 1: `{id}` is the only template
+
+The endpoint holds a placeholder, and `strings.ReplaceAll(raw, "{id}", url.PathEscape(remote))` fills it. `PathEscape` encodes characters that would otherwise change the path, such as a slash in an ID. Building the URL with `+` and no escape sends a request to a different path.
+
+### Step 2: the host check comes after parsing
+
+`url.Parse` plus `u.Host == ""` rejects a relative result. A source can return a full URL in its JSON, so the check runs on the final string, not only on the manifest.
+
+### Step 3: the index is a hint, not a promise
+
+If the JSON has an index, use it. If it does not, use the position in the list. The order of the list is the reading order in both cases, and a missing index is common enough that an error would reject half the sources.
+
+### Step 4: an empty list is an error
+
+A chapter with no pages cannot be read, and a `nil` slice with a `nil` error would open a reader on a blank screen. The adapter returns a clear error, and the series screen shows it.
+
+### Step 5: the count is the contract
+
+Task 4 checks that the chapter's page count equals the number of URLs. A reader trusts that number to build its progress bar and to stop at the end. A mismatch shows up as a last page that cannot be reached.
+
 ## Your turn
 
 Pages are references; do not download them here.
@@ -171,3 +201,7 @@ Pages are references; do not download them here.
 - **Every page has index 0:** preserve a real index or use `i` when the field is absent.
 - **The reader opens one page short:** check whether page counts use `len(refs)` or the last index plus one.
 - **A `file:` URL reaches the reader:** reject it with the same http/https rule as the other URLs.
+
+## Next
+
+[Lesson 75 — A design pass](75-design-pass.md)

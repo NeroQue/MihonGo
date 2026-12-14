@@ -1,22 +1,29 @@
 # 10. Packages
 
 **Time:** 45 minutes.
+**Builds on:** [Lesson 9 — Methods](09-methods.md). You need: the `Chapter` type with `Label` and `IsLong`, and the loop in `main` that prints three labels.
 
-A **package** is a folder of Go files that are compiled together. Your program is growing. `main.go` should not hold every type. You will move the chapter code into a `library` package and import it.
+## What you build
 
-## Make the folder
+One `main.go` holds the type, two methods and the loop. That was fine at ten lines.
 
-In `~/code/yomu`:
+Book 2 adds a window with a grid of cards. The window code needs `Chapter` as well. If `Chapter` stays inside `main.go`, the window cannot use it without copying the type.
+
+A **package** is a folder of Go files compiled together under one name. You move `Chapter` and its methods into a folder called `library`, give that folder its own package name, and import it from `main.go`.
+
+The app is split the same way. `cmd/yomu/main.go` starts the program. `internal/library/store.go` holds the library types. The entry point imports the library package. The library package never imports the entry point.
+
+Go calls a package private when its folder is under `internal`. Code outside the module cannot import an `internal` package, which keeps the API small.
+
+## Type this
+
+Two files this time. Make the folder first:
 
 ```bash
 mkdir library
 ```
 
-The app's `cmd/yomu/main.go` imports its packages; `internal/library/store.go` is one of them.
-
-## Type this: the library package
-
-Make `library/library.go`:
+Then create `library/library.go`:
 
 ```go
 package library
@@ -34,102 +41,113 @@ func (c Chapter) Label() string {
 }
 ```
 
-The first line is `package library`, not `package main`. A folder has one package name, and every file in it must use that name.
-
-## Type this: main
-
 Replace `main.go` with this:
 
 ```go
 package main
 
 import (
-    "fmt"
+	"fmt"
 
-    "example.com/yomu/library"
+	"example.com/yomu/library"
 )
 
 func main() {
-    ch := library.Chapter{Number: 1, Title: "Arrival", Pages: 20}
-    fmt.Println(ch.Label())
+	ch := library.Chapter{Number: 1, Title: "Arrival", Pages: 20}
+	fmt.Println(ch.Label())
 }
 ```
 
-If your module in `go.mod` is not `example.com/yomu`, use your own path. The import is **module path + folder name**.
+The import path `example.com/yomu/library` must match your module. Open `go.mod` and read the `module` line. If it says `module example.com/yomu/manga`, your import is `example.com/yomu/manga/library`.
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 Chapter 1: Arrival (20 pages)
 ```
 
-## Why it works
+## How it works
 
-The **import path** has two parts:
+### Step 1: two package names
 
-- `example.com/yomu` is the module path from `go.mod`.
-- `/library` is the folder inside the module.
+`library/library.go` starts with `package library`. `main.go` starts with `package main`.
 
-So the full path is `example.com/yomu/library`.
+Every file in a folder uses the same package name, and the name usually matches the folder. The exception is `main`: a package called `main` builds an executable, and only that package may hold `func main`.
 
-In `main`, you write `library.Chapter`. The package name is the folder name. The capital `C` is what lets `main` use the type. If the type were `chapter`, the compiler would say `undefined: library.chapter`. That is the **export** rule: a capital name is public, a lowercase name is private to its package.
+Put `package library` in `main.go` by mistake and Go answers `function main is undeclared in the main package`. Put `package main` in a second file inside `library/` and the build fails with `found packages main (extra.go) and library (library.go) in .../library`. Both errors name the file that disagrees.
 
-The same rule applies to `Label`. The capital `L` makes it callable from `main`.
+### Step 2: the import path is module plus folder
 
-## Two packages, one program
+The import has two parts. `example.com/yomu` is the module path from `go.mod`. `/library` is the folder inside the module.
 
-List them:
+The module path does not have to be a real website. It is a name that must be unique, because other people will import your package by it. Lesson 2 ran `go mod init example.com/yomu`, and that line is where the path comes from.
+
+The last part of the path is the default package name, so you write `library.Chapter`. If the folder were `db`, you would write `db.Chapter`.
+
+### Step 3: the capital letter is the door
+
+`Chapter` starts with a capital letter, so `main` can use it. A name that starts with a lowercase letter stays inside its package.
+
+This is the **export** rule. Try it once: rename the type to `chapter` in both files and build. The compiler says `undefined: library.chapter`, because `main` cannot see a lowercase name. Rename it back.
+
+The same rule covers `Label`. A method called `label` would be invisible to `main`, and the error would be `ch.Label undefined (cannot refer to unexported field or method label)`.
+
+Fields follow the rule too. `Number`, `Title` and `Pages` are exported because they are capitalised. A field called `pages` could be read inside the library package and nowhere else.
+
+### Step 4: two packages, one program
 
 ```bash
 go list ./...
 ```
-
-You should see:
 
 ```text
 example.com/yomu
 example.com/yomu/library
 ```
 
-The root package is `main`; it makes the executable. The library package is compiled and linked into it.
-
-Format and build everything:
+`./...` means "this folder and every folder below it", the same pattern you used with `go build`. The first line is the `main` package and the second is the library.
 
 ```bash
-gofmt -w .
 go build ./...
 ```
 
-`./...` means "this folder and every folder below it". A silent `go build` means success.
+A silent build means success. Run `go build ./...` after every move of a file: it compiles all packages, while `go build` alone compiles only the current one.
 
-## Why split?
+### Step 5: imports point one way
 
-- `main.go` stays small. It wires the program together.
-- The `library` package can be tested without a `main` function.
-- A future UI package can import `library` without importing `main`.
-- Imports show the direction of the code. `main` imports `library`; `library` must not import `main`.
+`main` imports `library`. The arrow points one way, and nothing points back.
 
-If `library` imports `main`, Go stops with `import cycle not allowed`. That is a design error, not a syntax error.
+A package that imports `main` fails at once: `import "example.com/yomu" is a program, not an importable package`. The entry point is not a library. And when two ordinary packages import each other, Go stops with `import cycle not allowed` and prints the chain that closes the loop. Both errors describe the same design fault: two packages that need each other cannot be compiled in any order.
+
+The direction of the arrow shows the design. The entry point knows about the library. The library knows nothing about the window that draws it. Lesson 39 adds a sources package, and `main` imports both, while neither knows about the other.
 
 ## Your turn
 
-1. Add a `Series` struct to `library/library.go` with `Title string` and `Chapters []Chapter`. **Check:** `go build ./...` succeeds.
-2. Add a method `Count() int` that returns the number of chapters. **Check:** `go build ./...` succeeds and `Count` returns `len(s.Chapters)`.
-3. In `main`, make a `library.Series` with two chapters and print its `Count`. **Check:** `go run .` prints `2` after the chapter label.
+1. Add `Series` to `library/library.go` with `Title string` and `Chapters []Chapter`. **Check:** `go build ./...` prints nothing.
+2. Add `func (s Series) Count() int` that returns `len(s.Chapters)`. **Check:** `go build ./...` prints nothing and the method name starts with a capital letter.
+3. In `main`, build a `library.Series` with two chapters and print its count after the label. **Check:** `go run .` prints the label line, then `2`.
+4. Run `go run .` from inside the `library` folder. **Check:** it fails with `package example.com/yomu/library is not a main package`, which shows that only `package main` can start a program.
 
-You now have a package with two types and two methods.
+## Check your work
 
-## Check
+- [ ] `go list ./...` prints two lines: the module root and the library folder.
+- [ ] `go build ./...` is silent, and `go run .` prints the old label line plus the new count.
+- [ ] `Chapter` and `Label` both start with a capital letter.
+- [ ] `library/library.go` imports only `fmt`.
 
-1. What is the import path of a folder inside a module?
-2. Why does `library.Chapter` work but `library.chapter` does not?
-3. What does `go list ./...` show?
+## If it fails
+
+- **`no required module provides package example.com/yomu/library`:** the import path does not match `go.mod`. Run `go list -m` and copy that line, then add `/library`.
+- **`imported and not used: "example.com/yomu/library"`:** the import is there but no name from the package is used. Call `library.Chapter` or remove the import.
+- **`undefined: library.chapter`:** the type is lowercase. Give it a capital `C` in the file and at the call site.
+- **`found packages main (main.go) and library (library.go)`:** both files are in one folder with different package lines. Move `library.go` into `library/`.
+- **`import cycle not allowed`:** `library` imports `main`. Delete that import and pass the values that `library` needs as parameters.
 
 ## Next
 

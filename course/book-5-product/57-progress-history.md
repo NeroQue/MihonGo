@@ -3,6 +3,14 @@
 **Time:** 60 min
 **Builds on:** [Lesson 50 — Continue reading and async load](50-continue-and-async.md) and [Lesson 54 — Reader state and paging](54-reader-state.md). You need: a series ID, a chapter ID and a page count.
 
+## What you build
+
+The reader knows the page. Now the app has to remember it after the window closes, and answer two different questions. Continue asks "what was I reading, newest first, unfinished only". History asks "everything I read, newest first".
+
+Those two questions read the same records and must not disagree. One record per series is enough for Continue: a reader who jumps between chapters of one series still wants that series in one place. History wants the same records, including finished ones, so it is one sorted list with a filter.
+
+The lab uses a fixed clock, so the order is the same on every run. The app files are `internal/progress/store.go` and the Continue row from Lesson 50.
+
 ## Type this
 
 One record per series. Continue reading and history are two views of the same records.
@@ -99,6 +107,28 @@ history: s1 c2 4/20
 history: s2 c1 9/10
 ```
 
+## How it works
+
+### Step 1: the map is keyed by series
+
+`bySeries map[string]Progress` keeps one record per series. Saving chapter two of a series you already read replaces the record for chapter one, which is what Continue needs. A history table with every chapter would grow without bound and still need a query to pick one row per series.
+
+### Step 2: the clock is a field, not `time.Now`
+
+`Store` holds `now` and `Save` writes it into the record. The lab passes a fixed time and adds a minute per save, so three saves have three different timestamps and one known order. A test that read the real clock would pass or fail depending on how fast the machine is.
+
+### Step 3: sort before you filter
+
+`all()` copies the map into a slice and sorts it by `UpdatedAt`, newest first. A map has no order in Go, and ranging over it twice can give two orders. Copy, then sort, then filter, so every caller sees the same list.
+
+### Step 4: Continue is History with a filter
+
+`Continue` skips `Finished` records and cuts the list at `limit`. It reuses `all()`, so the sort order cannot differ between the two screens. `limit > 0` keeps a zero or negative limit meaning "no limit" instead of "return nothing".
+
+### Step 5: the print shows both lists
+
+The lab saves a finished chapter, another finished chapter and an unfinished one. Continue prints only the unfinished record, and History prints all three, newest first. Those two outputs are the contract the screens rely on.
+
 ## Your turn
 
 The reader saves often, so a write should wait for a quiet second. A **debounce** waits for that quiet period and keeps only the newest pending save. A **fake clock** is a fixed time value, so the test does not depend on the real clock.
@@ -121,3 +151,7 @@ The reader saves often, so a write should wait for a quiet second. A **debounce*
 - **Closing loses the last page:** call `Flush` from `Close` and return its error.
 - **Page 20 is not finished:** the last page is `Total-1`; check the index you store.
 - **Finished chapters vanish from History:** only filter `Finished` in `Continue`.
+
+## Next
+
+[Lesson 58 — Downloads: the queue](58-download-queue.md)

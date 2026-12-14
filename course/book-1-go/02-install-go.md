@@ -1,20 +1,29 @@
 # 2. Install Go
 
 **Time:** 30 minutes.
+**Builds on:** [Lesson 1 — The terminal](01-terminal.md). You need: a terminal and the folder `~/code/yomu`.
 
-Go is a programming language and a set of tools. The main tool is called `go`. It compiles your code, runs it and tests it.
+## What you build
 
-## Download it
+Go is a language and a set of tools. One command, `go`, compiles your files, runs them, formats them and tests them.
 
-Open [go.dev/dl](https://go.dev/dl/) in a browser. Pick the file for your system:
+The tools are not on your computer yet. You install them once. After that the terminal finds `go` by name, from any folder.
 
-- **Windows:** the `.msi` file. Run it. Keep the default options. The installer adds Go to your `PATH`.
-- **macOS:** the `.pkg` file. Run it. Keep the default options.
-- **Linux:** the `.tar.gz` file. Do not use your package manager unless it has Go 1.23 or newer.
+You end this lesson with `go version` printing 1.23 or newer, and with one file, `go.mod`, that marks `~/code/yomu` as a Go **module**. A module is a folder of Go code with a name.
 
-### Linux install
+## Type this
 
-Use the file name you downloaded. This example matches any `go1.*.linux-amd64.tar.gz`:
+Download Go from [go.dev/dl](https://go.dev/dl/). Pick the file for your system:
+
+| System | File | What to do |
+|---|---|---|
+| Windows | `.msi` | Run it and keep the default options |
+| macOS | `.pkg` | Run it and keep the default options |
+| Linux | `.tar.gz` | Use the commands below |
+
+The Windows `.msi` adds the Go folder to your `PATH` by itself. `PATH` is the list of folders the terminal searches when you type a command name.
+
+On Linux, unpack the archive into `/usr/local` and add that folder to `PATH`:
 
 ```bash
 sudo rm -rf /usr/local/go
@@ -23,52 +32,51 @@ echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.profile
 source ~/.profile
 ```
 
-`sudo` runs one command as the administrator. It may ask for your password. You will not see the password as you type.
+`sudo` runs one command as the administrator. It may ask for your password. The characters stay invisible while you type, and that is normal.
 
-If you use `zsh`, write the `export` line to `~/.zshrc` instead of `~/.profile`.
+Close the terminal and open a new one. A new window reads the new `PATH`.
 
-Close the terminal. Open it again. This lets the terminal find the new `go` command.
-
-## Check the install
-
-```bash
-go version
-```
-
-You should see a line like:
-
-```text
-go version go1.23.9 linux/amd64
-```
-
-The exact number and system can differ. The course needs **Go 1.23 or newer**.
-
-If the terminal says `go: command not found` or `'go' is not recognized`, the Go folder is not on your `PATH`.
-
-- **Windows:** run the installer again and choose the option that adds Go to `PATH`.
-- **macOS:** run `echo 'export PATH=$PATH:/usr/local/go/bin' >> ~/.zshrc` and `source ~/.zshrc`.
-- **Linux:** run the command from the install section again, then open a new terminal.
-
-Check again. If the version is below 1.23, remove that Go and install the current one from the download page.
-
-## Make a Go module
-
-A **module** is a folder of Go code with a name. The name is a path that other code can import. It does not need to be a real website.
-
-Go to your project folder:
+Then turn the course folder into a module:
 
 ```bash
 cd ~/code/yomu
 go mod init example.com/yomu
 ```
 
-You should see:
+## Run this
 
-```text
-go: creating new go.mod: module example.com/yomu
+```bash
+cd ~/code/yomu
+go version
+go list -m
 ```
 
-The command made one file, `go.mod`. Open it in your editor. It looks like this:
+## See this
+
+```text
+go version go1.23.9 linux/amd64
+example.com/yomu
+```
+
+Your first line shows your system and your Go release. The numbers will differ. 1.23 or newer is enough.
+
+## How it works
+
+### Step 1: the version line
+
+```text
+go version go1.23.9 linux/amd64
+```
+
+Three parts, separated by spaces. `go` is the command. `go1.23.9` is the release: major version 1, minor version 23, patch 9. `linux/amd64` is the system and the processor type.
+
+A patch release fixes bugs and keeps every language rule the same. A minor release can add syntax. That is why a lesson asks for a minimum minor version and never for one exact patch number.
+
+The patch number changes often. The minor number says what the compiler can do. This course needs 1.23 or newer, because earlier releases cannot build the reader's dependencies.
+
+### Step 2: what `go mod init` wrote
+
+The command made one file in the folder. Open `go.mod` in your editor:
 
 ```text
 module example.com/yomu
@@ -76,39 +84,65 @@ module example.com/yomu
 go 1.23.9
 ```
 
-The first line is the module path. The second line is the Go version that made the file. If you use your own name, `github.com/yourname/yomu` is fine too. Use the same path everywhere.
+The first line is the **module path**. It is the name other Go code uses to import this module. The second line is the Go release that made the file.
 
-Check that Go sees the module:
+The empty line between them is part of the format. Keep it.
 
-```bash
-go list -m
-```
+### Step 3: why `example.com`
 
-You should see your module path:
+`example.com` is a placeholder. The Go tool never downloads it. It only needs a name that nobody else uses.
+
+If you later publish the code, change the first line to a path you own, such as `github.com/yourname/yomu`. Do it before you import your own packages, because every import uses the module path.
+
+### Step 4: what `go list -m` proves
+
+`go list -m` prints the module of the folder you are in. It reads `go.mod`, so it also proves that you are standing in the right folder.
+
+Outside a module the same command fails:
 
 ```text
-example.com/yomu
+go: cannot find main module, but found .git/config in /home/you
 ```
 
-## Why `example.com`?
+That error means the working directory has no `go.mod`. Run `pwd`, then `cd` back to `~/code/yomu`.
 
-It is a placeholder. The Go tool does not download it. It only needs a unique name. If you later publish the code, use a path you own, such as `github.com/yourname/yomu`.
+### Step 5: `command not found`
 
-The Go toolchain you install builds the reference app at `cmd/yomu/main.go`.
+The terminal looks for `go` in the folders on `PATH`. The installer adds that folder for you on Windows and macOS.
+
+On Linux the `export` line in `~/.profile` does it. `~/.profile` is a text file your shell reads when it starts. `source ~/.profile` reads it now, in the current window, so you do not have to log out.
+
+`go env` prints the settings the Go tool uses. `go env GOROOT` shows the folder that holds the Go tools, and `go env GOPATH` shows the folder where downloaded code goes. Both come from the install, so you never type them by hand.
+
+### Step 6: the old version problem
+
+If `go version` prints something older than 1.23, another copy of Go is earlier on `PATH` or installed in the same folder.
+
+Remove the old folder with the first `sudo rm -rf` line above, install the current archive, and open a new terminal. `go version` must show the new number before you continue.
 
 ## Your turn
 
-1. Run `go version` in a new terminal. **Check:** it prints `go version go1.23` or newer.
-2. Run `go env GOVERSION`. **Check:** it prints a version such as `go1.23.9`; the `go` prefix is part of the value.
-3. Run `go list -m` inside `~/code/yomu`. **Check:** it prints `example.com/yomu`, or the module path you chose.
+1. Open a new terminal and run `go version`. **Check:** it prints `go1.23` or a newer minor version.
+2. Run `go env GOVERSION`. **Check:** it prints a value that starts with `go1`, such as `go1.23.9`.
+3. Go to `~/code/yomu` and run `go list -m`. **Check:** it prints `example.com/yomu`, or the module path you chose.
+4. Run `go env GOROOT`. **Check:** it prints one existing folder path, and `go version` still works in that same window.
+5. Run `go mod init example.com/yomu` a second time. **Check:** it fails with `go.mod already exists`, which proves the file is there.
+6. Print the file with `cat go.mod`, or `type go.mod` in PowerShell. **Check:** two lines, the module path and a Go version.
 
-`go version` and `go env GOVERSION` work in any folder. `go list -m` needs the folder with `go.mod`. If it says `command-line-arguments`, run `pwd` and `cd` back to `~/code/yomu`.
+## Check your work
 
-## Check
+- [ ] `go version` works in a new terminal window, not only the one you installed in.
+- [ ] `~/code/yomu/go.mod` exists and its first line starts with `module`.
+- [ ] `go list -m` prints the same path that `go.mod` holds.
+- [ ] You can say why `example.com` does not need to be a real website.
 
-1. Which command prints the Go version?
-2. What file does `go mod init` create?
-3. Why does the module name not need to be a real website?
+## If it fails
+
+- **`go: command not found`:** `PATH` does not list the Go folder. Windows: run the installer again and keep the option that adds Go to `PATH`. macOS: add `export PATH=$PATH:/usr/local/go/bin` to `~/.zshrc`, then run `source ~/.zshrc`. Linux: repeat the install commands and open a new terminal.
+- **`go.mod already exists`:** nothing is broken. The file is there from an earlier run. Open it and read the first line.
+- **`command-line-arguments` instead of your module path:** you are not inside the module folder. Run `pwd` and `cd ~/code/yomu`.
+- **The version is below 1.23:** an older Go is still installed. Remove `/usr/local/go`, unpack the current archive again, and open a new terminal.
+- **`tar: Cannot open: No such file or directory`:** the archive name in `~/Downloads` differs from the pattern. Run `ls ~/Downloads` and type the real file name.
 
 ## Next
 

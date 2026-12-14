@@ -7,6 +7,14 @@ The models only matter when the screens use them. The settings screen must call 
 
 Do not keep a second copy of the installed list or the theme name. Read them from the manager and `ThemeByName`.
 
+## What you build
+
+The models are finished: the manager installs extensions, the theme names its tokens, the card builds its lines, and the health check reports on sources. None of them is on a screen.
+
+Wiring is the one lesson where a model and a widget meet. The rule stays the same: the screen holds the model, the setter changes one field, and a save happens once when the reader asks for it. A widget never owns state.
+
+The lab builds a small `Screen` with a manager interface, a repository URL, a theme and cards, then prints one line that shows all four. The app file is `internal/ui/settings.go`.
+
 ## Type this
 
 ```go
@@ -86,6 +94,28 @@ go run main.go
 repo=https://repo.test/index.json theme=dark sources=1 cards=1
 ```
 
+## How it works
+
+### Step 1: the screen holds an interface, not a struct
+
+`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen installs and removes without a network. A screen that held the concrete manager type could not be tested this way, and the test would need a real repository.
+
+### Step 2: a setter changes one field
+
+`SetRepository` and `SetTheme` each write one field. They do not save. The reader presses Apply, and the settings draft from Lesson 53 saves the whole config once. A setter that saved would write the file on every keystroke.
+
+### Step 3: the guard says what is missing
+
+`Install` returns `set a repository URL first` when the URL is empty. A nil pointer or a silent no-op leaves the button doing nothing, and the reader clicks it again. The message names the field to fill.
+
+### Step 4: `View` is a test surface
+
+`View()` returns one line with the repository, the theme, the installed count and the card count. It is not the window. It is the smallest string that proves the wiring: every field the screen owns appears in it.
+
+### Step 5: one layer per task
+
+Each task in the lesson wires one layer and runs one build or test. Wiring three layers at once and then debugging a blank window is the slow path. The check after each task tells you which layer broke.
+
 ## Your turn
 
 Wire one layer at a time. Run the named test after each layer.
@@ -118,3 +148,7 @@ Wire one layer at a time. Run the named test after each layer.
 - **The checked time changes:** pass a fixed `Now` to every checker in the demo and the test.
 - **The card theme is light after choosing dark:** call `SetTheme` before `Load`, or make `Load` keep the chosen theme.
 - **The demo test fails on one line:** print the output, find the first different line, and fix that layer before changing the expected file.
+
+## Next
+
+[Lesson 81 — Series metadata](../book-9-better/81-series-metadata.md)

@@ -9,6 +9,14 @@ This lesson keeps timestamps in UTC and converts them to the goal's location onl
 
 The goal has two targets. The daily target is for the local day that contains `now`. The weekly target is for the local week that contains `now`. A page counts once in each total. The report also says whether the current day is partial. A partial day can be behind and still be on track; only a day that has ended can be called missed.
 
+## What you build
+
+"Twenty pages a day" sounds like one number and hides three decisions: where a day starts, where a week starts, and what a partial day should say at ten in the morning.
+
+A goal has a daily count, a weekly count and a time zone. The time zone is stored, not read from the computer, because a reader who travels must keep the same day boundary. A partial day reports progress without calling the goal a failure.
+
+The app files are `internal/config/config.go` for the two numbers and `internal/stats/stats.go` for the count. The lab counts three entries against a fixed clock and a fixed zone.
+
 ## Type this
 
 ```go
@@ -103,6 +111,28 @@ daily met: false
 weekly met: false
 ```
 
+## How it works
+
+### Step 1: the day key is a string, not a time
+
+`t.In(loc).Format("2006-01-02")` gives one key per calendar day in one zone. Comparing formatted strings is cheaper than comparing times cut to midnight, and it cannot drift by an hour when the zone has a daylight-saving change.
+
+### Step 2: the week starts on Monday
+
+`(int(local.Weekday()) + 6) % 7` maps Sunday to 6 and Monday to 0, and `AddDate(0, 0, -offset)` walks back to Monday. A week that starts on Sunday in one place and Monday in another makes the weekly number disagree with the calendar the reader uses.
+
+### Step 3: the week has an end as well as a start
+
+`end := start.AddDate(0, 0, 7)` excludes entries from next week. Without the end, an entry dated next Monday counts in this week as well as the next one, and the weekly total grows by a day that has not happened.
+
+### Step 4: `partial` is a state, not an excuse
+
+The function returns `partial` when the period is still running. The screen shows `12 of 20 pages` and not `goal missed`. A goal judged at 10 a.m. is a goal the reader learns to ignore.
+
+### Step 5: zero means no goal
+
+`DailyGoal: 0` is a valid config and means the reader set nothing. A negative or absurd value is rejected at the config boundary, so the report never divides by a goal that cannot exist. Validation belongs to the loader, and the report trusts its input.
+
 ## Your turn
 
 The goal belongs in settings, the page events belong in progress or stats, and the screen only formats the result. Keep those owners separate.
@@ -140,3 +170,7 @@ The goal belongs in settings, the page events belong in progress or stats, and t
 - **The week is 167 or 169 hours:** the code adds `7*24h`. Build the end with `start.AddDate(0, 0, 7)` instead.
 - **A day with no pages says missed:** the screen treats “no data” as zero progress. Check whether the day has ended and whether a goal exists before you choose the label.
 - **The app panics after a timezone change:** the saved location name is invalid. Keep the last valid location and show the setting error; do not replace it with a nil location.
+
+## Next
+
+[Lesson 93 — Session timer](93-session-timer.md)

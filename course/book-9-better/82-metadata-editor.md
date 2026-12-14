@@ -13,6 +13,14 @@ The lab models these rules without a window. The map is sorted before printing b
 
 The lab stops at the border between the draft and the store. A real save has two failure points: validation can reject the draft, and the store can reject the write. The draft must stay dirty after either one. Keep the store behind a small interface so a test can return an error without touching the library file.
 
+## What you build
+
+Editing metadata is the same problem as editing settings, with one addition: several fields can be wrong at once, and the reader must see all of them.
+
+So the editor keeps three things. `saved` is what the store has. `current` is what the form shows. `errors` is a map from field name to message. Save validates `current`, writes once, and only then copies it into `saved`. Cancel copies `saved` back.
+
+The app file is `internal/ui/series.go`. The lab edits a title, an author and a status, shows the dirty flag and collects two errors in one pass.
+
 ## Type this
 
 ```go
@@ -156,6 +164,28 @@ saved: Blue Hour | ongoing
 dirty after cancel: false
 ```
 
+## How it works
+
+### Step 1: `Dirty` is a comparison, not a flag
+
+`d.current != d.saved` compares two structs. Go compares every field, including the slices and strings inside. A separate `dirty bool` field has to be set in every setter and cleared in every save, and one missed setter leaves a Save button enabled on an unchanged form.
+
+### Step 2: a setter clears its own error
+
+`delete(d.errors, "title")` runs when the title changes. The message disappears as soon as the reader acts on it. A form that keeps the old message until the next Save tells the reader the field is still wrong after a fix.
+
+### Step 3: validation returns every error at once
+
+`Validate` builds a fresh map and checks each rule independently. Two bad fields give two entries. A function that returns at the first error makes the reader fix, save, read, and fix again, which is three round trips for one form.
+
+### Step 4: rune count, not byte count
+
+`len([]rune(author)) > 80` counts characters. `len(author)` counts bytes, and a name with an accent costs two bytes per letter. A limit of 80 bytes rejects a 41-letter name, and the message then says the wrong thing.
+
+### Step 5: save writes once
+
+`Save` validates, then writes the whole record. A save per field writes the file three times for one edit, and a crash between two writes leaves a record with a new title and an old author.
+
 ## Your turn
 
 Build the model first. Then bind it to the form. Do not connect a key press directly to the store.
@@ -184,3 +214,7 @@ Build the model first. Then bind it to the form. Do not connect a key press dire
 - **The typed value disappears after a failed save:** the handler reloads the form from the saved value. Keep the draft on failure and show the errors.
 - **Cancel leaves one field changed:** `Cancel` copies field by field and misses one. Assign the whole saved struct, then replace the error map.
 - **A valid draft still reports an error:** trim only for validation, but compare the original current value when checking dirty state. Do not trim the reader's input in place.
+
+## Next
+
+[Lesson 83 — Custom covers](83-custom-covers.md)

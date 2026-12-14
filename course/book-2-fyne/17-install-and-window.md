@@ -1,78 +1,93 @@
 # 17. Install Fyne and open a window
 
-**Time:** 45 minutes.
+**Time:** 45 min
+**Builds on:** [Lesson 16 — Context and HTTP](../book-1-go/16-context-and-http.md). You need: a Go module in `~/code/yomu`, a `main.go` that runs, and `go run .` working from that folder.
 
-Fyne is a GUI toolkit for Go. It draws real windows on Windows, macOS and Linux. It uses **CGO**, a bridge that lets Go call C code, to talk to the system graphics driver. You need a C compiler and the graphics headers.
+## What you build
 
-## Check CGO
+Every program so far printed text to the terminal. A manga reader needs a window with a sidebar, a grid of covers and a reader page. Text alone cannot show a cover.
+
+A window like that is a **graphical user interface**, or GUI. A **toolkit** is a library that owns the window, the drawing and the mouse and keyboard for you. Fyne is a GUI toolkit for Go. The same code draws on Windows, macOS and Linux.
+
+Fyne reaches the system graphics driver through **CGO**. CGO is the bridge that lets Go call C code during a build. The driver is C, so your machine needs a C compiler and a few graphics headers before Fyne can compile.
+
+At the end you have a 1200 by 800 window titled `Yomu` with one label in the middle. This is the shell the rest of Book 2 fills. The same code lives in `cmd/yomu/main.go`.
+
+## Type this
+
+Three setup commands come first, then one short program. Check the answer of each command before you start the next.
+
+### Setup: check that CGO is on
 
 ```bash
 go env CGO_ENABLED
 ```
 
-You must see:
-
-```text
-1
-```
-
-If you see `0`, turn it on and open a new terminal:
+The answer must be `1`. If it is `0`, turn CGO on and open a new terminal so the change is read:
 
 ```bash
 go env -w CGO_ENABLED=1
 ```
 
-## Install the build tools
+### Setup: install a C compiler
 
-**Windows.** Install [MSYS2](https://www.msys2.org/). Open **MSYS2 MinGW 64-bit** and run:
+Pick the block for your system.
+
+Windows: install [MSYS2](https://www.msys2.org/), open **MSYS2 MinGW 64-bit**, and run:
 
 ```bash
 pacman -Syu
 pacman -S mingw-w64-x86_64-toolchain
 ```
 
-If the first command asks you to close the terminal, close it, open **MSYS2 MinGW 64-bit** again, and run both commands once more. Add `C:\msys64\mingw64\bin` to your `PATH`. Open PowerShell and run `gcc --version`.
+If `pacman` asks you to close the window, close it, open **MSYS2 MinGW 64-bit** again, and run both commands once more. Then add `C:\msys64\mingw64\bin` to your `PATH`.
 
-**macOS.** Install the command line tools:
+macOS:
 
 ```bash
 xcode-select --install
 ```
 
-**Linux (Ubuntu or Debian).**
+Ubuntu or Debian:
 
 ```bash
 sudo apt update
 sudo apt install gcc libgl1-mesa-dev xorg-dev
 ```
 
-**Linux (Fedora).**
+Fedora:
 
 ```bash
 sudo dnf install gcc mesa-libGL-devel libX11-devel libXcursor-devel libXrandr-devel libXinerama-devel libXi-devel libXxf86vm-devel
 ```
 
-Check the compiler:
+Now check the compiler. On Windows use PowerShell:
+
+```bash
+gcc --version
+```
+
+On macOS and Linux:
 
 ```bash
 cc --version
 ```
 
-On Windows, use `gcc --version` in PowerShell.
+A version line means the compiler is on your `PATH`. If the shell answers `command not found`, the install did not finish, or the folder is not on `PATH`.
 
-## Add Fyne
-
-In `~/code/yomu`:
+### Setup: add Fyne to the module
 
 ```bash
 go get fyne.io/fyne/v2@latest
 ```
 
-This downloads Fyne and its dependencies. It can take a few minutes.
+This downloads Fyne and everything it needs. It can take a few minutes on a slow connection.
 
-## Your first window
+### The program
 
-Before you type, read the four calls: `app.New()` creates the application, `NewWindow` creates one window, `SetContent` gives it a widget tree, and `ShowAndRun` starts the event loop. Replace `main.go` with this:
+Five calls build the window. `app.New` makes the application. `NewWindow` makes one window with a title. `widget.NewLabel` makes a text widget. `SetContent` gives the window a widget tree, and `ShowAndRun` starts the loop that keeps the window alive.
+
+Replace all of `main.go` with this:
 
 ```go
 package main
@@ -87,81 +102,105 @@ import (
 func main() {
 	a := app.New()
 	w := a.NewWindow("Yomu")
-	w.SetContent(container.NewCenter(widget.NewLabel("Hello, Yomu")))
+
+	label := widget.NewLabel("Hello, Yomu")
+	w.SetContent(container.NewCenter(label))
+
 	w.Resize(fyne.NewSize(1200, 800))
 	w.ShowAndRun()
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
-go mod tidy
 go run .
 ```
 
-A window opens with the title `Yomu`, a size of 1200×800, and the text `Hello, Yomu` in the centre. Close it to stop the program.
+## See this
 
-## Why it works
+```text
+window title:  Yomu
+window size:   1200 x 800
+centre text:   Hello, Yomu
+```
+
+The terminal prints no text. The window is the output. Close the window and your prompt returns.
+
+## How it works
+
+Read the program from the top. Each call depends on the one before it.
+
+### 1. The application object
 
 ```go
 a := app.New()
 ```
 
-`app.New()` makes the application object. It owns the driver, settings and lifecycle. One app per process.
+`app.New` returns an `fyne.App`. It owns the graphics driver, the theme, the clipboard and the list of open windows. One app per process. Create a second one and the first may stop drawing.
+
+### 2. The window and its canvas
 
 ```go
 w := a.NewWindow("Yomu")
 ```
 
-A **window** is a top-level OS window. It holds a **canvas**. The canvas holds everything you draw.
+A **window** is the frame the operating system draws, with a title bar and a close button. Inside it sits a **canvas**, the flat surface Fyne paints on. You do not draw on the canvas by hand. You give the window a tree of objects and Fyne paints that tree.
+
+The string `"Yomu"` is the title bar text. It is not a label inside the window.
+
+### 3. The widget tree
 
 ```go
-w.SetContent(container.NewCenter(widget.NewLabel("Hello, Yomu")))
+label := widget.NewLabel("Hello, Yomu")
+w.SetContent(container.NewCenter(label))
 ```
 
-`widget.NewLabel` makes a text widget. `container.NewCenter` puts it in the middle. `SetContent` puts that tree on the window canvas.
+`widget.NewLabel` returns a `*widget.Label`, a text widget. The pointer matters later: a method like `SetText` changes the widget that is already on screen. A copy would change nothing.
+
+`container.NewCenter` is a layout with one child, placed in the middle. `SetContent` takes that layout and makes it the root of the window. Only one root is allowed. To show two things, wrap them in a container first.
+
+### 4. Size before you show
 
 ```go
 w.Resize(fyne.NewSize(1200, 800))
 ```
 
-`fyne.NewSize` takes width and height in pixels. The OS may adjust the size to fit the screen.
+`fyne.NewSize` takes a width and a height in pixels. `Resize` asks the window manager for that size. The screen may override it: a 1200 pixel window does not fit on a 1024 pixel display.
+
+Call `Resize` before `ShowAndRun`. A size change after the window is visible still works, but the window jumps.
+
+### 5. The event loop
 
 ```go
 w.ShowAndRun()
 ```
 
-`ShowAndRun` shows the window and starts the event loop. It blocks until the last window closes. All setup must happen **before** this line.
+`ShowAndRun` shows the window and then blocks. It runs the **event loop**: a loop that waits for a click, a key or a resize, hands the event to the right widget, and redraws what changed. The loop ends when the last window closes, and then `main` returns.
 
-If the terminal says `cannot open display`, you are in a session with no desktop. Log in to the desktop and run the command there.
-
-If the build stops in C code, go back to the tool install. The first C error names the missing header or compiler.
-
-The reference app is headless: `cmd/yomu/main.go` prints the demo. The Fyne window you build here is your desktop shell.
+All setup goes before this line. Code after it runs only when the window closes.
 
 ## Your turn
 
-1. Change the greeting to `"Yomu — M0"`.
-   **Check:** the centre text reads `Yomu — M0` after `go run .`.
-2. Change the window size to `900, 600`.
-   **Check:** the window is narrower and shorter than the 1200×800 window, and the text stays centred.
-3. Add a second label below the first. `container.NewVBox` stacks its children from top to bottom; wrap the `VBox` in `NewCenter`.
-   **Check:** two labels appear, one above the other, and both stay centred when you resize the window.
+1. Change the greeting to `Yomu 0.1`. **Check:** the centre of the window shows `Yomu 0.1` and nothing else.
+2. Change the size to `900, 600`. **Check:** the window is narrower and shorter than before, and the label stays in the middle.
+3. Add a second label with your name. Put both labels in `container.NewVBox` and wrap the box in `NewCenter`. **Check:** two lines appear, one above the other, both centred at 900 and at 1400 pixels wide.
+4. Change the window title to `Yomu - Library`. **Check:** the title bar changes and the labels inside the window do not.
 
 ## Check your work
 
-- [ ] The title bar says `Yomu`.
-- [ ] The greeting and the size match your two edits.
-- [ ] The second label is below the first, not beside it.
-- [ ] `go run .` reaches the window; the terminal is still busy until you close it.
+- [ ] `go env CGO_ENABLED` prints `1` and `cc --version` prints a version.
+- [ ] `go run .` opens one window and no second one.
+- [ ] The title bar text and the centre text are different strings.
+- [ ] The window stays open until you close it, and the prompt returns after that.
 
 ## If it fails
 
-- **`cannot open display`:** you are in a terminal with no desktop. Log in to the desktop session and run the command there.
-- **The build stops in C code:** the first C error names the missing compiler or header. Repeat the build-tools step for your system.
-- **The window opens and closes at once:** `ShowAndRun` must be the last line of `main`; do not call `os.Exit` after it.
-- **The labels sit side by side:** you used `NewHBox`. Use `NewVBox` for a vertical stack.
+- **`cannot open display`:** the terminal has no desktop session. Log in to the desktop and run the command there, not over SSH.
+- **The build stops inside C code:** the first C error names the missing compiler or header. Repeat the compiler step for your system, then run `go clean -cache` and build again.
+- **`package fyne.io/fyne/v2 is not in std`:** `go get` did not run in the module folder. Run `pwd`, confirm it ends in `yomu`, then run `go get` again.
+- **The window appears and closes at once:** `ShowAndRun` is not the last call in `main`. Remove anything after it.
+- **The label is missing at 900 by 600:** the label is in the root slot without `NewCenter`, so it sits at the top left. Wrap it.
 
 ## Next
 

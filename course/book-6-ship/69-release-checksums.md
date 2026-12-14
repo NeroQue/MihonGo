@@ -7,6 +7,14 @@ A **tag** is a named commit, such as `v1.0.0`. A **draft release** is a release 
 
 You will tag the release, let CI build three binaries, and put a checksum file next to them. You will download and test the artifacts before you publish.
 
+## What you build
+
+A release is a tag, three binaries and a file that proves each binary is the one you built. The tag says which version this is, the binaries are built by a server and not by your laptop, and the checksum file lets a user check the download.
+
+The workflow runs when a tag starting with `v` is pushed. That condition matters: a release built from whatever happened to be on a laptop cannot be reproduced. A tag names one commit, and the same commit can be built again by anyone.
+
+The file is `.github/workflows/release.yml`. The lab block is the workflow, and the app side is the `-X` stamp from Lesson 67.
+
 ## Type this
 
 Save this as `.github/workflows/release.yml`.
@@ -104,6 +112,28 @@ build: darwin-amd64  green
 release: SHA256SUMS.txt + 3 assets (draft)
 ```
 
+## How it works
+
+### Step 1: the tag is the trigger and the version
+
+`tags: ["v*"]` starts the job. `${GITHUB_REF_NAME#v}` strips the leading `v`, so the tag `v1.0.0` becomes `1.0.0` in the binary. One value, two uses, and the version in About matches the tag a user downloaded.
+
+### Step 2: the matrix names the file
+
+`include` lists three systems with a `name` and an `ext`. A Windows build ends in `.exe` and the other two do not. Putting the name in the matrix keeps the build step one line and the file names correct on all three runners.
+
+### Step 3: the artefact step is the handoff
+
+`upload-artifact` stores the binaries from each runner. The `release` job downloads them with `merge-multiple: true`, so one folder holds all three. Without that flag the files land in three nested folders and the checksum pattern misses two of them.
+
+### Step 4: checksums are made after the downloads
+
+`cd dist && sha256sum * > SHA256SUMS.txt` runs in the release job, after every binary is present. A checksum made per runner records a file the release does not contain, and a user cannot verify it.
+
+### Step 5: the release is a draft first
+
+`--draft` creates the release without publishing it. You open the page, read the generated notes and check the file list before anyone can download a broken build. A published release is public in the first second.
+
 ## Your turn
 
 The tag is local. Pushing it and publishing the release are network steps.
@@ -133,3 +163,7 @@ The release is a draft until step 5. That pause is the safety net: a broken publ
 - **A Windows binary has no `.exe`:** keep `ext: ".exe"` in that matrix row and use `${{ matrix.ext }}` in `-o`.
 - **The tag points at the wrong commit:** do not move a published tag; create `v1.0.0-rc2`.
 - **One artifact will not start:** test on a clean VM before you publish, not after.
+
+## Next
+
+[Lesson 70 — Capstone](70-capstone.md)

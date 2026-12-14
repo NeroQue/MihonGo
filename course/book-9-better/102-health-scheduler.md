@@ -11,6 +11,14 @@ When a probe fails, wait longer before the next try. This is **backoff**. A fail
 
 The scheduler must not hold a lock while the network call runs. Take the due list, release the lock, probe, then record each result. Otherwise one slow source blocks every row and every button.
 
+## What you build
+
+One health check tells you a source worked five minutes ago. A **scheduler** decides when each source is checked again, and it must do that without hitting every source at the same second.
+
+Each source gets three values: `Last`, `Next` and `Failures`. A healthy source waits the normal interval. A failing source waits longer after each failure, up to a cap. A jitter term spreads the checks, and the jitter is a function of the source ID so a test can predict it.
+
+The app files are `internal/extensions/health.go` and `internal/extensions/health.go`. The lab adds three sources, marks one as failing and prints the next check time for each.
+
 ## Type this
 
 This program creates two schedules, records one success and one failure, and asks which source is due next. Times are UTC and fixed. In the app, this state belongs beside `internal/extensions/health.go`.
@@ -163,6 +171,28 @@ beta: failed 1 next 2026-01-15 12:02:02 UTC last 2026-01-15 12:00:00 UTC
 due 2026-01-15 12:01:01 UTC: alpha
 ```
 
+## How it works
+
+### Step 1: `Next` is stored, so restarts do not reset the plan
+
+A computed `Next` from `Last` alone loses the backoff after a restart, and every failing source is retried at once on the next start. Storing `Next` keeps the plan on disk with the rest of the health record.
+
+### Step 2: backoff doubles and stops at a cap
+
+The wait grows with `Failures` and stops at `MaxBackoff`. A doubling without a cap grows past a day after eleven failures, and the source is never checked again. The cap keeps recovery possible.
+
+### Step 3: the cap is never below the interval
+
+`if max < interval { max = interval }` in the constructor. A cap smaller than the base interval makes a failing source check more often than a healthy one, which is the opposite of what the reader wants.
+
+### Step 4: jitter is a function, not a random call
+
+`Jitter func(string) time.Duration` takes the source ID. A test passes `func(string) time.Duration { return 0 }` and gets exact times. A `math/rand` call inside the scheduler makes every test flaky and every failure impossible to reproduce.
+
+### Step 5: due checks are sorted
+
+The list of due sources is sorted by `Next` and then by ID. A map range would check them in a different order per run, and the reader would see the health list reshuffle for no reason. One order, one report.
+
 ## Your turn
 
 Keep the scheduler separate from the probe. The scheduler answers "when is this source due?". `HealthChecker` answers "what happened when I probed it?". Do not put both responsibilities in one type.
@@ -195,3 +225,7 @@ Keep the scheduler separate from the probe. The scheduler answers "when is this 
 - **The UI freezes while a source is down:** the probe runs inside the button or under the scheduler lock. Move the call outside the lock and update the row with `fyne.Do`.
 - **A source has two probes at once:** the ticker does not track in-flight IDs. Mark one in flight, skip it on the next tick, and clear the mark when the result is recorded.
 - **The time is different for two users:** format a UTC time. Do not print a local zone without its offset.
+
+## Next
+
+[Lesson 103 — HTTP cache](103-http-cache.md)

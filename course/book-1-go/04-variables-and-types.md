@@ -1,14 +1,19 @@
 # 4. Variables and types
 
 **Time:** 30 minutes.
+**Builds on:** [Lesson 3 — Your first program](03-first-program.md). You need: `main.go`, `fmt.Println` and `go run .`.
 
-A **variable** is a name for a value. A **type** says what kind of value it is. Go checks types before the program runs, so a number cannot hide in a text variable.
+## What you build
 
-The app's `Series` and `Chapter` fields in `internal/domain/domain.go` use these same basic types.
+A **variable** is a name for a value. A **type** says what kind of value it is: text, a whole number, a true or false value, a decimal.
+
+Go checks types before the program starts. A number cannot hide inside a text variable, and the compiler says so before anything runs. That check catches a large share of beginner mistakes.
+
+You replace the one-line program with five variables, print them in two ways, and then break one on purpose to read the error. The app you build later keeps the same four types in `internal/domain/domain.go`, where a series has a title, a page count and a read flag.
 
 ## Type this
 
-Replace `main.go` with this:
+Replace the contents of `main.go` with this program:
 
 ```go
 package main
@@ -32,13 +37,14 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
+cd ~/code/yomu
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 Arrival 20 false 8.5
@@ -47,84 +53,124 @@ read: false, rating: 8.5
 true 0 false
 ```
 
-## Why it works
+## How it works
 
-```text
+### Step 1: `:=` makes a variable
+
+```go
 title := "Arrival"
 ```
 
-`:=` makes a variable and lets Go find its type. The quotes make `"Arrival"` a **string**: text.
+The two characters `:=` mean "make a new variable and let Go work out its type". The name is on the left, the value on the right.
 
-```text
+The name is yours to choose. It must start with a letter, may contain digits and the underscore, and may not contain a space.
+
+### Step 2: the four basic types
+
+```go
 pages := 20
 read := false
 rating := 8.5
 ```
 
-- `20` has no decimal point, so it is an `int`: a whole number.
-- `false` is a `bool`: true or false.
-- `8.5` has a decimal point, so it is a `float64`: a decimal number.
+Go reads the value and picks the type from its shape:
 
-`:=` only works inside a function. Outside a function you must use `var`.
+| Value | Type | What it holds |
+|---|---|---|
+| `"Arrival"` | `string` | text |
+| `20` | `int` | a whole number, positive or negative |
+| `false` | `bool` | `true` or `false`, nothing else |
+| `8.5` | `float64` | a number with a decimal point |
 
-```text
+`20` and `20.0` are different types. The first is an `int`, the second a `float64`. Go will not mix them without a conversion, because the conversion can lose data.
+
+### Step 3: print several values on one line
+
+```go
 fmt.Println(title, pages, read, rating)
 ```
 
-`Println` prints every value with a space between them.
+`Println` takes any number of values and prints them with one space between each. It ends with a new line, so the next print starts below.
 
-```text
+The output starts with `Arrival 20 false 8.5`. The values keep their order.
+
+### Step 4: `Printf` with verbs
+
+```go
 fmt.Printf("%s has %d pages\n", title, pages)
 ```
 
-`Printf` prints a format string. The `%` parts are **verbs**. They are replaced by the values after the string, in order.
+`Printf` prints a **format string**. The parts that start with `%` are **verbs**. Each verb takes the next value after the string and prints it in its own way.
 
-| Verb | Prints | Example |
+| Verb | Prints | Here |
 |---|---|---|
 | `%s` | a string | `Arrival` |
 | `%d` | a whole number | `20` |
 | `%t` | a bool | `false` |
 | `%.1f` | a decimal with one place | `8.5` |
-| `\n` | a new line | — |
 
-`Printf` does not add a new line by itself. That is why the format string ends in `\n`.
+`Printf` does not add a new line. The `\n` at the end of the string is the new line. Without it, the next output would continue on the same line.
 
-```text
+`\n` is an **escape sequence**: two characters in the source that stand for one character in the output.
+
+### Step 5: `var` and the zero value
+
+```go
 var empty string
 var count int
 var done bool
 ```
 
-`var` declares a variable and states its type. You did not set a value, so each one gets its **zero value**:
+`var` declares a variable and states its type. No value is given, so Go fills in the **zero value** for that type:
 
-- string: `""` (empty text)
-- int: `0`
-- bool: `false`
-- float64: `0`
+- `string` gives `""`, the empty string.
+- `int` gives `0`.
+- `bool` gives `false`.
+- `float64` gives `0`.
 
-The last line prints `true 0 false`. `empty == ""` is true because the empty string really is empty.
+`:=` cannot do this, because it needs a value to copy the type from. Use `var` when the value arrives later.
 
-## Type errors are normal
+The last print shows the result: `true 0 false`. The comparison `empty == ""` is true because an empty string equals an empty string.
 
-This experiment is meant to fail. Change the `pages` line for one run:
+### Step 6: read a type error
 
-```text
+Types become visible when you break one. Change one line:
+
+```go
 pages := "twenty"
 ```
 
-Go will say `cannot use "twenty" (untyped string constant) as int value`. **Check:** the error names `string` and `int`; change the line back to `20`.
+Go stops before running anything:
+
+```text
+./main.go:7:11: cannot use "twenty" (untyped string constant) as int value in assignment
+```
+
+The message names the file, the line, the column, the value's real type and the type the variable already has. `pages` was an `int` in the line above, so a string cannot replace it. Change the line back to `20`.
 
 ## Your turn
 
-1. Add `author := "A. Writer"`. **Check:** the file declares `author` next to the other variables.
-2. Print it with `Println`. **Check:** the output includes `A. Writer`.
-3. Add a line with `Printf` that prints the title and the author together. **Check:** a new line reads `Arrival by A. Writer`. Use `%s` twice.
+1. Add `author := "A. Writer"` next to the other variables. **Check:** the program still builds and `go vet .` prints no error about an unused variable.
+2. Print the author with `Println` in the first print line. **Check:** the first output line now ends with `A. Writer`.
+3. Add a `Printf` line that prints the title and the author together. **Check:** a new line reads exactly `Arrival by A. Writer`, and you used `%s` twice.
+4. Add `var year int` without a value and print it. **Check:** the new line prints `0`, which is the zero value of an `int`.
+5. Set `pages := 20.5` for one run. **Check:** the build fails with a message that names `float64`; change it back to `20`.
 
-## Check
+## Check your work
 
-1. What is the type of `42`? What about `42.0`?
-2. What is the zero value of an `int`?
-3. What does `%d` do?
+- [ ] The program prints four lines and the first one still starts with `Arrival 20 false 8.5`.
+- [ ] Each `Printf` line ends in `\n`, so nothing runs together.
+- [ ] `author` is a `string` and prints inside the title line.
+- [ ] You can say the type of `42`, of `42.0` and of `"42"`.
+
+## If it fails
+
+- **`undefined: author`:** the name is spelled differently on the two lines, or the declaration sits outside `main`. Go is case sensitive: `author` and `Author` are two names.
+- **`no new variables on left side of :=`:** that name already exists in the same function. Use `=` to give it a new value, or choose another name.
+- **`cannot use "twenty" (untyped string constant) as int value`:** the variable is an `int` from an earlier line. Give it a number, or declare a new string variable.
+- **`%!d(string=Arrival)` in the output:** the verb and the value do not match. `%d` prints numbers and `%s` prints text. Swap the verb on that line.
+- **`declared and not used: count`:** Go rejects unused variables. Print it or delete the line.
+- **Output all on one line:** the format string is missing `\n` at the end.
 
 ## Next
 

@@ -1,13 +1,23 @@
 # 27. Series and Chapter
 
 **Time:** 60 min
-**Builds on:** [Lesson 26 — Map the original and write findings](26-map-and-findings.md). You need: the package map and your audit notes. This lesson starts the replacement model.
+**Builds on:** [Lesson 26 — Map the original and write findings](26-map-and-findings.md). You need: the package map and your audit notes.
+
+## What you build
+
+Your notes from Lesson 26 show one type doing too much. The original stores a series, a chapter and a page list in a single value, so every screen has to know which fields matter today. A type with three jobs is hard to change and easy to misuse.
+
+You replace it with three small types. A **series** is the work: one title, one author. A **chapter** is one unit of reading inside that series. A **page reference** says where one page lives. It does not hold the image bytes.
+
+The app file that grows is `internal/domain/domain.go`. The word **domain** means the data the app is about, with no window and no network in it. A package with no window code can be tested from a terminal, which is why the model comes first.
+
+The lab prints four lines from these types. Each line proves one relationship: a series has an author, a chapter belongs to a series, a chapter has pages, and a page has a path.
 
 ## Type this
 
-The original uses one `Manga` type for a series, a chapter and a page list. You will use separate types. A series is the work. A chapter is one unit of reading. A page is a reference to bytes, not the bytes.
+`SeriesID` and `ChapterID` are separate types, both built on `string`. Go lets you define a new named type on an existing one, and the compiler then refuses to mix them: a `ChapterID` cannot be passed where a `SeriesID` is needed.
 
-This is a complete lab program. In the app, the same types go in `internal/domain/domain.go`.
+`Origin` is a small number with two named values. Use `iota` and a typed constant, so the zero value means local and the second means remote. A string such as `"local"` would accept any typo. This type cannot.
 
 ```go
 package main
@@ -75,8 +85,6 @@ func main() {
 }
 ```
 
-A `Series` has an ID, a title and an origin. `Status` is a short label such as `ongoing`; `Language` is a code such as `en`. A `Chapter` points back to its series with `SeriesID`. A `PageRef` says where a page is; it does not hold the image.
-
 ## Run this
 
 ```bash
@@ -92,23 +100,51 @@ pages 2
 first page 001.jpg
 ```
 
+## How it works
+
+### Step 1: two ID types, not one string
+
+`type SeriesID string` makes a new type. It has the same memory layout as `string` and none of its freedom: a function that wants a `SeriesID` will not accept a plain string, so a title can never arrive where an ID belongs. Lesson 28 fills these IDs from a hash.
+
+### Step 2: `Origin` answers one question
+
+`OriginLocal` and `OriginRemote` say where the series came from. The zero value is local, which is the safe default: a series built without an origin is a folder on this disk, not something fetched from a server.
+
+### Step 3: a chapter points back to its series
+
+`Chapter.SeriesID` is the link. The `Series` struct does not hold a chapter slice, because two owners of one list drift apart. The series keeps an old copy, the real list changes, and a screen shows a chapter that no longer exists. One owner, one list.
+
+### Step 4: `PageRef` is a pointer, not a picture
+
+A page is an image of a few hundred kilobytes. `PageRef` stores an index and a path, so a chapter with 200 pages costs a few kilobytes in memory. The reader loads the page it shows and drops the rest.
+
+### Step 5: the output proves the links
+
+`ch.SeriesID` equals `s.ID`. Change the series ID and forget the chapter, and the lab still prints the old link. That is the bug you will meet in the chapter list later. `pages[0].Path` proves the index starts at zero, not one.
+
 ## Your turn
 
-1. Add `Status string` to `Series` and `Language string` to `Chapter`. **Check:** `go run main.go` compiles; the new fields start empty.
-2. Set `Status: "ongoing"` on the series and `Language: "en"` on the chapter. Print both in one new line. **Check:** the line ends with `ongoing en`.
+1. Add `Status string` to `Series` and `Language string` to `Chapter`. **Check:** `go run main.go` compiles, and the two new fields start empty.
+2. Set `Status: "ongoing"` on the series and `Language: "en"` on the chapter, then print both on one new line. **Check:** the new line ends with `ongoing en`.
 3. Add the same two fields to `internal/domain/domain.go`. **Check:** `go test ./internal/domain` compiles and passes.
-4. Leave pages out of `Series`. **Check:** `Series` has no `Pages` field; pages stay in a chapter or a page reference.
+4. Keep pages out of `Series`. **Check:** the `Series` struct has no `Pages` field.
+5. Add a second author to the lab series and print the count. **Check:** the count line prints `2`, and the first line still prints only the first author.
 
 ## Check your work
 
 - [ ] The lab prints the status and language on one line.
-- [ ] The fields are exported, with capital first letters.
+- [ ] The new fields are exported, with a capital first letter.
 - [ ] The app domain package compiles with the new fields.
 - [ ] `Series` still has no page list.
 
 ## If it fails
 
 - **`unknown field Status`:** add the field to the `Series` struct, not to `main`.
-- **The new line prints two empty strings:** set the values on the struct literals before printing.
-- **The app test stops at a duplicate field:** remove the old field first; Go does not allow two fields with one name.
-- **You added `Pages []string` to `Series`:** remove it. A series holds chapters; a chapter or page source holds pages.
+- **The new line prints two empty strings:** set the values in the struct literals before printing.
+- **`duplicate field`:** a field with that name already exists. Remove the old one. Go does not allow two fields with one name.
+- **`cannot use s.ID (SeriesID) as ChapterID`:** the two ID types are separate on purpose. Convert with `ChapterID(s.ID)` only when you mean it.
+- **You added `Pages []string` to `Series`:** remove it. A series holds chapters, and pages belong to one chapter.
+
+## Next
+
+[Lesson 28 — IDs, validation and dates](28-ids-and-validation.md)

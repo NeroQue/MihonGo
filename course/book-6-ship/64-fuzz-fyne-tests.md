@@ -7,6 +7,14 @@ A **fuzz test** gives a function many generated inputs and looks for a panic. A 
 
 You will feed a parser many strings and then test paging state. No window, no network and no clock. The same state runs behind the Fyne reader in the app.
 
+## What you build
+
+A table test proves the inputs you thought of. A **fuzz test** tries inputs you did not think of: random bytes, long strings, digits, control characters. Go runs the target thousands of times and stops at the first panic.
+
+The lab parser reads a page number by hand, one digit at a time. That loop is the kind of code a fuzzer breaks: an empty string, a digit at the edge of the integer range, a byte that is not a digit.
+
+The second half is a headless Fyne test. A window cannot open on a build machine with no display, so the Fyne test runs with its software driver and checks the model, not the pixels. The app test files are `internal/reader/state_test.go` and `internal/ui/library.go`.
+
 ## Type this
 
 This is a complete program. In the app, the fuzz target goes in a `_test.go` file; the state checks go in `internal/reader/state_test.go`.
@@ -114,6 +122,28 @@ PASS state/spread-rtl
 PASS: 6 seeds, 50 generated inputs, 4 state checks
 ```
 
+## How it works
+
+### Step 1: the parser rejects before it multiplies
+
+`if r < '0' || r > '9'` returns `-1` before `n = n*10 + ...` runs. An `int` has a limit, and a long string of nines overflows it. The check on each rune is what keeps the arithmetic inside the range.
+
+### Step 2: seeds are saved inputs
+
+`seeds` is the starting set the fuzzer mutates. A seed is also the regression test: when a run finds a crash, the failing input is saved under `testdata/fuzz/` and replayed on every later run. Task 3 makes you do exactly that.
+
+### Step 3: `Spread` has a real edge case
+
+`Spread` returns the current page and its partner. In RTL mode the partner is `Index-1`, so at page `0` it returns `0, -1`. The lab checks page two, not page zero. A negative index is the bug a fuzzer or a test finds later, and the fix belongs in `Spread`, not in the view.
+
+### Step 4: the state test needs no window
+
+`State` has no Fyne field, so `Next` and `Spread` run in a plain test. The headless test in `internal/ui/library.go` builds the widget once with `test.NewApp()` and checks the model behind it. A test that needs a visible window does not run in CI, and a test that never runs is not a gate.
+
+### Step 5: the fuzz command has a time limit
+
+`-fuzztime=10s` stops the run and reports. Without a limit the command runs until you stop it, which is fine on your machine and impossible in CI. Ten seconds is enough to find a shallow panic in a parser this small.
+
 ## Your turn
 
 Keep the fuzz target small enough to explain.
@@ -136,3 +166,7 @@ Keep the fuzz target small enough to explain.
 - **The fuzzer panics on empty input:** guard the empty string before indexing or parsing.
 - **A failure disappears in the next run:** the failing input was not added as a seed. Add it.
 - **The Fyne test needs a display:** use `test.NewApp` and the headless test setup from the lesson, not `ShowAndRun`.
+
+## Next
+
+[Lesson 65 — CI on three systems](65-ci.md)

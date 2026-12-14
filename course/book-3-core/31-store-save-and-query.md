@@ -3,21 +3,28 @@
 **Time:** 75 min
 **Builds on:** [Lesson 30 — The store schema and load](30-store-schema.md). You need: `fileV1`, `seriesV1`, `Store.Load`.
 
+## What you build
+
+Lesson 30 gave the store a shape on disk and a loader that refuses the wrong version. The store still cannot write a file, and it has no protection against two callers at once.
+
+The screen changes that. A click on "Add folder" runs on the Fyne event goroutine. A background scan that refreshes covers runs on its own goroutine. Both can reach the store in the same second. A Go map is not safe for that. Two writes at the same time can stop the program with `fatal error: concurrent map writes`, and no `recover` catches it.
+
+A **mutex** makes the callers take turns. One writer holds the lock. The others wait.
+
+This lesson adds the lock, the writes that replace instead of duplicate, the sorted reads the screen needs, and `Save`. The code goes in `internal/library/store.go`.
+
 ## Type this
 
-The store is a map behind a mutex. Writes replace a record with the same ID. Reads return copies, sorted for the screen. `Save` encodes the whole file once.
+A mutex has two modes. `Lock` gives one caller exclusive access. `RLock` lets many readers in at once, but no writer. A write must use `Lock`. A read may use `RLock`.
 
-## New idea: a lock
+Read this list before the program, because each line prevents a real failure:
 
-A map is not safe when two goroutines write at the same time. Go can stop the program with `fatal error: concurrent map writes`. A **mutex** makes the access take turns.
+- `s.mu.Lock()` then `defer s.mu.Unlock()` keeps the lock for the rest of the function, even when it returns early.
+- Copy the data while you hold the lock. Release the lock before you sort or call any other method.
+- Never call UI code while holding a lock. The UI may call back into the store, and the second call waits forever.
+- The zero `sync.RWMutex` is ready to use. Do not create one with `new`.
 
-- `s.mu.Lock()` gives one writer exclusive access. `defer s.mu.Unlock()` releases it when the function returns.
-- `s.mu.RLock()` lets many readers in at once. `defer s.mu.RUnlock()` releases it.
-- A write must use `Lock`, not `RLock`.
-- Copy the data while you hold the lock. Release the lock before you sort or call another function that may lock again.
-- Do not hold a lock while you call UI code or a callback. That is how a deadlock starts.
-
-This program adds two series and three chapters, then prints the sorted result. In the app, the code goes in `internal/library/store.go`.
+`Save` takes the read lock and builds a snapshot of `fileV1`. Two saves at once are safe. A save during a write waits for the write to finish.
 
 ```go
 package main
@@ -34,21 +41,33 @@ import (
 type SeriesID string
 
 type Series struct {
-	ID    SeriesID `json:"id"`
-	Title string   `json:"title"`
+	ID    SeriesID
+	Title string
 }
 
 type Chapter struct {
-	ID        string   `json:"id"`
-	SeriesID  SeriesID `json:"seriesID"`
-	Number    string   `json:"number"`
-	PageCount int      `json:"pageCount"`
+	ID        string
+	SeriesID  SeriesID
+	Number    string
+	PageCount int
+}
+
+type seriesV1 struct {
+	ID    string `json:"id"`
+	Title string `json:"title"`
+}
+
+type chapterV1 struct {
+	ID        string `json:"id"`
+	SeriesID  string `json:"seriesID"`
+	Number    string `json:"number"`
+	PageCount int    `json:"pageCount"`
 }
 
 type fileV1 struct {
-	Version  int       `json:"version"`
-	Series   []Series  `json:"series"`
-	Chapters []Chapter `json:"chapters"`
+	Version  int                    `json:"version"`
+	Series   []seriesV1             `json:"series"`
+	Chapters map[string][]chapterV1 `json:"chapters"`
 }
 
 type Store struct {
@@ -115,12 +134,19 @@ func (s *Store) Chapters(id SeriesID) []Chapter {
 func (s *Store) Save() ([]byte, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	f := fileV1{Version: 1, Chapters: []Chapter{}}
+	f := fileV1{Version: 1, Chapters: map[string][]chapterV1{}}
 	for _, v := range s.series {
-		f.Series = append(f.Series, v)
+		f.Series = append(f.Series, seriesV1{ID: string(v.ID), Title: v.Title})
 	}
-	for _, list := range s.chapters {
-		f.Chapters = append(f.Chapters, list...)
+	for id, list := range s.chapters {
+		for _, ch := range list {
+			f.Chapters[string(id)] = append(f.Chapters[string(id)], chapterV1{
+				ID:        ch.ID,
+				SeriesID:  string(ch.SeriesID),
+				Number:    ch.Number,
+				PageCount: ch.PageCount,
+			})
+		}
 	}
 	return json.MarshalIndent(f, "", "  ")
 }
@@ -149,10 +175,6 @@ func main() {
 }
 ```
 
-`PutSeries` validates at the boundary. `PutChapter` replaces by ID, so a rescan does not duplicate. `Chapters` sorts `1, 2, 10`, not `1, 10, 2`. `Save` takes the read lock and encodes a snapshot.
-
-The lab returns the encoded bytes so you can see the size. The app's `internal/library/store.go` writes those bytes to disk atomically and returns an error.
-
 ## Run this
 
 ```bash
@@ -167,24 +189,70 @@ Blue Hour Green Road
 save error: <nil> bytes: true
 ```
 
+## How it works
+
+### Step 1: the store owns the mutex
+
+`mu sync.RWMutex` sits above the two maps inside `Store`. Every method that touches a map locks the same mutex. A second mutex, or a lock in the caller, would break the guarantee. `NewStore` returns `&Store{...}`, and the zero mutex inside it is ready to use.
+
+### Step 2: validate before you lock
+
+`PutSeries` checks the title first, then locks. The check needs no map access, so it does not belong inside the locked section. Short work before the lock keeps the lock held for as little time as possible.
+
+`defer s.mu.Unlock()` releases the lock on every return path. Without the `defer`, an early `return` would leave the store locked and the next call would hang.
+
+### Step 3: PutChapter replaces by ID
+
+```go
+for i := range list {
+    if list[i].ID == v.ID {
+        list[i] = v
+```
+
+The loop uses the index, not the copied value. `list[i] = v` changes the element in the slice. A loop with `for _, ch := range list` would change only the copy, and the update would vanish.
+
+A chapter with a new ID is appended. A chapter with an ID already present is replaced. A rescan of the same folder therefore updates page counts and does not add duplicates.
+
+### Step 4: read, copy, unlock, sort
+
+`Series()` holds the read lock while it copies, drops the lock, then sorts. Sorting calls a comparison function on every pair. Doing that under the lock would block writers for no reason. The screen can sort or filter the copy without touching the map.
+
+### Step 5: Chapters() sorts numbers, not text
+
+`append([]Chapter(nil), s.chapters[id]...)` makes a copy in one line. Without the copy, the caller would hold the store's own slice, and an append in the caller could write into the store's memory.
+
+The sort tries `strconv.Atoi` on both numbers. `10` and `2` become integers, so the order is `1, 2, 10`. Text order would give `1, 10, 2`. If a number is not numeric, as in `12.5` or `extra`, the comparison falls back to text so the program does not crash.
+
+### Step 6: Save builds the file type
+
+`Save` encodes `fileV1`, not `Store`. It converts each runtime `Series` to `seriesV1` and each `Chapter` to `chapterV1`. The chapter map key is `string(id)` because JSON object keys are text, and the conversion marks the boundary.
+
+`MarshalIndent` returns a new byte slice. The lab prints whether the slice has bytes. The app writes those bytes to disk with the atomic writer in Lesson 32.
+
 ## Your turn
 
-1. Add `progress map[SeriesID]Progress` to `Store` and create it in `NewStore`. **Check:** the program compiles and a save to the map does not panic.
-2. Add `Delete(id SeriesID) error`. Remove the series, its chapter slice and its progress entry. **Check:** after deleting one series, `Series()` no longer contains it.
-3. Print the chapter count for the deleted ID. **Check:** the count is `0`, not a leftover chapter.
-4. Add a second series before the delete. **Check:** the second series and its chapters are still there; only the deleted ID is gone.
-5. Put `Delete` in `internal/library/store.go` and test it with `go test ./internal/library`. **Check:** the test covers a missing ID and a delete with all three records present.
+1. Add `Delete(id SeriesID) error` to `Store`. Remove the series, its chapter slice and its progress entry under one write lock. **Check:** after the call, `Series()` no longer holds the ID and `Chapters(id)` is empty.
+2. Print the chapter count for the deleted ID. **Check:** the count is `0`, not a leftover chapter.
+3. Add a second series and two chapters for it before the delete. **Check:** the second series and its two chapters are still there after the delete.
+4. Add `Rename(id SeriesID, title string)` that refuses an empty title and keeps the added date. **Check:** an empty title returns an error and the old title is unchanged.
+5. Put all of this in `internal/library/store.go`. **Check:** `go test ./internal/library` passes, and the test covers a missing ID and a delete with chapters.
 
 ## Check your work
 
-- [ ] The progress map is initialized before use.
-- [ ] `Delete` removes the series, chapters and progress together.
-- [ ] Another series is unchanged after the delete.
-- [ ] The test checks a missing ID without panicking.
+- [ ] Every method that touches a map holds the same mutex.
+- [ ] `Delete` removes the series, its chapters and its progress together.
+- [ ] `Chapters` returns `1 2 10`, not `1 10 2`.
+- [ ] A chapter saved twice with one ID appears once.
+- [ ] `Save` returns version 1 with a chapter map per series.
 
 ## If it fails
 
-- **A chapter remains:** delete `s.chapters[id]`, not only the series record.
-- **A progress record remains:** delete the same key from the progress map.
-- **The wrong series disappears:** compare `series.ID` with `id`; do not delete by title.
-- **Delete panics on a missing ID:** `delete` is safe on a missing key; check for a nil map created outside `NewStore`.
+- **`fatal error: concurrent map writes`:** one write path skips `Lock`. Search the file for `s.series[` and `s.chapters[` outside a locked method.
+- **`fatal error: all goroutines are asleep - deadlock!`:** a method locks and then calls another method that locks the same mutex, or `Unlock` runs twice. Call the unexported body, not the public method.
+- **Chapters print `1 10 2`:** the comparison uses strings. Convert both numbers with `strconv.Atoi` first.
+- **A rescan doubles the chapters:** `PutChapter` appends without checking the ID. Return after `list[i] = v`.
+- **`json: unsupported value: NaN` or a blank save:** the byte slice is empty because `MarshalIndent` returned an error and it was ignored. Print `err` before you print the bytes.
+
+## Next
+
+[Lesson 32 — Atomic writes and backup](32-atomic-and-backup.md)

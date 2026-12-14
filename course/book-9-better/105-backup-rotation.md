@@ -11,6 +11,14 @@ Before an import, verify the checksum. If it does not match, stop. Do not parse 
 
 A restore test is part of the feature. Read the newest backup into a temporary store, import it, and check a few known rows. Do this before you delete the old copies. A rotation that removes the only good copy is worse than no rotation.
 
+## What you build
+
+A backup you cannot restore is not a backup. Two parts make the file trustworthy: a **checksum** that proves the bytes did not change, and a **rotation** that keeps the last few copies instead of every copy ever written.
+
+The checksum is the SHA-256 of the backup bytes, stored beside the file. Verification recomputes it and compares. Rotation sorts by creation time, keeps the newest `keep` files and returns the rest for deletion.
+
+The app files are `internal/backup/backup.go`. The lab verifies two backups, corrupts one and rotates a list of four down to two.
+
 ## Type this
 
 This program verifies the newest backup, then keeps two of three in-memory backups and shows that a changed byte fails both verification and restore. It uses no real files; the app writes the same bytes to disk. In the app, this belongs in `internal/backup/backup.go`.
@@ -131,6 +139,28 @@ restore corrupt: backup: checksum mismatch
 restore ok: backup-12:01 <nil>
 ```
 
+## How it works
+
+### Step 1: the checksum covers the bytes, not the path
+
+`Checksum(b.Data)` hashes the content. A path changes when the file moves, and a name changes when the reader renames it. The bytes are the thing that must arrive unchanged.
+
+### Step 2: verification needs a stored value
+
+`b.Sum != ""` comes first. A missing checksum is not a pass, because a file written before the feature existed has nothing to compare. Treating an empty checksum as valid turns the check off for the oldest files.
+
+### Step 3: rotation sorts before it cuts
+
+`sort.SliceStable` by `CreatedAt.After` puts the newest first, and the cut keeps a prefix. Cutting before sorting deletes files by name order, which is unrelated to age and often deletes the newest one.
+
+### Step 4: the newest copy is never removed
+
+`if keep < 1 { keep = 1 }` guarantees at least one survivor. A setting of zero from a bad config otherwise deletes every backup, and the reader learns about it when they need one.
+
+### Step 5: a restore is the test
+
+Task 4 imports a rotated backup into an empty library and compares the counts. A backup file that only passes a checksum has proved its bytes, not its usefulness. Restoring proves the format, the merge and the counts together.
+
 ## Your turn
 
 Add one safety layer at a time.
@@ -167,3 +197,7 @@ Do not store the checksum inside the same file you are checking unless the manif
 - **The old data is gone after a failed restore:** the test imported into the real store. Restore into a temporary store and swap only after the import and checks pass.
 - **The sidecar is missing:** a backup without a checksum cannot be verified. Do not treat it as valid; report the missing file and keep the current data.
 - **The restore says `%!v(MISSING)`:** the print has the wrong number of arguments. Print the name and the error as separate values.
+
+## Next
+
+The course ends here. Every lesson is listed in [the curriculum](../CURRICULUM.md), and the optional deep dives are in [the archive](../archive/README.md). Go back to the checklist in [progress/checklist.md](../progress/checklist.md) and mark what you can demo without notes.

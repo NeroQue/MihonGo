@@ -7,6 +7,14 @@ Offline use is not only reading a downloaded page. The reader can also change pr
 
 This lesson uses two guards. An idempotency key makes a replay harmless: the server remembers a key it already applied. A base version makes a conflict visible: an operation built from version 1 cannot apply to version 2. The queue keeps the operation until it applies or the reader resolves the conflict.
 
+## What you build
+
+A reader marks a chapter read on the train with no network. Later the phone that also runs the app marks it unread. Both changes reach the store, and one of them must lose without being silently dropped.
+
+An **operation** is one change with a base version: what the client believed the record was. The server compares `Base` with its own version. A match applies the change and bumps the version. A mismatch returns `conflict` with the current version, and the client decides.
+
+The app file is `internal/progress/store.go`. The lab applies one operation, then a duplicate, then a stale one, and prints the result of each.
+
 ## Type this
 
 The server starts at version 1. Operation `a` applies and moves the value to version 2. Operation `b` still has base 1, so it conflicts. The program retries `b` with base 2, then replays `a` and shows that the duplicate is skipped.
@@ -88,6 +96,28 @@ a replay: duplicate version=3
 value=done version=3
 ```
 
+## How it works
+
+### Step 1: the base version is the whole mechanism
+
+`if op.Base != current { return current, "conflict" }` is the check. The client sends the version it read, so a change built on an old read cannot overwrite a newer one. Last write wins without a base version, and the lost change is invisible.
+
+### Step 2: duplicates are recognised, not applied twice
+
+`Applied[op.Key]` holds the operation ID. A retry after a timeout sends the same ID, and the second arrival returns `duplicate` with the current version. Applying it twice would bump the version for one change and make every other client conflict.
+
+### Step 3: the version rises only on a change
+
+`current + 1` runs inside the success branch. A bump on a conflict teaches the client that its change landed, and the next retry then matches a version that never changed.
+
+### Step 4: the client keeps the losing change
+
+A `conflict` returns both the server version and its value. The client needs both to show the reader a choice or to merge. Returning only an error throws away the reader's edit, which is the outcome the lesson exists to prevent.
+
+### Step 5: the queue is per record and ordered
+
+Offline changes are queued per record, in the order the reader made them. A single global queue mixes records and sends an older change after a newer one. Per-record order is the smallest guarantee that makes the base version meaningful.
+
 ## Your turn
 
 Build the queue around the record, not around the screen.
@@ -119,3 +149,7 @@ Build the queue around the record, not around the screen.
 - **A later operation applies over a conflict:** replay continues after the first error. Stop the series at that operation and leave the rest queued.
 - **The conflict row disappears after a reload:** the row is built from transient UI state. Persist the conflict with both values and the operation key.
 - **Two clients overwrite each other with the same value:** a matching value is not proof of safety. Still check the key and version; the next operation may depend on the version.
+
+## Next
+
+[Lesson 101 — Source priority and fallback](101-source-priority.md)

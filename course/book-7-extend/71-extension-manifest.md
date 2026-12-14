@@ -11,6 +11,14 @@ This is how a repository can offer extensions on every platform. The app reads t
 
 The full field table, the index format and the four response shapes are in [the extension format reference](../reference/extensions.md).
 
+## What you build
+
+Two sources are hard-coded in Book 4. A third source should not need a Go build from you, and a user should be able to add one without reading your code.
+
+An **extension** is a JSON file that describes a source: an ID, a name, a version, a base URL and four endpoint paths. The app reads the file and uses it as a source. The file is data, so every rule about it is a test, and a bad file is rejected before it reaches the network.
+
+The lab decodes and validates one manifest. A **regular expression** is a text pattern; `idPattern` and `versionPattern` describe a legal ID and a three-part version. The app files are `internal/extensions/manifest.go` and the repository from Lesson 72.
+
 ## Type this
 
 ```go
@@ -138,6 +146,28 @@ example 1.0.0: 4 endpoints
 bad: extension: invalid id "Example Source"
 ```
 
+## How it works
+
+### Step 1: the ID pattern is a promise to the store
+
+`^[a-z0-9][a-z0-9._-]{0,63}$` allows lower-case letters, digits, dot, underscore and dash, and starts with a letter or digit. The ID becomes a folder name and part of every series ID. A slash or a space in it breaks both.
+
+### Step 2: a version has three numbers
+
+`^[0-9]+\.[0-9]+\.[0-9]+$` accepts `1.0.0` and rejects `1.0` and `v1`. The app compares versions as text today, so a fixed shape keeps the comparison honest. Lesson 73 uses the version to decide whether to update an extension.
+
+### Step 3: the URL is parsed, not matched
+
+`url.Parse` plus a check on `u.Scheme` and `u.Host` rejects `file:///etc/passwd` and a bare word. A prefix check on `"http"` would accept `httpfoo:bar`. Parsing answers the real question: is this an absolute http or https address.
+
+### Step 4: every endpoint is a path
+
+`strings.HasPrefix(endpoint, "/")` and the check for `..` keep an endpoint inside the base URL. An endpoint of `../../admin` resolves outside the source, and the app would send a request the extension author never intended.
+
+### Step 5: the error names the field
+
+`extension %s: invalid version %q` starts with the extension ID and then the rule. A user who installs a broken file sees which file and which field. `invalid manifest` alone sends them to the documentation for a guess.
+
 ## Your turn
 
 The manifest is data, so every rule is a test.
@@ -160,3 +190,7 @@ The manifest is data, so every rule is a test.
 - **An empty endpoint passes:** check `HasPrefix(endpoint, "/")` for every field, not only search.
 - **The error names the wrong field:** validate one field at a time and include its name.
 - **A downloaded manifest runs code:** stop. This format is data only; there is no loader.
+
+## Next
+
+[Lesson 72 — The repository index](72-repository-index.md)

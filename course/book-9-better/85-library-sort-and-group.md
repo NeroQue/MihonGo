@@ -13,6 +13,14 @@ Persist the reader's choice as a small string. On load, parse it with a default.
 
 The lab sorts five series, prints the groups and shows the fallback for an unknown mode.
 
+## What you build
+
+The library list has one order: whatever the store returned. A reader with 200 series wants the list sorted by status, then by unread count, then by title, and wants that order to stay the same after a reload.
+
+A sort needs a **total order**: for any two items, the comparison says which one comes first, and the answer never depends on the order they arrived in. Two series with the same status, the same unread count and the same title break that unless one more field decides. The series ID is that field.
+
+The app files are `internal/config/config.go` for the saved mode and `internal/ui/library.go` for the comparison. The lab sorts four series with the full chain of rules.
+
 ## Type this
 
 ```go
@@ -138,6 +146,28 @@ completed: Beta
 invalid sort fallback: status
 ```
 
+## How it works
+
+### Step 1: `statusRank` turns a name into a number
+
+`ongoing` ranks 0, `paused` 1, `completed` 2, and anything else 3. A string comparison would put `completed` before `ongoing` because `c` comes before `o`, which is the wrong reading order. The rank is a decision, written down in one place.
+
+### Step 2: each tie-breaker answers one case
+
+Unread count descending, then title in lower case, then the later update, then the ID. Each line handles the case where every earlier rule returned equal. Removing the last line makes the order depend on the input order, and the list then jumps on reload.
+
+### Step 3: `ToLower` before comparing titles
+
+`strings.ToLower` makes `blue hour` and `Blue Hour` sort together. A byte comparison puts every capital before every lower-case letter, so the list splits into two groups by accident of spelling.
+
+### Step 4: sort a copy
+
+`slices.SortFunc` on the store's slice changes the store. The library screen may hold that slice in another goroutine, and a sort while it is read is a data race the detector will report. Copy, then sort, then return.
+
+### Step 5: the mode comes from the config
+
+The saved sort mode is a string in the config, and its zero value must be valid. A missing field decodes to `""`, so the loader maps `""` to `status`. A mode the app does not know is rejected at the boundary, not in the comparison function.
+
 ## Your turn
 
 Sort a copy, never the store's slice. The library screen may read the same slice from another goroutine.
@@ -166,3 +196,7 @@ Sort a copy, never the store's slice. The library screen may read the same slice
 - **Groups print in a random order:** the code ranges over a map. Use a fixed status slice and append the matches.
 - **The app crashes on an old config:** the parser casts the string without a default. Return `SortStatus` for an empty or unknown value.
 - **Two rows swap when their unread counts are equal:** the comparator returns true for both directions. Use a strict `<` chain, not `<=`.
+
+## Next
+
+[Lesson 86 — Bulk actions](86-bulk-actions.md)

@@ -1,16 +1,23 @@
 # 22. Images and covers
 
 **Time:** 45 minutes.
+**Builds on:** [Lesson 21 — Grids and scrolling](21-grids-and-scrolling.md). You need: `coverCard`, the `cover` struct and the grid inside `VScroll`.
 
-A cover is an image. Fyne can show an image from a resource or from a file. A **resource** is bytes that are built into the program. A file is read at runtime. A canvas image is a drawable box that holds the picture and a fill rule.
+## What you build
 
-You will put an image in a card.
+Lesson 21 put a coloured rectangle in every card. The colour marks the spot where art belongs. It is not art.
 
-The reference app's cover data is in `internal/cover/cover.go`; the image widget is the Fyne side.
+A cover is an image. It comes from bytes. Those bytes arrive in one of two ways. They can be built into the program, or read from a file when the program starts. The first kind is a **resource**. The second kind is a file path, and it fails when the file is missing.
+
+The lab shows one image inside one card. The same widget goes into `card.go` and `library.go`, where your real covers are drawn. That widget is `canvas.Image`.
 
 ## Type this
 
-Replace `main.go` with this:
+`canvas.NewImageFromResource` takes a `fyne.Resource` and returns a `*canvas.Image`. A resource is a name plus the bytes of a file. Fyne ships a few, and `theme.FyneLogo()` is one of them. Because the bytes are in the module, no file has to exist on disk.
+
+An image also has a **fill mode**. The mode decides what happens when the space given to the image and the shape of the picture do not match. Stretch fills the space and may distort the picture. Contain fits the picture inside the space and keeps its shape. Original draws at the picture's own size.
+
+A cover must keep its shape, so the lab uses Contain. Replace `main.go` with this.
 
 ```go
 package main
@@ -40,82 +47,111 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see the Fyne logo inside a card, with the title `Yomu` and the subtitle `M0 skeleton`. Resize the window. The image keeps its shape and stays inside the card.
+## See this
 
-## Why it works
-
-```go
-canvas.NewImageFromResource(theme.FyneLogo())
+```text
+a 500 by 500 window titled Yomu
+one card in the middle
+title Yomu, subtitle M0 skeleton
+the Fyne logo above the title, square, not stretched
+resize the window: the card keeps its size and stays centred
 ```
 
-`theme.FyneLogo()` returns a `fyne.Resource`: a name and some bytes. The logo is part of the Fyne module, so you do not need a file. `NewImageFromResource` makes a canvas image from it.
+## How it works
+
+### Step 1: the resource
+
+```go
+image := canvas.NewImageFromResource(theme.FyneLogo())
+```
+
+`theme.FyneLogo()` returns a `fyne.Resource`. A resource is a small interface with two methods: one returns the name, the other returns the bytes. The logo is compiled into the Fyne module, so the call always succeeds.
+
+The name `image` shadows nothing here, but it is also the name of a standard package. In the app, the field is called `art` or `picture` to avoid confusion.
+
+### Step 2: the fill mode
 
 ```go
 image.FillMode = canvas.ImageFillContain
 ```
 
-An image has a fill mode:
+`FillMode` is a field on the image, and it is set after the image exists. The zero value of the field is Stretch, which distorts. That default is the reason this line is not optional.
 
-| Mode | What it does |
-|---|---|
-| `ImageFillStretch` | fills the space, may distort |
-| `ImageFillContain` | fits inside, keeps the shape |
-| `ImageFillOriginal` | uses the image's own size |
+| Mode | What it does | When to use it |
+|---|---|---|
+| `ImageFillStretch` | Fills the box, changes the aspect ratio | Background art that may be cropped |
+| `ImageFillContain` | Fits inside the box, keeps the aspect ratio | Covers |
+| `ImageFillOriginal` | Draws at the picture's own pixel size | Icons and small art |
 
-A cover should not distort. `Contain` is the safe default. It may leave empty space around the image.
+Contain leaves empty space when the picture is narrower than the box. That space is visible. The alternative is a cover with a squashed face on it.
+
+### Step 3: the minimum size
 
 ```go
 image.SetMinSize(fyne.NewSize(180, 180))
 ```
 
-The card asks its content for a minimum size. The image needs one, or the card can collapse. Set a size close to the cover shape.
+An image can report a size of zero when it has no pixels. A card asks its content for a minimum size, and a zero answer collapses the card to a thin strip. `SetMinSize` gives the layout a number to work with.
+
+The number does not force the image to grow. It sets the smallest size the image accepts. The card still decides the rest.
+
+### Step 4: the card
 
 ```go
-widget.NewCard("Yomu", "M0 skeleton", image)
+card := widget.NewCard("Yomu", "M0 skeleton", image)
 ```
 
-The card adds the title and subtitle above the content. The content is the image.
+`NewCard` takes a title, a subtitle and one content object. It draws the title above the content and the subtitle below it. Passing `nil` as the third argument gives a card with no content, which is useful while you build the rest.
 
-## From a file
+### Step 5: the centre
 
-A real cover comes from a file. The call is:
-
-```text
-image := canvas.NewImageFromFile("covers/blue-hour.jpg")
+```go
+w.SetContent(container.NewCenter(card))
 ```
 
-The path is relative to the folder where you run the program. If the file is missing, the image is blank and Fyne logs an error. Book 3 adds a cover loader with a cache.
+`NewCenter` puts one object in the middle of the space it is given. Without it the card would sit in the top left corner at its minimum size. The card does not fill the window, and that is correct: a single card is not a grid.
 
-For now, resources are enough. They also work when the program is moved to another folder.
+Resize the window and the card stays the same size, in the middle. The centre container moves it, and the card keeps the size its content asked for. That is the behaviour a grid needs too: fixed cells that move, not cells that stretch.
+
+### When the image comes from a file
+
+A real cover is a file, not a resource built into the program. The call is:
+
+```go
+art := canvas.NewImageFromFile("covers/blue-hour.jpg")
+```
+
+The path is relative to the folder where you run the program. If the file is missing, Fyne logs an error and draws nothing. The card still appears, with blank art. That silent blank is the reason Book 3 adds a cover loader with a cache and a fallback image.
+
+Resources are the safer start. They travel with the binary, so moving the program to another folder does not break the picture.
 
 ## Your turn
 
-1. Add a second card with `theme.AccountIcon()` as its image.
-   **Check:** the window shows two cards: the Fyne logo card and the account-icon card.
-2. Put both cards in `container.NewHBox(...)`.
-   **Check:** the two cards sit in one row, with the first card on the left.
-3. Run it. The icon is small; set its minimum size to `180, 180` and keep `ImageFillContain`.
-   **Check:** the account icon fills the 180×180 box without stretching into a different shape.
+1. Add a second card whose image is `theme.AccountIcon()`. **Check:** the window shows two cards, and the second one draws the account icon instead of the logo.
+2. Put both cards in `container.NewHBox(...)`. **Check:** the cards sit in one row, the logo card on the left.
+3. Set the account icon's minimum size to `180, 180` and keep Contain. **Check:** the icon sits inside a 180 by 180 box and its shape is unchanged.
+4. Change the logo's fill mode to `ImageFillStretch` and resize the window to a wide, short shape. **Check:** the logo distorts, which shows why Contain is the default for covers. Set it back.
 
 ## Check your work
 
-- [ ] Both cards have a title, a subtitle and an image.
-- [ ] The two cards are in one horizontal row.
+- [ ] Each card has a title, a subtitle and an image.
 - [ ] Both images use `ImageFillContain`.
-- [ ] Each image has a minimum size, so neither card collapses.
+- [ ] Both images have a minimum size, so neither card collapses.
+- [ ] The two cards sit in one horizontal row.
 
 ## If it fails
 
-- **The image is blank:** the named resource or file does not exist. Use `theme.FyneLogo()` first to prove the card works.
-- **The image is stretched:** `FillMode` is `ImageFillStretch`; set it to `ImageFillContain`.
-- **The card collapses:** the image has no minimum size. Call `SetMinSize`.
-- **The cards stack vertically:** wrap them in `NewHBox`, not `NewVBox`.
+- **`undefined: canvas.ImageFillContain`:** the import of `fyne.io/fyne/v2/canvas` is missing.
+- **The image is blank:** the resource or file does not exist. Start with `theme.FyneLogo()` to prove that the card and the layout work.
+- **The image is stretched:** `FillMode` is still Stretch. Set it to `ImageFillContain` after the image is created.
+- **The card is a thin strip:** the image has no minimum size. Call `SetMinSize` before you build the card.
+- **The cards stack vertically:** the container is `NewVBox`. Use `NewHBox` for one row.
 
 ## Next
 

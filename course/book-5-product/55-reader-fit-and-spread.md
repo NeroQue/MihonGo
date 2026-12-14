@@ -3,6 +3,14 @@
 **Time:** 75 min
 **Builds on:** [Lesson 54 — Reader state and paging](54-reader-state.md). You need: the reader index and page count.
 
+## What you build
+
+A page of 1000×2000 pixels almost never matches the window. Something has to scale it, and the choice of scale is a reading preference, not a detail: some readers want the whole page visible, some want the page as wide as the window, and some want the original size.
+
+A spread puts two pages side by side. For a left-to-right book the pairs run `(0,1)`, `(2,3)`, and so on. A cover usually sits alone, so the pairs shift by one and the story still opens as `(2,3)`. A webtoon is one tall strip, so there are no pairs at all.
+
+The lab scales one page in four modes and prints the pair list for a five-page chapter. The app files are `internal/reader/fit.go` and `internal/reader/fit.go`.
+
 ## Type this
 
 The page has a size. The window has a size. One function gives the scale. A second gives the page pairs. A **spread** is two pages shown together. A **cover alone** puts page 0 in its own pair. **Fit** means how the page scales to the window: contain, width, height or original size.
@@ -101,6 +109,28 @@ pairs: [[0 0] [1 2] [3 4]]
 webtoon: []
 ```
 
+## How it works
+
+### Step 1: two scale factors, then a choice
+
+`sw` is the view width divided by the page width. `sh` is the same for height. Every mode is a choice between these two numbers and `1`, which is why the switch is four short lines and no math is repeated.
+
+### Step 2: contain takes the smaller factor
+
+`min(sw, sh)` scales the page until one dimension fills the view and the other leaves a gap. Choosing the larger factor would crop the page, and a cropped page loses panel edges, which is where the dialogue sits.
+
+### Step 3: a zero size returns `1`
+
+`page.X <= 0 || page.Y <= 0` guards against a page that has not loaded. Dividing by zero in Go with `float32` gives `Inf`, and an infinite scale crashes the widget instead of showing the next page. Returning `1` keeps the screen usable.
+
+### Step 4: pairs come from the index, not the image
+
+`Pairs` works on numbers. A five-page chapter with the cover alone gives `[0 0]`, `[1 2]`, `[3 4]`. The single page repeats its index, so the view code has one shape: always two slots, sometimes the same page twice.
+
+### Step 5: webtoon is the empty answer
+
+`if d == Webtoon { return nil }` is a real branch, not a special case in the view. The view asks `Pairs` and gets `nil`, then switches to a scrolling list. One question, one answer, and no mode check inside the layout code.
+
 ## Your turn
 
 Keep the page and view sizes fixed while you compare results. The lab names contain as `FitContain`; the reference app starts its `Fit` values at `FitWidth`. If you use the app enum, add a named contain value or keep contain in the default branch; do not assume zero means contain.
@@ -123,3 +153,7 @@ Keep the page and view sizes fixed while you compare results. The lab names cont
 - **RTL prints `[2 1]`:** reverse the slice of pairs, not each pair; the pair contents stay in reading order.
 - **The last page disappears:** when `j >= total`, set `j = i` so the final page is its own pair.
 - **Webtoon shows blank pages:** return `nil` from `Pairs`; do not return one empty pair.
+
+## Next
+
+[Lesson 56 — Reader input and zoom](56-reader-input-zoom.md)

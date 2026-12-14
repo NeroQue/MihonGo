@@ -3,6 +3,14 @@
 **Time:** 60 min
 **Builds on:** [Lesson 58 — Downloads: queue and pages](58-download-queue.md). You need: the page list and the download folder.
 
+## What you build
+
+The queue fetches pages. A fetch can stop halfway: the laptop sleeps, the network drops, the user closes the window. The next start must fetch only the pages that are missing, and the reader must know whether a chapter is complete before it opens from the download folder.
+
+"Missing" needs a real definition. A file that exists but is empty is not a page. A file that is still being written is not a page either. So a page counts as present only when `os.Stat` finds it and its size is greater than zero.
+
+The lab compares a page list against a set of files already on disk, prints the missing names and asks whether the chapter is complete. The app files are `internal/downloads/manager.go` and the reader that chooses a source.
+
 ## Type this
 
 A killed download leaves some pages. The next run skips them. The chapter is complete only when every page is there. A **folder source** reads pages from the download folder; it is the offline path, not a network request.
@@ -61,6 +69,32 @@ complete before: false
 complete after: true
 ```
 
+## How it works
+
+### Step 1: the set answers one question
+
+`have map[string]bool` is a set: the value is ignored and the key is the answer. Checking a page costs one map lookup instead of a folder read per page. A slice of 200 names with a linear search per page is 20,000 comparisons and one visible delay.
+
+### Step 2: `fetchMissing` keeps the input order
+
+The loop walks `pages` and appends what is missing, so the result is in page order. Ranging over `have` would give a random order, and a download would write pages in a different order on every run.
+
+### Step 3: `complete` checks the whole chapter
+
+`complete` returns `false` at the first missing page. One absent page is enough to break a reader: page 12 shows a blank screen and the reader cannot go back. The function is the gate the reader uses before it chooses the folder source.
+
+### Step 4: the same rule runs on resume
+
+Task 1 builds the `have` map from `os.Stat`, and task 2 feeds it to `fetchMissing`. One rule, two uses: resume and the completeness gate. Two implementations would drift, and the drift would show up as a chapter that opens but cannot page past 11.
+
+### Step 5: the print shows the three states
+
+The lab prints the count on disk, the missing list and the answer before and after one page appears. Those three lines are the whole feature: what you have, what you need, and whether you can read offline.
+
+### Step 6: the reader asks before it opens
+
+The check runs when the reader opens a chapter, not when the page turns. Choosing the source once means every page in that chapter comes from the same place. A per-page choice would mix a downloaded page with a remote one, and the reader would see the page jump in quality halfway through.
+
 ## Your turn
 
 Test each decision with a temporary folder before you touch the reader.
@@ -83,3 +117,7 @@ Test each decision with a temporary folder before you touch the reader.
 - **Resume downloads every page:** build the present set once from the chapter folder.
 - **A partial chapter opens offline:** call `chapterComplete` before you choose the folder source.
 - **Offline reading still calls the network:** the page loader must check the local path before the remote fetcher.
+
+## Next
+
+[Lesson 60 — Library updates](60-library-updates.md)

@@ -1,14 +1,21 @@
 # 8. Structs
 
 **Time:** 40 minutes.
+**Builds on:** [Lesson 7 — Slices and loops](07-slices-and-loops.md). You need: `[]string`, `len`, and a `for ... range` loop.
 
-A list of titles is not enough. A chapter has a number, a title and a page count. A **struct** groups named values into one record.
+## What you build
 
-The app's `Series` and `Chapter` structs live in `internal/domain/domain.go`.
+Lesson 7 built a list of titles. A title is one fact about a chapter. The reader also needs the chapter number and the page count.
+
+You could keep three slices: one for numbers, one for titles, one for pages. That works until one item is added to two of them and not the third. The lists drift apart and the screen shows the wrong page count.
+
+A **struct** groups named values into one record. A `Chapter` becomes one value that holds its number, its title and its pages. A slice of chapters keeps them together.
+
+The app's `Series` and `Chapter` structs live in `internal/domain/domain.go`. Every screen, store and source passes those two types around.
 
 ## Type this
 
-Replace `main.go` with this:
+The `type` line creates a new type. It is not a variable and it holds no data. It is a shape that later values follow.
 
 ```go
 package main
@@ -36,13 +43,13 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 Arrival
@@ -52,9 +59,11 @@ Chapter 2: The Long Road (18 pages)
 Chapter 3: Home (22 pages)
 ```
 
-## Why it works
+## How it works
 
-```text
+### Step 1: the type line describes the shape
+
+```go
 type Chapter struct {
 	Number int
 	Title  string
@@ -62,64 +71,121 @@ type Chapter struct {
 }
 ```
 
-`type` declares a new type. `struct` says it is a record. Inside the braces are **fields**: a name and a type.
+`type` declares a new name. `struct` says the new name is a record. Inside the braces are the **fields**: a name and a type for each part of the record.
 
-The field names start with a capital letter. That is not required inside `package main`, but it matters in Lesson 10: a capital name is exported, so another package can read it.
+The field names start with a capital letter. Inside one package that is a style choice. From Lesson 10 it becomes a rule: a capital name is exported, so other packages can read it.
 
-```text
+### Step 2: a literal fills the fields by name
+
+```go
 first := Chapter{Number: 1, Title: "Arrival", Pages: 20}
 ```
 
-This makes a `Chapter` value. `Number: 1` sets the field called `Number`. The field order does not matter when you use the names.
+This makes one `Chapter` value. `Number: 1` sets the field called `Number`. The order of the named fields does not matter, and a missing field gets its zero value.
 
-The names are optional, but then you must give every field in order:
+You can also drop the names and give every value in order:
 
-```text
+```go
 first := Chapter{1, "Arrival", 20}
 ```
 
-That is shorter, but easy to break when you add a field. Use the names.
+That is shorter, and it breaks the moment a field is added or reordered. Use the names. The compiler will then tell you when a field you set no longer exists.
 
-```text
+### Step 3: a dot reads a field
+
+`first.Title` reads the `Title` field of `first`. `chapters[1].Title` reads the title of the second chapter: the slice gives the value, then the dot takes one field.
+
+A dot cannot create a field. `first.Author` is a compile error, and that is useful: a typo in a field name stops the build instead of printing an empty line.
+
+### Step 4: a slice of structs is still one list
+
+```go
 chapters := []Chapter{first, second, third}
 ```
 
-A slice can hold structs. `[]Chapter` means "a slice of Chapter values".
+`[]Chapter` means "a slice of `Chapter`". Every item is a whole record. The loop visits one record per pass, so `ch.Number`, `ch.Title` and `ch.Pages` always belong to the same chapter.
 
-```text
-first.Title
-```
+Compare that with three slices. There, item 2 of the titles and item 2 of the pages are only related because you remember to keep them in step.
 
-A dot reads a field. `chapters[1].Title` reads the title of the second chapter.
+### Step 5: the zero value is a real value
 
-```text
-for _, ch := range chapters {
-```
-
-`ch` is a copy of the current chapter. Changing `ch` inside the loop does not change the slice. That is fine for printing. Lesson 9 gives the chapter behaviour.
-
-## The zero value
-
-```text
+```go
 var empty Chapter
 fmt.Println(empty.Number, empty.Title == "", empty.Pages)
 ```
 
-This prints `0 true 0`. Every field gets its zero value. That is useful, but an empty chapter is not valid data for a reader. Lesson 10 and the app book add checks.
+This prints `0 true 0`. Every field gets the zero value for its type: `0` for a number, `""` for a string, `false` for a bool.
+
+The compiler is happy, but an empty chapter is not valid data. A chapter with number `0` cannot be shown. Lesson 6's guards are how you reject it, and the app does that in `internal/domain/domain.go`.
+
+### Step 6: `range` gives you a copy
+
+`ch` is a copy of the current chapter. Changing `ch.Pages` inside the loop changes the copy, not the slice. Printing is safe. Editing needs the index:
+
+```go
+for i := range chapters {
+	chapters[i].Pages = 30
+}
+```
+
+That form is not needed yet. Lesson 9 adds methods that can change a chapter in place.
+
+### Step 7: a struct can hold a slice
+
+A series has a title and a list of chapters. A field can be a slice of another
+struct:
+
+```go
+type Series struct {
+	Title    string
+	Chapters []Chapter
+}
+
+series := Series{
+	Title:    "Blue Hour",
+	Chapters: []Chapter{first, second},
+}
+fmt.Println(series.Title, len(series.Chapters))
+```
+
+That prints `Blue Hour 2`. The series holds whole records, so each title and
+page count travels with its chapter. The app's `Series` in
+`internal/domain/domain.go` has this shape, with an ID and an added date as
+well.
+
+### Step 8: one record beats three lists
+
+Three slices need a rule that nobody writes down: item 2 in each list is the
+same chapter. One struct makes that rule part of the type. You cannot add a
+chapter to the titles and forget the pages, because a chapter is one value.
+
+The cost is size. A struct is bigger than a string, and a copy copies every
+field. For a library of a few thousand chapters the cost does not matter.
+Correct first, then small.
 
 ## Your turn
 
-1. Add a field called `Read` of type `bool` to `Chapter`. **Check:** `go build` succeeds with the new field.
-2. Set `Read: false` on the first chapter and `Read: true` on the third, then print `first.Read` and `third.Read`. **Check:** the output is `false true`.
-3. Print each chapter's read state in the loop. **Check:** the first printed line contains `false` and the third contains `true`.
+1. Add a field called `Read` of type `bool` to `Chapter`. **Check:** `go build` succeeds and the loop still prints three lines.
+2. Set `Read: false` on the first chapter and `Read: true` on the third. Print `first.Read` and `third.Read`. **Check:** the output is `false` then `true`.
+3. Print the read state inside the loop as a fourth format verb. **Check:** the first printed chapter line ends with `false` and the third ends with `true`.
+4. Build a second slice with two chapters and print its length. **Check:** the new `len` line prints `2`, and the first slice still prints `3`.
 
-The field order in the loop output is your choice.
+The field order in the loop output is your choice, as long as every line has all four values.
 
-## Check
+## Check your work
 
-1. What is a field?
-2. What does `Chapter{Number: 1, Title: "Arrival", Pages: 20}` make?
-3. What is the zero value of a `Chapter`?
+- [ ] `Chapter` has four fields after your edit, each with a type.
+- [ ] Every literal uses field names, not bare values.
+- [ ] The loop prints one line per chapter and no extra blank line.
+- [ ] `go vet .` prints nothing.
+
+## If it fails
+
+- **`unknown field Author in struct literal`:** the field name is misspelled or does not exist on the type. Compare with the `type Chapter struct` block.
+- **`cannot use 1 (untyped int constant) as string value`:** the literal uses positional values in the wrong order. Switch to named fields.
+- **`ch.Pages = 30` seems to do nothing:** `ch` is a copy from `range`. Use the index form, or wait for Lesson 9.
+- **The read state prints the wrong way round:** the field is set on the wrong literal. Check which variable each line comes from.
+- **The output has an empty line:** one field is unset, so it prints its zero value. Set every field you display.
 
 ## Next
 

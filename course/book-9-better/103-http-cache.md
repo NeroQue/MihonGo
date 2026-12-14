@@ -9,6 +9,14 @@ A stale copy is not useless. The server may reply `304 Not Modified`. That means
 
 If the network fails while the copy is stale, **stale-if-error** can show the old body with a warning. Use this only for temporary failures: a timeout, a connection error or a 5xx. A 404 or a 401 is an answer; do not hide it behind old data.
 
+## What you build
+
+A source answers the same search many times a day. A **cache** stores the response, and a **time to live** (TTL) says how long the stored copy is fresh. Inside the TTL the app answers from memory and sends nothing.
+
+A stale copy is still useful. The server can answer `304 Not Modified` when the client sends the `ETag` or `Last-Modified` value it already has. The body does not travel, and the copy becomes fresh again for another TTL.
+
+The app files are `internal/httpclient/client.go` and the client from Lesson 37. The lab loads one URL three times with a fixed clock and prints whether each call used the network.
+
 ## Type this
 
 This program runs one cache through a miss, a fresh hit, a 304, a failed refresh and a real update. Nothing touches the network. In the app, the cache belongs in `internal/httpclient/client.go`.
@@ -166,6 +174,28 @@ go run main.go
 fetches=4
 ```
 
+## How it works
+
+### Step 1: the clock is injected
+
+`Now func() time.Time` is a field. The lab advances it by hand, so `fresh` and `stale` are exact. A cache that calls `time.Now` cannot be tested without sleeping, and a sleeping test is slow and flaky.
+
+### Step 2: `ExpiresAt` is stored, not computed
+
+`StoredAt` plus the TTL is written at store time. Computing it on read means a TTL change applies to old entries in a way nobody planned. The entry keeps the rule it was stored with.
+
+### Step 3: fresh means no request at all
+
+`now.Before(entry.ExpiresAt)` returns the body and a source string. The caller can log `cache` or `network` and see the difference. A fresh hit that still sends a request saves nothing and doubles the rate-limit cost.
+
+### Step 4: the validators travel with the request
+
+`ETag` and `LastModified` go out on the conditional request. A `304` means the cached body is still correct, so the entry keeps its bytes and gets a new `ExpiresAt`. Replacing the body on a `304` would store an empty response.
+
+### Step 5: a miss is a normal path, not an error
+
+No entry, an expired entry with a `200`, and a `304` all end with a usable body. The only error is a failed request with no usable copy. Treating a miss as an error fills the logs with ordinary first requests.
+
 ## Your turn
 
 Add the cache without changing the public source behavior.
@@ -198,3 +228,7 @@ Add the cache without changing the public source behavior.
 - **Two users see each other's data:** the key ignores the account or the authorization scope. Include the identity in the key, or disable the cache for that request.
 - **Memory keeps growing:** no maximum and no eviction. Add a cap and remove the least recently used entry.
 - **The test sleeps for a minute:** the test uses the real clock. Inject `Now` and move it forward.
+
+## Next
+
+[Lesson 104 — Update feed](104-update-feed.md)

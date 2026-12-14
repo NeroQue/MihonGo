@@ -3,9 +3,11 @@
 **Time:** 75 min
 **Builds on:** [Lesson 72 — The repository index](72-repository-index.md), [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: an installed manifest, the source contract and the chapter feed.
 
-An installed extension is one more source. The app does not care that a manifest described it. It calls `Search` and `Chapters` through the same interface as MangaDex. This lesson turns the endpoint strings into those calls and uses fixed JSON, so it needs no network. The page URLs are next.
+## What you build
 
-In the app, this adapter is `internal/extensions/source.go`. It satisfies the same `sources.Source` contract as `internal/sources/source.go`, and `internal/extensions/manager.go` registers it at startup.
+Lesson 72 installed a manifest and stored it. An installed manifest is a source, and the app already has one contract for sources from Lesson 39. The extension does not get a new type. It gets an adapter that satisfies that contract.
+
+The adapter turns four endpoint paths into `Search`, `Series` and `Chapters`, and prefixes every ID with the extension ID, so `example:42` names one record in one source. The app files are `internal/extensions/source.go` and the registry.
 
 ## Type this
 
@@ -37,38 +39,32 @@ type Endpoints struct {
 	Chapters string `json:"chapters"`
 	Pages    string `json:"pages"`
 }
-
 type Manifest struct {
 	ID        string    `json:"id"`
 	BaseURL   string    `json:"baseURL"`
 	Endpoints Endpoints `json:"endpoints"`
 }
-
 type Series struct {
 	ID     string
 	Title  string
 	Author []string
 }
-
 type Chapter struct {
 	ID     string
 	Number string
 	Title  string
 	Pages  int
 }
-
 type SeriesPage struct {
 	Items   []Series
 	Total   int
 	HasNext bool
 }
-
 type ChapterPage struct {
 	Items   []Chapter
 	Total   int
 	HasNext bool
 }
-
 type Source struct {
 	Manifest Manifest
 	Fetch    Fetcher
@@ -104,7 +100,6 @@ func (s Source) Search(ctx context.Context, query string, page int) (SeriesPage,
 	}
 	return SeriesPage{Items: out, Total: resp.Total, HasNext: resp.HasNext}, nil
 }
-
 func (s Source) Chapters(ctx context.Context, seriesID string) (ChapterPage, error) {
 	remote, err := s.remote(seriesID)
 	if err != nil {
@@ -140,7 +135,6 @@ func (s Source) Chapters(ctx context.Context, seriesID string) (ChapterPage, err
 	}
 	return ChapterPage{Items: out, Total: resp.Total, HasNext: resp.HasNext}, nil
 }
-
 func (s Source) endpoint(path string, values map[string]string) (string, error) {
 	raw := strings.TrimRight(s.Manifest.BaseURL, "/") + path
 	for key, value := range values {
@@ -152,7 +146,6 @@ func (s Source) endpoint(path string, values map[string]string) (string, error) 
 	}
 	return u.String(), nil
 }
-
 func (s Source) getJSON(ctx context.Context, raw string, out any) error {
 	data, err := s.Fetch.Get(ctx, raw)
 	if err != nil {
@@ -160,7 +153,6 @@ func (s Source) getJSON(ctx context.Context, raw string, out any) error {
 	}
 	return json.Unmarshal(data, out)
 }
-
 func (s Source) remote(id string) (string, error) {
 	prefix := s.Manifest.ID + ":"
 	if strings.HasPrefix(id, prefix) && len(id) > len(prefix) {
@@ -237,9 +229,17 @@ search: example:blue Blue Hour
 chapters: 2
 ```
 
-## Your turn
+## How it works
 
-Test the adapter before you put it in the registry. `Series` fetches one record by ID with the same helpers; `Search` and `Chapters` return pages.
+### Step 1: the prefix runs in both directions
+
+Results carry `example:42`, and `remote` strips the prefix and rejects an ID from another source. A wrong ID fails before a request.
+
+### Step 2: a failure is an error, and registration happens once
+
+A `500` or a bad body returns an error, so the screen shows its error state. Every installed extension is registered at startup, not on every search.
+
+## Your turn
 
 1. Implement `Search`, `Series` and `Chapters` on the extension source. **Check:** one happy-path `httptest` server returns the expected series title and chapter numbers.
 2. Prefix every remote ID with the extension ID. Reject an ID that belongs to another source. **Check:** the returned ID is `example:42`, and a foreign ID returns an error.
@@ -257,3 +257,7 @@ Test the adapter before you put it in the registry. `Series` fetches one record 
 - **An ID has two prefixes:** strip the source prefix once, then add it back in one place.
 - **A query with a space returns 404:** URL-escape the query before you place it in the endpoint.
 - **A 500 is decoded as data:** check the response status before `json.Decoder`.
+
+## Next
+
+[Lesson 74 — Pages from an extension](74-pages.md)

@@ -7,6 +7,14 @@ A **table test** is one test function with a list of cases. Each case has a name
 
 You will test a chapter number parser and a fake repository. The parser is pure logic: text goes in, a number comes out. The fake has no disk and no window, so the test is fast and repeatable.
 
+## What you build
+
+Lesson 28 asked for one table test. This lesson explains why the table is worth the extra lines, and how to write one that fails for a useful reason.
+
+A **table test** is one test function and a slice of cases. Each case has a name, an input and the expected result. The loop runs them all, so a new case costs three lines. The alternative, one test function per case, hides the rule inside a test name and repeats the setup.
+
+The lab runs six parser cases and two checks against a fake repository. `git` has no part in it. The app test file is `internal/domain/domain_test.go`, and the same shape replaces the single case you wrote in Lesson 28.
+
 ## Type this
 
 This is a complete program. In the app, the parser cases go in `internal/domain/domain_test.go`; the fake goes in the test file of the package that needs it.
@@ -127,6 +135,28 @@ PASS fake/reports-error
 PASS: 6 table cases, 2 fake checks
 ```
 
+## How it works
+
+### Step 1: the case struct names the parts
+
+`name`, `in` and `want` are the three things a reader of a failure needs. `name` says which rule broke, `in` is the value that broke it, and `want` is the answer the code should have produced. A test without `name` prints `case 3 failed`, and you count rows to find it.
+
+### Step 2: the failure message carries both values
+
+`fmt.Printf("FAIL %s: got %v, want %v")` prints the difference without a debugger. A test that only says `false` costs a second run with a print statement in the code, which is how a one-line fix turns into a detour.
+
+### Step 3: a fake removes the slow part
+
+`fakeRepo` holds a map and an error field. `Put` returns the planted error, so the error path runs without a disk. A fake is small on purpose: three fields and two methods. A fake with a database, a clock and a logger is a second implementation, and it will have its own bugs.
+
+### Step 4: `All` sorts, so the output is stable
+
+A map range gives a random order, and a test that compares slices would pass or fail by luck. Sorting by ID makes the fake predictable. The same rule applies to the real store: the test proves the order you promised.
+
+### Step 5: one `failed` flag ends the process
+
+Each check sets `failed` and keeps going, so one run reports every broken case. `os.Exit(1)` at the end makes the command fail for `go test` and for CI. Exiting on the first failure hides the other five.
+
 ## Your turn
 
 Let the test tell you what the parser does.
@@ -149,3 +179,7 @@ Let the test tell you what the parser does.
 - **The test panics:** the parser indexes an empty string. Check `TrimSpace` and the length before slicing.
 - **The lab passes but the app test fails:** the two parsers differ. Move the rule into the app package instead of copying it.
 - **Only the new case fails:** keep the old cases; do not delete a case to make the table green.
+
+## Next
+
+[Lesson 64 — Fuzz and Fyne tests](64-fuzz-fyne-tests.md)

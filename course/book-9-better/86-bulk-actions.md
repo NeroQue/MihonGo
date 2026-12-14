@@ -9,6 +9,14 @@ Do not store the selection as a list of rows. Store a set of series IDs. A set m
 
 A bulk operation also needs an undo record. An undo record is data, not a promise: it names the action and the IDs that succeeded. You can offer "Undo" only when that record exists.
 
+## What you build
+
+Selecting five series and marking them read is one command with five outcomes. The loop is easy. The report is the feature: two succeeded, one was locked, two were skipped for a reason the reader must see.
+
+The selection is a set of IDs, not a list of rows. A set makes a second click remove the ID and makes "is this row selected" one lookup. The report holds the action, the IDs that worked, and the failures with their errors.
+
+The app files are `internal/ui/library.go` and the store method that applies the action. The lab runs three IDs against a backend that locks one of them and prints the report.
+
 ## Type this
 
 The lab applies a mark-read action to three series. The backend rejects one ID. Notice that the failed ID stays selected and the success IDs are cleared.
@@ -130,6 +138,28 @@ undo=mark-read 2 items
 still-selected=locked-series
 ```
 
+## How it works
+
+### Step 1: the set is the selection
+
+`selected map[string]bool` toggles with one assignment. A slice needs a search and a delete, and a duplicate ID in a slice makes a row look selected twice. `Selected()` returns a sorted slice so the report reads in a fixed order.
+
+### Step 2: one failure does not stop the batch
+
+`Apply` returns an error per ID, and the loop records it in `Failed` and continues. Stopping at the first error leaves the remaining series untouched and the reader unsure which ones changed.
+
+### Step 3: the report is the contract
+
+`Report{Action, Done, Failed}` names the action, lists what worked and carries every error. The screen shows `2 done, 1 failed` and lists the failures under it. A single count loses the reason, and the reader has to try each series to find the locked one.
+
+### Step 4: `Undo` holds the inverse
+
+The inverse of `mark-read` is not always `mark-unread`, and a download cannot be undone by a second download. `Undo` stores the action and the IDs so the caller decides whether an inverse exists. A record with only IDs cannot say what to undo.
+
+### Step 5: save once, after the batch
+
+The store applies every change and saves once at the end, following the rule from Lesson 82. A save per series turns a 50-series batch into 50 writes, and a crash halfway leaves a library where half the batch is applied and the report was never written.
+
 ## Your turn
 
 Add the model and the screen in small layers. Run the named check after each layer.
@@ -160,3 +190,7 @@ Add the model and the screen in small layers. Run the named check after each lay
 - **Undo reverses a row that never changed:** build the undo record from `report.Done`, not from the original selection.
 - **The app freezes during a bulk download:** start the work in a goroutine and send progress to the UI with `fyne.Do`; never block the button callback.
 - **The save error leaves the library half changed:** save a snapshot before the action and restore it when the single save fails.
+
+## Next
+
+[Lesson 87 — Search history and suggestions](87-search-history.md)

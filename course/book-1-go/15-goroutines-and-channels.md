@@ -1,14 +1,21 @@
 # 15. Goroutines and channels
 
 **Time:** 45 minutes.
+**Builds on:** [Lesson 14 — Interfaces](14-interfaces.md). You need: the `library` package, a program that starts with `go run .`, and functions you can call.
 
-A search that asks three sources one after another is slow. If each source takes 70 ms, the user waits 210 ms. If the sources run at the same time, the wait is about 70 ms.
+## What you build
 
-A **goroutine** runs a function beside the rest of the program. A **channel** carries values between goroutines.
+One search takes 50 ms. Three searches, one after another, take 180 ms. The three sources do not depend on each other, so the order does not matter. The waiting is the whole cost.
 
-The app runs independent work through `internal/work/pool.go`.
+A **goroutine** is a function that runs beside the current one. A **channel** carries values from one goroutine to another. You start three searches at once, each search sends its result into the channel, and `main` collects three results.
+
+You build this in `main.go` with a slow fake search. The app uses the same pattern in `internal/work/pool.go`: each source runs in its own goroutine and the results come back through a channel. When you reach Book 4 you will add cancellation, limits and caching to it. Today the goal is one idea: start work at the same time, collect it in one place.
+
+The output will show a total near 70 ms, not 180 ms. That number is the proof that the searches ran together.
 
 ## Type this
+
+`time.Sleep` stands in for a network call. It pauses one goroutine and does not stop the others. Each source returns a small `result`, and `searchAll` owns the channel and the collection.
 
 Replace `main.go` with this:
 
@@ -67,13 +74,13 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 Local: 2 results
@@ -82,15 +89,15 @@ Slow Site: 2 results
 took 70ms
 ```
 
-The time can differ a little. The important number is near 70 ms, not 180 ms.
+The last line can move by 10 ms on a busy machine. What matters is that it is near 70, not near 180.
 
-## Why it works
+## How it works
 
-```text
-ch := make(chan result, len(names))
-```
+### Step 1: the cost of doing one thing at a time
 
-`make(chan result, 3)` makes a channel that carries `result` values and has room for three. A buffered channel lets every worker send its result even if the collector is busy.
+Call `search("Local", 50ms)`, then `search("MangaDex", 60ms)`, then the slow one. Each call sleeps, so the waits add: 50 + 60 + 70 = 180 ms. Nothing is computed during that time. The program is asleep, not busy.
+
+### Step 2: start a function beside you
 
 ```text
 go func(name string) {
@@ -98,9 +105,27 @@ go func(name string) {
 }(name)
 ```
 
-`go` starts a goroutine. The function calls `search` and sends the result into the channel with `<-`. The `(name)` at the end passes the current name into the function.
+`go` in front of a call means "start this and continue at once". The call returns immediately, before `search` has finished. Three of these start three goroutines. `main` does not wait for them here.
 
-Pass the name as a parameter. If the closure used the loop variable directly, older Go versions would give every goroutine the last value. Go 1.22 changed the loop rule, but the explicit parameter is clear and works everywhere.
+The `(name)` at the end is the call. The function literal is the value being called. Without the final `(name)`, you define a function and never run it.
+
+### Step 3: pass the name as a parameter
+
+The goroutine needs the name from the loop. You pass it as a parameter instead of reading the loop variable inside the literal.
+
+Before Go 1.22, all three goroutines could read the same loop variable and print `Slow Site` three times. Go 1.22 gives each iteration a new variable, so both forms work now. The parameter is still the clearer line: what the goroutine needs, it receives.
+
+### Step 4: the channel
+
+```text
+ch := make(chan result, len(names))
+```
+
+`make(chan result, 3)` creates a channel that carries `result` values and holds three of them. A channel is a queue with a type: send with `ch <- v`, receive with `<-ch`.
+
+The buffer of three means each send completes even when the receiver is not ready yet. With no buffer, `make(chan result)`, a send waits until a receiver arrives. Both work here, because `main` reaches the receive loop while the goroutines sleep. The buffer removes a timing rule you would otherwise have to think about.
+
+### Step 5: receive once per source
 
 ```text
 for range names {
@@ -108,27 +133,43 @@ for range names {
 }
 ```
 
-Receive once per source. `<-ch` waits until a result is ready. The loop ends after three receives.
+You started three sends, so you receive three times. `<-ch` waits until a value is ready, then returns it. The loop ends after the third receive.
 
-The channel is not closed. You know exactly how many results to expect, so closing is not needed. Close a channel only when you need to tell a receiver "no more values".
+Receiving in a loop is how you avoid guessing which source finishes first. The channel hands you whatever is ready.
 
-## Completion order
+### Step 6: the order you get back
 
-Results come back in the order the sources finish: Local, MangaDex, Slow Site. That is not the input order. If the UI needs a fixed order, sort the results after collection or store each result at its source index.
+The results arrive in finish order: Local (50 ms), MangaDex (60 ms), Slow Site (70 ms). That happens to match the input order here, because the delays increase.
+
+Change the delays and the order changes. This is a real property of the design, not a bug. If a screen needs a fixed order, sort after collection, or keep each result at its input index in the slice.
+
+### Step 7: why the channel is not closed
+
+`close(ch)` tells a receiver "no more values". You know the count, so you do not need the signal.
+
+Closing has a cost: a send on a closed channel panics with `send on closed channel`. Close a channel in the goroutine that sends, after the last send, and only when the receiver loops until the channel closes.
 
 ## Your turn
 
-1. Add a fourth source called `"Backup"` with a 65 ms delay. **Check:** the `delayFor` function has a `Backup` branch that returns `65 * time.Millisecond`.
-2. Add it to the `names` slice. **Check:** the program prints four `results` lines.
-3. Run it. **Check:** `Backup: 2 results` appears before `Slow Site: 2 results`.
+1. Add a fourth source, `"Backup"`, to `delayFor` with a delay of 65 ms. **Check:** `go run .` still prints three lines, because the name is not in the input slice yet.
+2. Add `"Backup"` to the slice in `main`. **Check:** the program prints four lines, and `Backup: 2 results` comes before `Slow Site: 2 results`.
+3. Change the channel line to `make(chan result)`, with no buffer. **Check:** the four lines and the total near 70 ms stay the same, so the buffer is about timing safety, not correctness.
+4. Change the slow source delay to 300 ms. **Check:** the total prints near 300 ms. It does not print 420 ms, which proves the searches overlap.
 
-The output order follows the finish time, not the slice order. That is expected.
+## Check your work
 
-## Check
+- [ ] Three results arrive and each line ends in `2 results`.
+- [ ] The total time is close to the slowest source, not the sum.
+- [ ] The goroutine receives `name` as a parameter and not from the loop variable.
+- [ ] Removing the `go` keyword makes the total time jump to the sum of the delays.
 
-1. What does the `go` keyword do?
-2. Why is the channel buffered?
-3. Why receive exactly `len(names)` times?
+## If it fails
+
+- **`fatal error: all goroutines are asleep - deadlock!`:** you receive more times than you send, or the channel has no buffer and no receiver ever arrives. Receive exactly `len(names)` times.
+- **`panic: send on closed channel`:** `close` runs before the last send. Remove the close, or move it after the last send.
+- **Every line says the same source:** the goroutine reads a shared loop variable. Pass `name` as a parameter.
+- **The total is about 180 ms:** the `go` keyword is missing, so each call finishes before the next starts.
+- **`declared and not used: results`:** you replaced the return and left the slice unused. Return it or print inside the loop.
 
 ## Next
 

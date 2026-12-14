@@ -3,11 +3,23 @@
 **Time:** 45 min
 **Builds on:** [Lesson 27 — Series and Chapter](27-series-and-chapter.md). You need: `Series`, `Chapter`, `SeriesID`, `ChapterID` and `Origin`.
 
+## What you build
+
+Your series has a title, but no stable name. Rename the folder and the title changes, and a save that used the title as a key now points at nothing. An **ID** is a name that survives a rename, a restart and a move between machines.
+
+A local series gets an ID from its absolute folder path. A **hash** is a fixed-length fingerprint of some text: the same text always gives the same fingerprint, and a different path gives a different one. You take a hash of the clean path, so `/books/Blue Hour/` and `/books/Blue Hour` give one ID, not two.
+
+A remote series gets its ID from the source name and the source's own ID. The source already promises that combination is unique, so you do not invent a second scheme.
+
+You also add **validation**: a small function that says no when a value cannot be saved. The app files are `internal/domain/domain.go` and its test, `internal/domain/domain_test.go`.
+
 ## Type this
 
-An ID must survive a restart and must not change when a title changes. A local series gets a hash of its absolute folder path. A remote series gets the source ID and the source's ID.
+`LocalSeriesID` cleans the path, hashes it, keeps the first eight bytes and writes them as hex. Eight bytes give 64 bits, which is enough for a personal library and short enough to read.
 
-This program defines IDs, validation and one fixed date. In the app, the code goes in `internal/domain/domain.go`; the tests go in `internal/domain/domain_test.go`.
+`LocalChapterID` does not hash. It joins the series ID and the archive name with `#`, after `filepath.ToSlash`, so a Windows path and a macOS path produce the same ID.
+
+`Validate` returns `error`, and `main` compares the result with `nil` to print `true` or `false`. That comparison is the whole test: a nil error means the value is good.
 
 ```go
 package main
@@ -85,10 +97,6 @@ func main() {
 }
 ```
 
-The hash is an **ID**, not a security feature. `filepath.Clean` makes `/books/Blue Hour/` and `/books/Blue Hour` the same path. `ToSlash` makes a Windows path stable on macOS.
-
-A **sort key** is a number used only for ordering. Keep the chapter number as text too; `12.5` and `Extra` need different labels even when only one has a number.
-
 ## Run this
 
 ```bash
@@ -105,26 +113,53 @@ chapter valid: true
 empty title: series: empty title
 ```
 
-Your hash may differ if your path differs. In the lab, use `/books/Blue Hour` exactly. The point is that the same path always gives the same ID.
+Your hash can differ if your path differs. In the lab, use `/books/Blue Hour` exactly. The point is that one path always gives one ID.
+
+## How it works
+
+### Step 1: `filepath.Clean` before the hash
+
+`Clean` drops a trailing slash, resolves `.` and `..`, and returns one spelling for one path. Without it, a reader who pastes the path with a slash at the end gets a second series with the same folder. That is a duplicate cover, and the fix is one function call.
+
+### Step 2: eight bytes of SHA-256
+
+`sha256.Sum256` returns 32 bytes. `sum[:8]` takes the first eight, and `hex.EncodeToString` writes them as 16 characters. The result is not secret and not reversible. It is a name, not a password.
+
+### Step 3: the chapter ID keeps the archive name
+
+`"#" + filepath.ToSlash(filepath.Clean(rel))` gives `local:98a9…411#Chapter 1.cbz`. The hash belongs to the series, so the chapter ID inherits it. Rename the archive and the ID changes, which is correct: it is a different chapter file.
+
+### Step 4: validation fails on the empty value
+
+`strings.TrimSpace(s.Title) == ""` catches both a missing title and a title of spaces. `s.AddedAt.IsZero()` catches the zero date, which is `0001-01-01`. A zero date in the store sorts every new series to the top or the bottom, so reject it at the door.
+
+### Step 5: the error text names the field
+
+`errors.New("series: empty title")` starts with the type and then the rule. When the reader sees that line at 3 a.m. in a log, the message alone says what to fix. Lesson 31 wraps these errors with the file name, so the full message has two halves.
 
 ## Your turn
 
 1. In `Chapter.Validate`, reject a number that is only spaces. Use `strings.TrimSpace` before the empty check. **Check:** a chapter with `Number: "   "` returns an error.
-2. Add `Chapter.SortKey() float64`. Parse `12.5`; return `-1` for `Extra` or a parse error. **Check:** `"12.5"` gives `12.5`, and `"Extra"` gives `-1`.
+2. Add `Chapter.SortKey() float64`. Parse `12.5` and return `-1` for `Extra` or a parse error. **Check:** `"12.5"` gives `12.5`, and `"Extra"` gives `-1`.
 3. Print both results in the lab. **Check:** the output shows the two values on separate lines.
-4. Add one table test for an empty number, a padded number and `Extra` in `internal/domain/domain_test.go`. **Check:** `go test ./internal/domain` passes and the padded-number case fails before the fix.
+4. Add one table test for an empty number, a padded number and `Extra` in `internal/domain/domain_test.go`. **Check:** `go test ./internal/domain` passes, and the padded-number case fails before your fix.
 5. Add the same rules to the app domain type. **Check:** the chapter keeps its original number string, and the parsed key is a separate method result.
 
 ## Check your work
 
-- [ ] Spaces-only numbers are rejected.
-- [ ] `12.5` parses to `12.5`; `Extra` returns `-1`.
+- [ ] A spaces-only chapter number is rejected.
+- [ ] `12.5` parses to `12.5`, and `Extra` returns `-1`.
 - [ ] The table test covers all three cases.
 - [ ] The app stores the number string, not the parsed float.
 
 ## If it fails
 
 - **A spaces-only number passes:** call `strings.TrimSpace` before comparing with `""`.
-- **`Extra` returns `0`:** return `-1` when `strconv.ParseFloat` returns an error.
-- **A chapter number becomes `12.5` in the UI:** keep `Number` as the source text and store `SortKey()` separately.
-- **The test passes before the fix:** make the test input exactly the bad value the rule must reject.
+- **`Extra` returns `0`:** return `-1` when `strconv.ParseFloat` returns an error. Zero is a real chapter number.
+- **The chapter shows `12.5` in the UI:** keep `Number` as the source text and store `SortKey()` separately.
+- **The test passes before the fix:** make the input exactly the bad value the rule must reject.
+- **`cannot use ... as SeriesID`:** the ID types are separate. Build the value with `SeriesID(v.ID)` at the boundary.
+
+## Next
+
+[Lesson 29 — Ports: Repository and Scanner](29-ports.md)

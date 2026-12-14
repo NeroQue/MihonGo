@@ -1,12 +1,19 @@
 # 14. Interfaces
 
 **Time:** 40 minutes.
+**Builds on:** [Lesson 10 — Packages](10-packages.md) and [Lesson 13 — Tests](13-tests.md). You need: the `library` package with `Chapter` and `Label`, and one passing test.
 
-Your `main` should not care whether a chapter comes from memory, a file or a network. It needs one promise: "I can save a chapter and load one." In Go, that promise is an **interface**.
+## What you build
 
-## Type this: the store
+Right now `main` holds a chapter in a variable. The next version loads it from a file. After that it comes from a web server. Each new place needs its own branch in `main`, and every branch needs a test.
 
-Use `library/library.go` from Lesson 10. It defines `Chapter` and `Label`; the store below uses both. If you skipped Lesson 10, add that file before this one.
+An **interface** is a list of methods that a type must have. `main` asks for the list, not for one type. A memory store, a file store and a test store can all answer it. `main` keeps working when the storage changes.
+
+You add `library/store.go` with one interface and one type that answers it. Then you change `main.go` to use the interface and nothing else. The app uses this shape in `internal/downloads/manager.go`: the `PageSource` interface asks for a page count and one page, and a folder, a CBZ file and a PDF all answer.
+
+## Type this
+
+`Store` promises two things: it can save a chapter and it can load one. A type satisfies `Store` when it has both methods. Go checks this while it compiles, so a missing method is a build error, not a crash at run time.
 
 Make `library/store.go`:
 
@@ -34,50 +41,50 @@ func (m *MemoryStore) Load() (Chapter, error) {
 var _ Store = (*MemoryStore)(nil)
 ```
 
-## Type this: main
-
 Replace `main.go` with this:
 
 ```go
 package main
 
 import (
-    "fmt"
+	"fmt"
 
-    "example.com/yomu/library"
+	"example.com/yomu/library"
 )
 
 func main() {
-    var store library.Store = &library.MemoryStore{}
+	var store library.Store = &library.MemoryStore{}
 
-    ch := library.Chapter{Number: 1, Title: "Arrival", Pages: 20}
-    if err := store.Save(ch); err != nil {
-        fmt.Println("save:", err)
-        return
-    }
+	ch := library.Chapter{Number: 1, Title: "Arrival", Pages: 20}
+	if err := store.Save(ch); err != nil {
+		fmt.Println("save:", err)
+		return
+	}
 
-    loaded, err := store.Load()
-    if err != nil {
-        fmt.Println("load:", err)
-        return
-    }
-    fmt.Println("loaded:", loaded.Label())
+	loaded, err := store.Load()
+	if err != nil {
+		fmt.Println("load:", err)
+		return
+	}
+	fmt.Println("loaded:", loaded.Label())
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 loaded: Chapter 1: Arrival (20 pages)
 ```
 
-## Why it works
+## How it works
+
+### Step 1: the list of methods
 
 ```text
 type Store interface {
@@ -86,47 +93,89 @@ type Store interface {
 }
 ```
 
-An interface is a list of method signatures. It says what a type can do, not what it is. Any type with these two methods satisfies `Store`. There is no `implements` keyword.
+An interface holds method signatures and no bodies. `Save(Chapter) error` reads as "takes a chapter, returns an error". `Load() (Chapter, error)` reads as "takes nothing, returns a chapter and an error".
+
+The interface describes what a caller needs. It does not describe a struct. Any type with exactly these two methods, in this form, satisfies it.
+
+### Step 2: a type that answers
 
 ```text
 func (m *MemoryStore) Save(ch Chapter) error
 ```
 
-`MemoryStore` has both methods, so it satisfies the interface. The receiver is a **pointer** (`*MemoryStore`) because `Save` changes the store. A value receiver would change a copy.
+`MemoryStore` has one field, `chapter`. `Save` writes the argument into that field, so the receiver is a pointer, `*MemoryStore`. A value receiver would copy the struct and change the copy. The store would stay empty and `Load` would return a zero chapter.
+
+`Save` returns `nil` because nothing failed. It still has the `error` return, because the interface says so and a file store will have a real failure to report.
+
+### Step 3: the assignment
 
 ```text
 var store library.Store = &library.MemoryStore{}
 ```
 
-This line says: "`store` is a `Store`; the real value is a pointer to a `MemoryStore`." The `&` gives the address of the new value. The pointer has the two methods, so the assignment is allowed.
+Read this from the left. `store` has type `library.Store`, the interface. The value on the right is a pointer to a new `MemoryStore`. The pointer has both methods, so the assignment is allowed.
 
-Now `main` only knows `Store`. It does not mention `MemoryStore` after this line. A file store, a network store or a test store can take its place without changing the rest of `main`.
+`&` gives the address of the new value. Without it, the right side would be a `MemoryStore` value, and its `Save` method would work on a copy. The program would print `Chapter 0:  (0 pages)`.
+
+After this line, `main` names only `Store`. A file store can replace `MemoryStore` on that one line and nothing else in `main` changes.
+
+### Step 4: the compile-time check
 
 ```text
 var _ Store = (*MemoryStore)(nil)
 ```
 
-This is a compile-time check. `_` means "I do not need a name". The line says: a pointer to `MemoryStore` must satisfy `Store`. If you rename a method or change a signature, the compiler stops here with a clear message. The `nil` is never used at runtime; the line only checks types.
+`_` is the blank identifier, a name you do not use. This line says: a pointer to `MemoryStore` must satisfy `Store`.
 
-## Why the interface is small
+The line produces no code. Its whole job is to make the compiler stop at a clear place when the types drift apart. `nil` is a typed nil pointer here; it is never read.
 
-`Store` has two methods because `main` needs two things. Do not add `Count`, `Delete` or `List` until a caller needs them. A small interface is easy to implement and easy to replace.
+### Step 5: break the promise
 
-This is the same idea as the `PageSource` interface in `internal/downloads/manager.go` in the reference app. The reader asks for a page count and a page; a folder, a CBZ and a PDF can all answer.
+Delete the `Load` method from `store.go` and run `go build ./...`. You should see:
+
+```text
+library/store.go:18:15: cannot use (*MemoryStore)(nil) (value of type *MemoryStore) as Store value in variable declaration: *MemoryStore does not implement Store (missing method Load)
+```
+
+The error comes from the check line, not from `main`. It names the type, the interface and the missing method. Put `Load` back.
+
+Now change the return type of `Load` to `Chapter` only and build again:
+
+```text
+library/store.go:21:15: cannot use (*MemoryStore)(nil) (value of type *MemoryStore) as Store value in variable declaration: *MemoryStore does not implement Store (wrong type for method Load)
+		have Load() Chapter
+		want Load() (Chapter, error)
+```
+
+The compiler compares the full signature, not only the name. Restore `(Chapter, error)`.
+
+### Step 6: keep the list short
+
+`Store` has two methods because `main` needs two. A `Count` or a `Delete` in the interface would force every store to write them now, including the ones that never use them.
+
+Add a method to an interface when a caller needs it. Never because a future caller might. The interface in `internal/downloads/manager.go` follows the same rule: `PageSource` asks for `PageCount` and `Page`, and nothing else.
 
 ## Your turn
 
-1. Make a second type, `FixedStore`, with the same two methods. `Load` always returns chapter 3, `"Home"`, with 22 pages. `Save` does nothing and returns `nil`. **Check:** `go build ./...` succeeds with `var _ Store = (*FixedStore)(nil)`.
-2. Use `&library.FixedStore{}` in `main` instead of `MemoryStore`. **Check:** `go run .` prints `loaded: Chapter 3: Home (22 pages)`.
-3. Add `import "errors"` to `store.go`, make `FixedStore.Save` return `errors.New("save disabled")`, run again, then restore it. **Check:** the program prints `save: save disabled` and no `loaded:` line.
+1. In `library/store.go`, add a second type, `FixedStore`, with the same two methods. `Load` always returns chapter 3, `"Home"`, 22 pages. `Save` does nothing and returns `nil`. Add `var _ Store = (*FixedStore)(nil)` under it. **Check:** `go build ./...` succeeds.
+2. In `main.go`, change the one assignment line to `&library.FixedStore{}`. Leave the rest alone. **Check:** `go run .` prints `loaded: Chapter 3: Home (22 pages)`.
+3. Import `errors` in `store.go` and make `FixedStore.Save` return `errors.New("save disabled")`. **Check:** `go run .` prints `save: save disabled` and no `loaded:` line. Then restore `nil`.
+4. Give `FixedStore` an extra method, `Count() int`, that returns `1`. Do not add `Count` to `Store`. **Check:** `go build ./...` still succeeds, because an interface needs only the methods it lists.
 
-You just replaced the storage without touching the caller. That is the interface doing its job.
+## Check your work
 
-## Check
+- [ ] `go build ./...` succeeds with `var _ Store = (*MemoryStore)(nil)` in `store.go`.
+- [ ] `go run .` prints `loaded: Chapter 1: Arrival (20 pages)`.
+- [ ] `main` mentions `MemoryStore` on one line only, the assignment.
+- [ ] Removing `Load` produces a build error that names the missing method.
 
-1. What is an interface?
-2. Why does `MemoryStore` use a pointer receiver?
-3. What does `var _ Store = (*MemoryStore)(nil)` check?
+## If it fails
+
+- **`*library.MemoryStore does not implement library.Store (missing method Load)`:** the method name or its signature differs. `Load` takes no arguments and returns `(Chapter, error)`.
+- **`wrong type for method Save`:** the parameter is `*Chapter` or `Chapter` by value, but the interface says `Chapter`. Signatures must match exactly.
+- **`cannot use library.MemoryStore{} ... (method Load has pointer receiver)`:** the `&` is missing. A pointer receiver belongs to `*MemoryStore`, not to `MemoryStore`.
+- **`loaded: Chapter 0:  (0 pages)`:** `Save` changed a copy. Make the receiver a pointer: `func (m *MemoryStore) Save`.
+- **`undefined: errors`:** add `import "errors"` to the import block at the top of the file.
 
 ## Next
 

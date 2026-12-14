@@ -3,6 +3,16 @@
 **Time:** 60 min
 **Builds on:** [Lesson 30 — The store schema and load](30-store-schema.md). You need: JSON, a version field, and the idea that the app owns config and library folders.
 
+## What you build
+
+Lesson 32 left you with a store that saves and loads one JSON file without losing it to a crash. The store is ready. It has nowhere to live.
+
+If the app writes `library.json` into the folder you started it from, that file moves when you start the app somewhere else. Run it from your home folder and the library is there. Run it from `Downloads` and the library is empty. The data did not change. The working directory did. The **working directory** is the folder the terminal is in when a program starts.
+
+So the app asks the operating system for two fixed places. One holds settings, which are small and personal. The other holds the library, which can grow to gigabytes. They stay separate because a user who copies their config to a new machine does not want to copy every image with it.
+
+You write the config file from a shell first, so you can see the shape with your own eyes. Then you move the same work into `internal/config/config.go`. The check is simple: delete the config file, start the app, and it must come up with defaults instead of an error.
+
 ## Type this
 
 Config and data do not belong in the folder where you started the program. On Linux, config goes under `~/.config/yomu`. The library is a folder you choose; this example uses `~/Books`, and downloads live below it. macOS and Windows use different config roots, but the rule is the same: ask the OS, then join a name.
@@ -44,6 +54,32 @@ libraryPath := filepath.Join(dataDir, "Books")
 
 `os.UserConfigDir` returns the right config root for the OS. `os.UserHomeDir` returns the data root used in this example; the library is its `Books` child. `filepath.Join` adds the separator the OS expects. Do not hard-code `<your-home>`; use `$HOME` in the shell and `os.UserHomeDir` in Go.
 
+## How it works
+
+### Step 1: `$HOME` is one folder, not a guess
+
+`$HOME` expands to your real home folder before `mkdir` runs. That matters because the path must be absolute. A relative path such as `Books` points at a different folder for every working directory, which is the bug this lesson removes.
+
+### Step 2: `mkdir -p` is safe to repeat
+
+`-p` means "make the parents, and do nothing if the folder is already there". Setup code that runs on every start must be safe to repeat. Without `-p`, the second start fails with `File exists` and the app stops before it draws anything.
+
+### Step 3: `printf` writes the JSON with a real path inside
+
+`printf` takes a format string and fills `%s` with `$libraryDir`. The single quotes stop the shell from touching the braces, so the file gets valid JSON. The `version` field is the same idea as the store schema: a file written today can be read by a later version that knows how to migrate it.
+
+### Step 4: the OS owns the config root
+
+`os.UserConfigDir()` returns `~/.config` on Linux, `~/Library/Application Support` on macOS and `%AppData%` on Windows. Hard-coding `~/.config` works on one system and fails on the other two. Every call that can fail returns an error, and the check asks you to return it rather than drop it.
+
+### Step 5: join, do not concatenate
+
+`filepath.Join(configDir, "yomu", "config.json")` adds the separator the OS expects and cleans the result. `configDir + "/yomu/config.json"` looks the same on Linux and breaks the day a Windows path arrives with a backslash.
+
+### Step 6: a first run is not a failure
+
+`os.ReadFile` returns an error when the file is missing, and that error wraps `os.ErrNotExist`. `errors.Is(err, os.ErrNotExist)` tells two cases apart: no file yet means "use the defaults", while a corrupt file means "tell the user". A first run that treats a missing file as a crash teaches the reader to distrust the app on day one.
+
 ## Your turn
 
 1. Add `ConfigDir()`, `DataDir()` and `LibraryDir()` to `internal/config/config.go`. Each returns `(string, error)`. **Check:** each path is absolute and starts with your home or config root.
@@ -65,3 +101,7 @@ libraryPath := filepath.Join(dataDir, "Books")
 - **A first run fails:** return the default config when `errors.Is(err, os.ErrNotExist)`.
 - **The theme is always `light`:** pass the real config path to `Load` and decode the `theme` field.
 - **The JSON has `<your-home>` in it:** that is a placeholder from the book. Run the corrected shell block; it expands `$HOME`.
+
+## Next
+
+[Lesson 34 — Folders and CBZ](34-folders-and-cbz.md)

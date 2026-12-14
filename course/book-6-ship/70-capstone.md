@@ -11,6 +11,14 @@ The first scorecard row inspects `internal/ui`; in the reference app that is `in
 
 The capstone is not a new feature. It is the app you can defend.
 
+## What you build
+
+The app works and the lessons are behind you. A capstone asks you to prove it to another person in ten minutes, without a tour of the code.
+
+A **demo script** is seven stops with one sentence each. Each stop shows one promise the app makes: an empty library, a `.cbz`, right-to-left reading, a webtoon, a search, an offline chapter and a kill-and-resume. A **scope document** says what version 1 does not do, and a **scorecard** says how you know each promise holds.
+
+The lab creates the four documents. The work is the demo, the person who watches it, and the first question you cannot answer. That question is the most valuable output of the lesson.
+
 ## Type this
 
 Create the folder first with `mkdir -p docs`. Write this scorecard in `docs/SCORECARD.md`. Fill every result with a number and the machine you used.
@@ -55,6 +63,28 @@ docs/SCORECARD.md
 docs/v1-scope.md
 ```
 
+## How it works
+
+### Step 1: seven stops, ten minutes
+
+Seven stops at roughly eighty seconds each fits the time. A demo with fifteen stops runs long, and the last four get skipped. The stops are promises, not features: "opens a local folder as covers" is a promise, "has a grid" is a feature.
+
+### Step 2: a stranger watches
+
+One person who did not write the app watches and writes one sentence per stop saying what it proved. Their sentence is the honest version of your intent. When they write "it opened a folder" for the stop you meant as "it remembers the folder", the demo is missing a restart.
+
+### Step 3: the first unanswered question is the gap
+
+Write down the first question you could not answer. Do not answer it from memory after the demo. It names a real gap, and the gap goes into the scope document or into a fix. A demo that answers every question has not been tested.
+
+### Step 4: a limitation is a sentence, not a feature
+
+If version 1 does not merge duplicate series, write that. Adding a half-built merge to hide the gap creates a second problem. The scope document exists so a limitation is a decision, not a surprise.
+
+### Step 5: the scorecard is the check
+
+`docs/SCORECARD.md` lists each promise and the evidence for it: a test name, a command, a screenshot of the state. A promise with no evidence is a wish. The scorecard turns the demo into a checklist you can run again after the next change.
+
 ## Your turn
 
 The demo is the proof, not a feature tour.
@@ -77,3 +107,7 @@ The demo is the proof, not a feature tour.
 - **The app crashes during the demo:** stop, save the log and fix the crash before you add polish.
 - **You cannot answer a question:** write it down. Do not improvise a design claim.
 - **You want to add a feature before the demo:** freeze the scope first; a hidden gap is not a fix.
+
+## Next
+
+[Lesson 71 — The extension manifest](../book-7-extend/71-extension-manifest.md)

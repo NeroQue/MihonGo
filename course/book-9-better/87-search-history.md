@@ -9,6 +9,14 @@ Two rules prevent most bugs. First, trim and collapse whitespace before you comp
 
 The history also needs a clear button. A query can contain a private title. Do not write the history to the system log, and do not send it to a source. It belongs in local settings, and the user can erase it.
 
+## What you build
+
+A reader searches for the same three words every week. Typing them again is work the app can remove. A **history** is a short, bounded list of recent queries, newest first, shown under an empty search field.
+
+It is not a log. A log grows without limit and is read once. The history keeps ten or twenty entries, drops the oldest, and moves a repeated query to the front instead of storing it twice.
+
+The app file is `internal/ui/search.go`. The lab adds four queries, one of them in a different case and with extra spaces, and lists the result.
+
 ## Type this
 
 The lab keeps three entries. It adds a duplicate with different spacing and case, then removes one entry and clears the rest. Watch the order: the newest query is first.
@@ -122,6 +130,28 @@ cleared=2
 size=0
 ```
 
+## How it works
+
+### Step 1: normalize before every comparison
+
+`strings.Fields` splits on any run of spaces and drops the ends, and `ToLower` folds case. `  DRAMA ` and `drama` become one key after that. Comparing raw strings stores both and shows two rows that do the same thing.
+
+### Step 2: a repeat moves to the front
+
+The loop removes the old copy, then the new query is prepended. A version that only skipped the repeat keeps the old position, so the query the reader just used sits at the bottom of the list.
+
+### Step 3: the cap is applied after the insert
+
+`h.items = h.items[:h.max]` runs after the prepend. Trimming before the insert drops the wrong entry when the list is full, and the newest query is the one lost.
+
+### Step 4: `List` returns a copy
+
+A caller that receives the internal slice can `append` to it and write into the history's backing array. `slices.Clone` or `append([]string(nil), ...)` costs a few words and removes the whole class of bug.
+
+### Step 5: history and results are separate stores
+
+An empty field shows history; a typed field shows results. A slow result must not reorder history, and a history hit must not clear the current results. Two lists, one owner each.
+
 ## Your turn
 
 Keep the history separate from the search results. A slow request must not reorder the history.
@@ -152,3 +182,7 @@ Keep the history separate from the search results. A slow request must not reord
 - **A repeated query disappears:** the remove loop and the insert must use the same normalized string.
 - **Clear works until restart:** save the empty slice, not only the in-memory field. A nil slice can be omitted by JSON; use an empty slice.
 - **Typing one letter fires a request per letter:** keep the existing debounce; history suggestions are local and do not call a source.
+
+## Next
+
+[Lesson 88 — Duplicate merge](88-duplicate-merge.md)

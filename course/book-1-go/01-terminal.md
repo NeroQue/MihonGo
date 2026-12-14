@@ -2,75 +2,36 @@
 
 **Time:** 20 minutes.
 
-A terminal is a text window. You type a command. The computer runs it and prints the answer. That is all.
+## What you build
 
-You will use it for the whole course. It looks plain. It is the most direct way to run Go.
+A terminal is a text window. You type a command and press Enter. The computer runs the command and prints the answer in the same window. There are no buttons, no icons and no menus.
 
-## Open it
+The whole course runs here. Go has no program you can double-click. It has commands, and you type them. A command is a short name such as `ls`. Some commands take one more word, called an argument, and some take a flag that starts with a dash.
 
-| System | What to do |
+When you finish this lesson, you have one folder, `~/code/yomu`, and four commands that move you around it. Every later lesson starts inside that folder.
+
+## Type this
+
+Four commands do most of the work:
+
+| Command | What it does |
 |---|---|
-| Windows | Open the Start menu. Type `PowerShell`. Press Enter. |
-| macOS | Open Finder. Go to Applications → Utilities → Terminal. |
-| Linux | Press `Ctrl` + `Alt` + `T`, or open Terminal from your app menu. |
+| `pwd` | prints the folder you are in |
+| `ls` | lists the names inside that folder |
+| `cd name` | moves you into a folder |
+| `mkdir name` | makes a new folder |
 
-A window opens with a **prompt**. It may look like `PS C:\Users\you>` or `you@machine:~$`. The prompt means the terminal is ready for a command.
+Open the terminal for your system:
 
-## Find where you are
+| System | How to open it |
+|---|---|
+| Windows | Start menu, type `PowerShell`, press Enter |
+| macOS | Finder, Applications, Utilities, Terminal |
+| Linux | `Ctrl` + `Alt` + `T`, or Terminal in the app menu |
 
-Type this and press Enter:
+The window shows a **prompt**. A prompt is a short text that ends in `>` or `$`. It means the terminal is ready for a command. The words before it are your user name and the folder you are in.
 
-```bash
-pwd
-```
-
-`pwd` means "print working directory". A **directory** is a folder. You should see a path like:
-
-```text
-/home/you
-```
-
-On Windows PowerShell, `pwd` also works. You may see `C:\Users\you`.
-
-## List what is there
-
-```bash
-ls
-```
-
-`ls` lists the files and folders in the current folder. On Windows you can also use `dir`. You will see names such as `Desktop`, `Documents`, `Downloads`.
-
-## Move to another folder
-
-```bash
-cd Downloads
-```
-
-`cd` means "change directory". The prompt changes to show that you are inside `Downloads`.
-
-Two shortcuts matter:
-
-```bash
-cd ..
-```
-
-`..` means the folder above this one.
-
-```bash
-cd ~
-```
-
-`~` means your home folder. On Windows it is usually `C:\Users\yourname`. On macOS it is `/Users/yourname`. On Linux it is `/home/yourname`.
-
-If a folder name has a space, put it in quotes:
-
-```bash
-cd "My Documents"
-```
-
-## Make a folder
-
-Go to your home folder and make the folder for the course:
+Now make the course folder. Type one line, press Enter, then type the next line:
 
 ```bash
 cd ~
@@ -80,38 +41,112 @@ mkdir yomu
 cd yomu
 ```
 
-`mkdir` means "make directory". The last `cd` puts you inside `yomu`. Run `pwd` to check:
+`~` is your home folder. `mkdir` makes a folder. `cd` moves you into a folder.
+
+## Run this
+
+```bash
+pwd
+```
+
+## See this
 
 ```text
 /home/you/code/yomu
 ```
 
-If `mkdir` says the folder already exists, that is fine. Use `cd` to enter it.
+On Windows the same command prints `C:\Users\you\code\yomu`. The last two parts are the same.
 
-## Why this matters
+## How it works
 
-Every command in this course runs in a folder. `go run .` compiles the Go files in the folder you are in. If you are in the wrong folder, Go cannot find your code. When something says `cannot find main module` or `no Go files`, run `pwd` and `ls` first.
+### Step 1: the working directory
 
-The app you will build starts at `cmd/yomu/main.go`; you will run it from this same terminal.
+`pwd` means "print working directory". A **directory** is a folder. The working directory is the folder the terminal is inside right now.
+
+The answer it prints is an **absolute path**. An absolute path starts at the top of the disk and lists every folder down to yours. `/home/you/code/yomu` means the folder `yomu`, inside `code`, inside `you`, inside `home`.
+
+The terminal keeps one working directory for every command you type. A command that touches files looks in that folder unless you give it a full path. This is why the wrong folder causes most beginner errors.
+
+### Step 2: list what is inside
+
+```bash
+ls
+```
+
+`ls` prints the names in the working directory. A fresh folder prints nothing at all. Empty output is not an error. It means the list has no entries.
+
+Windows PowerShell also accepts `ls`. In the older `cmd` window the same command is `dir`.
+
+### Step 3: move between folders
+
+```bash
+cd code
+```
+
+`cd` means "change directory". The command takes the folder name from your current folder and moves you into it.
+
+Two shortcuts matter:
+
+- `cd ..` moves up one level. `..` always means the folder above the current one.
+- `cd ~` moves to your home folder from anywhere.
+
+A path can join several steps at once. `cd code/yomu` moves two levels down in one command. The slash separates folder names.
+
+A path that starts with `/` (or with `C:\` on Windows) is absolute: it works from any folder. A path without that start is **relative**: it counts from the working directory. `cd code` means the folder `code` inside the folder you are in now.
+
+### Step 4: make a folder
+
+```bash
+mkdir notes
+```
+
+`mkdir` makes a new, empty folder in the working directory. When it works it prints nothing. Silence here is success.
+
+If the folder is already there, the command prints an error and changes nothing:
+
+```text
+mkdir: cannot create directory 'notes': File exists
+```
+
+### Step 5: names with a space
+
+The terminal splits a command on spaces. A folder called `My Documents` looks like two folders to it, so you put the name in quotes:
+
+```bash
+cd "My Documents"
+```
+
+### Step 6: let the terminal finish the name
+
+Type the first letters of a folder name and press the Tab key. The terminal completes the rest of the name for you.
+
+Tab completion does two useful things. It saves typing, and it proves the name exists, because the terminal completes only real names. If Tab prints nothing, the name is wrong. Press Tab twice to see the names that start with those letters.
+
+Use it from now on. Most typing errors in a terminal are spelling errors in a path.
 
 ## Your turn
 
-1. Go back to your home folder with `cd ~`. **Check:** `pwd` prints your home folder.
-2. List the folders with `ls`. **Check:** `ls` shows `code`, or another folder you recognize.
-3. Go to `code/yomu` with `cd code/yomu`. **Check:** `pwd` ends in `code/yomu`.
-4. Run `pwd`. **Check:** the line is an absolute path ending in `code/yomu`.
+1. Go to your home folder and print the path. **Check:** `pwd` prints your home folder, for example `/home/you`.
+2. List the home folder with `ls`. **Check:** the list includes `code`.
+3. Move back to the course folder with `cd code/yomu`. **Check:** `pwd` ends in `code/yomu`.
+4. Move up one level with `cd ..`. **Check:** `pwd` ends in `code` and no longer in `yomu`.
+5. Make a folder called `scratch` inside `code`, then list `code`. **Check:** `ls` shows both `scratch` and `yomu`.
+6. Go home, type `cd co` and press Tab before Enter. **Check:** the terminal completes the word to `code`, and `pwd` after Enter ends in `code`.
 
-If a check fails, run `cd` again before you move on.
+## Check your work
 
-## Check
+- [ ] `pwd` inside the course folder prints a path that ends in `code/yomu`.
+- [ ] `ls` in your home folder shows `code`.
+- [ ] `cd ..` and `cd code/yomu` both work without an error message.
+- [ ] You can say which command prints the current path and which one makes a folder.
 
-Answer these without looking:
+## If it fails
 
-1. What does `pwd` print?
-2. What does `..` mean in a path?
-3. Which command makes a new folder?
-
-If you can answer all three, you are ready for Lesson 2.
+- **`cd: no such file or directory`:** the name is wrong or you are in another folder. Run `pwd` and `ls` to see the real names, then type the name exactly as it is listed.
+- **`mkdir: cannot create directory 'code': File exists`:** the folder is already there. Run `cd code` and continue. Nothing is broken.
+- **`cd code` works but `ls` shows nothing:** the folder is new and empty. That is the correct state.
+- **`'pwd' is not recognized`:** you are in the Windows `cmd` window. Open PowerShell from the Start menu instead.
+- **A folder with a space in its name will not open:** put the whole name in quotes, as in `cd "My Documents"`.
 
 ## Next
 

@@ -3,6 +3,14 @@
 **Time:** 60 min
 **Builds on:** [Lesson 55 — Fit, spreads and webtoon](55-reader-fit-and-spread.md). You need: the reader state and the page size.
 
+## What you build
+
+The reader has a page index. This lesson gives it actions: turn the page, zoom in, pan sideways. The goal is that every input in the app becomes one of a few named actions, and the state function is the only place that changes.
+
+That split is what keeps a keyboard and a touch screen consistent. A right arrow key and a tap on the right edge both send `NextPage`. A test can then prove the behaviour of a page turn without a window, and a new input device only needs a new mapping.
+
+The lab applies four actions to one state and clamps a pan that goes too far. The app files are `internal/reader/input.go` and `internal/reader/state.go`.
+
 ## Type this
 
 Every input becomes one action. One function applies the action and clamps the result. **Clamp** means keep a value inside a minimum and a maximum.
@@ -94,6 +102,28 @@ pan: 40
 clamp: 450
 ```
 
+## How it works
+
+### Step 1: actions are a closed set
+
+`NextPage`, `PrevPage`, `ZoomIn` and `PanRight` are constants of one type. A string such as `"next"` accepts any typo and fails at run time. A constant fails at compile time, and the `switch` in `Apply` shows every action the reader supports.
+
+### Step 2: `Apply` takes a state and returns a state
+
+`Apply(s, a, pageWidth, viewWidth) State` copies the value, changes one field, and returns it. Nothing is stored in a global, so two readers or two tests cannot interfere. The cost is a struct copy of four words.
+
+### Step 3: `clamp` turns an unbounded number into a legal one
+
+`clamp(v, lo, hi)` returns `lo` below the range and `hi` above it. The horizontal offset has a real range: zero at the left edge, and the scaled page width minus the view width at the right. `max` guards the case where the page is narrower than the view, where the range would be negative.
+
+### Step 4: zoom keeps its own bounds
+
+`min(s.Zoom*1.25, 4)` stops at four times the original size, and task 1 adds a lower bound of `1`. Bounds belong in `Apply` and not in the widget, because a pinch gesture and a `+` key must stop at the same place.
+
+### Step 5: the two ends do not wrap
+
+`NextPage` checks `s.Index < s.Total-1` and `PrevPage` checks `s.Index > 0`. Neither wraps to the other end. A chapter that jumps from the last page to the first looks like a lost position, and the reader has no way to tell whether the tap was late or the app was wrong.
+
 ## Your turn
 
 Test the state function before you connect a key or a mouse.
@@ -116,3 +146,7 @@ Test the state function before you connect a key or a mouse.
 - **Next wraps to page 0:** check `Index < Total-1` before you add one.
 - **Drag moves the page off the left edge:** clamp the new offset with `0` as the lower bound.
 - **The page shakes at the right edge:** the maximum offset uses the scaled width, not the original width.
+
+## Next
+
+[Lesson 57 — Progress and history](57-progress-history.md)

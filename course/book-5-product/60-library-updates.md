@@ -3,6 +3,14 @@
 **Time:** 45 min
 **Builds on:** [Lesson 51 — The series screen](51-series-screen.md). You need: the chapter list for one series.
 
+## What you build
+
+A remote series gets new chapters while you are not looking. The app needs to notice, without asking every source about every series at once, and without marking a series new when nothing changed.
+
+Two small pieces do the work. A **set** answers "have I seen this chapter ID?" in one lookup, and a **batch** is a fixed-size group. Sets make the difference cheap, and batches keep the requests inside the rate limit from Lesson 38.
+
+The lab compares an old chapter list with a fresh one and splits the new names into groups of two. The app files are `internal/updates/updates.go` and the library row that shows a new badge.
+
 ## Type this
 
 Compare the chapters you have with the chapters the source returns. Ask for the new ones in small batches.
@@ -71,6 +79,28 @@ batch: 3 4
 batch: 5
 ```
 
+## How it works
+
+### Step 1: compare IDs, not positions
+
+`have` holds the old IDs, and the loop adds a fresh ID only when the set does not contain it. Positional comparison fails the moment a source reorders its list: `2 1 3` against `1 2` would report two changes when only one chapter is new.
+
+### Step 2: a set loses order, so the output is rebuilt
+
+The result is built by walking `fresh`, not by walking the map, so the added names keep the source order. A map range would print `3` in one run and another chapter in the next.
+
+### Step 3: batches keep the request count honest
+
+`batches(items, size)` cuts the slice with `i += size` and clamps the last `end`. A batch of two means two checks per round, which is what the 500 ms gap in task 2 is spaced around. Without batching, a library of 300 series starts 300 checks in one second.
+
+### Step 4: a badge is a flag, not a count
+
+The `new` flag says "the last check added something". It clears when the reader opens the series. A count of new chapters would need its own bookkeeping and would still not tell the reader which series to open first.
+
+### Step 5: the oldest check goes first
+
+Task 3 saves the last success time and sorts by it. A library larger than one pass gets fair coverage: the series checked longest ago goes next, so no series waits forever because it sorts late by title. The sort is the only state the update pass needs between runs, and it fits in one timestamp per series.
+
 ## Your turn
 
 Keep the update check out of the UI goroutine. A **set** is a map used only to answer "is this ID here?". A **new badge** is a boolean flag on the series row; it says the last check added a chapter the reader has not seen.
@@ -93,3 +123,7 @@ Keep the update check out of the UI goroutine. A **set** is a map used only to a
 - **Every series checks at launch:** load the saved timestamps before you build the queue.
 - **The UI freezes during updates:** run the check in a worker and send the result with `fyne.Do`.
 - **The badge never clears:** clear it only after the learner opens the series or the new chapter list is saved.
+
+## Next
+
+[Lesson 61 — Export and import](61-export-import.md)

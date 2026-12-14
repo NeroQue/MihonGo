@@ -9,6 +9,14 @@ The lab uses a byte stream, so one `Offset` number shows the saved position. The
 
 A **state machine** is a set of named states and the moves allowed between them. Here the states are `queued`, `running`, `paused`, `retrying`, `done` and `failed`. The allowed moves are deliberately narrow. A job cannot pause before it starts, and it cannot resume after it is done. An invalid move returns an error, so the UI can show the real state instead of guessing.
 
+## What you build
+
+A download can stop for three reasons: the reader paused it, the connection failed, or the app closed. A single boolean cannot say which one happened, and a retry then restarts a chapter that was already half written.
+
+A **state machine** is a small set of states and the moves allowed between them. `queued` goes to `running`, `running` goes to `paused`, `retrying` or `done`, and an illegal move returns an error that names the current state. The saved offset is what makes a retry cheap.
+
+The app file is `internal/downloads/manager.go`. The lab moves a job through five states and prints the offset after each step.
+
 ## Type this
 
 The job starts with 100 bytes. It writes 40, pauses, resumes, writes 20 and fails. The failure asks for a 2-second backoff. The next retry resumes at 60 and finishes at 100. No sleep is needed; the program prints the decision.
@@ -123,6 +131,28 @@ retry wait=2s
 done 100/100 attempts=1
 ```
 
+## How it works
+
+### Step 1: six states, and each one is a fact
+
+`queued`, `running`, `paused`, `retrying`, `done` and `failed` describe what the queue knows. A boolean plus an offset leaves the reader guessing whether a stopped job will continue. The state is the answer.
+
+### Step 2: every method guards its entry state
+
+`Start` accepts `queued` and `paused`, `Pause` accepts only `running`. An unguarded method turns a double click into two workers on one job, and the second writes the same page over the first.
+
+### Step 3: the error names the state
+
+`cannot pause from queued` tells the caller what happened. A bare `invalid state` sends the reader to the logs, and the logs say the same sentence.
+
+### Step 4: the offset is the resume point
+
+`Advance(n)` adds to `Offset` only while the job is running. The offset is where the next request starts. A retry that begins at zero re-downloads the pages that are already on disk and wastes the one thing the queue exists to save.
+
+### Step 5: backoff grows between attempts
+
+`Attempts` counts the tries, and the wait is a function of that count. A fixed wait hammers a server that is already failing. A wait that grows gives the server time and stops the reader from retrying in a tight loop that never succeeds.
+
 ## Your turn
 
 Keep the state machine small, then connect it to the queue.
@@ -153,3 +183,7 @@ Keep the state machine small, then connect it to the queue.
 - **A saved job starts itself on load:** the load path calls `Start`. Load into `paused` and wait for the reader to resume.
 - **The page count grows after a failed write:** `Done` is updated before the page write succeeds. Write the page, close it, then update `Done`.
 - **Two workers write the same file:** the UI starts a new goroutine on every click. Keep one worker per job ID in the manager and reject a second start.
+
+## Next
+
+[Lesson 99 — Storage quota](99-storage-quota.md)

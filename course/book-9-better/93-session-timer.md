@@ -9,6 +9,14 @@ A session also needs an idle rule. Turning one page and leaving the app open for
 
 Only the active total is persisted. Do not save the in-memory `last` time and resume from it after a restart: the computer may have been off for a day. Restore the total in a paused state. The next real activity starts a new segment.
 
+## What you build
+
+The statistics need seconds. A reading session is a length of time, not a pair of wall-clock stamps: a clock change, a sleep or a crash between two stamps invents an hour nobody read.
+
+So the timer accumulates. `Start` records a mark, `Tick` adds the time since the last mark, and an idle gap is capped. The total is a `time.Duration` built from additions, and a long pause adds the cap and ends the session instead of adding an hour.
+
+The app file is `internal/progress/store.go` for the record and `internal/progress/store.go` for the timer. The lab runs a session with one long pause and prints the total.
+
 ## Type this
 
 ```go
@@ -107,6 +115,28 @@ go run main.go
 45m: 20m0s running=true
 ```
 
+## How it works
+
+### Step 1: `now.Sub` uses the monotonic reading
+
+A `time.Time` from `time.Now` carries a monotonic value beside the wall clock. `Sub` uses it, so a clock change during a session does not move the total. Rebuilding a time from year, month and day loses that value, which is why the marks are kept as they arrive.
+
+### Step 2: the idle cap is the rule that keeps the number honest
+
+`if gap > s.idle { gap = s.idle; s.running = false }` turns a two-hour pause into one capped interval and stops the session. A reader who leaves the window open overnight gets two hours of "reading" without this line.
+
+### Step 3: `Touch` starts a session
+
+`Touch` on a stopped timer calls `Start`. A page turn after a break is the reader coming back, and the next interval must begin from that turn. A version that only added to a running timer loses the first interval after every pause.
+
+### Step 4: `Duration` returns what was measured
+
+`Duration()` returns `s.total` and never calls `time.Now`. A getter with a clock in it changes the answer on every read, and two reads in one render disagree. The caller decides when to tick.
+
+### Step 5: the widget sends events, the model owns time
+
+The reader screen calls `Touch` on a page turn and `Tick` from a timer. It does not compute a duration. That split is what lets the whole session run in a test with fixed times, and it keeps the window code free of arithmetic.
+
 ## Your turn
 
 Keep the timer out of the widget. The widget sends activity and ticks; the model owns the duration. This course app has models, not a Fyne window. `SeriesScreen` is the small screen model that turns values into display text; your window can render the same row later.
@@ -144,3 +174,7 @@ Keep the timer out of the widget. The widget sends activity and ticks; the model
 - **A reopened reader has a huge session:** the last running time was saved. Save only the total and restore paused.
 - **The total loses a few seconds on close:** the last tick has not run. Flush the current segment before you save.
 - **The timer runs twice after a restart:** two goroutines both start a ticker. Stop the old ticker before starting a new one and guard the state with a mutex.
+
+## Next
+
+[Lesson 94 — Reader prefetch](94-reader-prefetch.md)

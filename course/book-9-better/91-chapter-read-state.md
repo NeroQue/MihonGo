@@ -13,7 +13,15 @@ This lesson separates the three inputs:
 
 A derived function combines them. The manual mark is stronger than progress. Progress is stronger than the default. The default for a chapter with pages is unread. The default for a chapter with no pages is also unread, because there is no page that proves completion.
 
-Page numbers in this lesson are one-based. A chapter with 20 pages is complete when `LastPage` is 20 or more. A value above the page count is clamped for the decision; it is not trusted as a new page. This protects the screen from a bad import that writes 999 into a 20-page chapter.
+Page numbers here are one-based. A chapter with 20 pages is complete when `LastPage` is 20 or more. A value above the page count is clamped for the decision; it is not trusted as a new page. This protects the screen from a bad import that writes 999 into a 20-page chapter.
+
+## What you build
+
+A chapter can look read for three reasons: the reader reached the last page, the reader marked it read by hand, or a record says it was read. One boolean cannot tell them apart, and a progress save then silently undoes a manual choice.
+
+So the chapter holds three inputs. `LastPage` says where the reader stopped, `Mark` says what the reader decided, and `FinishedAt` says when it happened. `Unset` is the zero value, so an old record loads as "no manual decision" instead of "read".
+
+The app file is `internal/progress/store.go`. The lab prints the state of four chapters: manual read, manual unread, automatic and reading.
 
 ## Type this
 
@@ -109,6 +117,28 @@ go run main.go
 finish preserved: 2026-01-02T00:00:00Z
 ```
 
+## How it works
+
+### Step 1: the manual mark wins
+
+`Mark == MarkRead` returns `true` before `LastPage` is read, and `MarkUnread` returns `false`. A manual decision is the reader's word against the app's guess. A later page turn must not overrule it, which is why the check comes first.
+
+### Step 2: automatic completion needs a real page count
+
+`Pages <= 0` returns `false`. A chapter whose page count is not known yet cannot be complete, and treating it as complete hides the loading state from the reader.
+
+### Step 3: a page past the end still counts
+
+`if page > c.Pages { page = c.Pages }` clamps the saved page. A page number from an older chapter version can be larger than the current count, and an unclamped comparison then reports "not read" at the end of the chapter.
+
+### Step 4: `State` names the reason
+
+Four strings: `read (manual)`, `unread (manual)`, `read (automatic)`, `reading`, plus `unread`. The screen shows the reason, so a reader who marked a chapter unread knows why it stays that way after a page turn.
+
+### Step 5: add the new field beside the old one
+
+Task 1 keeps the old progress field until the reader uses the new decision. A migration in one edit removes the old data before the new code is proven. Add, switch, then remove, in that order.
+
 ## Your turn
 
 Add this rule to the app one layer at a time. Do not replace the old progress field in one edit. Add the new state beside it, make the reader use the new decision, then remove the old decision.
@@ -146,3 +176,7 @@ Add this rule to the app one layer at a time. Do not replace the old progress fi
 - **The finish time changes on every save:** assign it only when the old value is zero. Do not rebuild the record from the current clock on each save.
 - **The app shows two different states:** the UI has a second copy of the completion rule. Delete it and call the progress function.
 - **A zero-page chapter completes:** the rule checks `LastPage >= Pages` before it checks `Pages > 0`. Return false first.
+
+## Next
+
+[Lesson 92 — Reading goals](92-reading-goals.md)

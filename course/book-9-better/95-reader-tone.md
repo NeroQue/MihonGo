@@ -11,6 +11,14 @@ Clamping is part of the model, not only part of the slider. A config file can be
 
 Never rewrite the page image. Draw the tone layer after the image and before the page counter. The layer must not capture clicks, keys or scroll events. A screenshot will include it, which is correct for the screen but not for an exported page.
 
+## What you build
+
+A reader at night wants a dimmer page and a warmer colour, and neither should change the image file. **Tone** is a display setting: a translucent layer drawn over the page, with a brightness and a warmth value.
+
+The values survive a restart, so they live in the config like the theme. The layer is computed from two numbers, so the model is a small struct and one method. Nothing in the model touches pixels on disk.
+
+The app files are `internal/config/config.go` and `internal/config/config.go`. The lab clamps an out-of-range tone and prints the overlay colour it produces.
+
 ## Type this
 
 ```go
@@ -87,6 +95,28 @@ default alpha: 0
 warm alpha: 80
 ```
 
+## How it works
+
+### Step 1: clamp at the boundary
+
+`Brightness` stays in `20..100` and `Warmth` in `0..100`. A brightness of zero turns the page black, and a warmth of 140 is outside the range the overlay formula was designed for. The floor of 20 keeps the page readable at the dimmest setting.
+
+### Step 2: dim comes from the distance to 100
+
+`(100 - Brightness) * 255 / 100` gives the alpha of a black overlay. At brightness 100 the alpha is 0 and the page is untouched. At 20 the alpha is 204, which is dark and still readable.
+
+### Step 3: warmth lowers blue more than green
+
+`green := 255 - Warmth*40/100` and `blue := 255 - Warmth*80/100` keep red at 255. Removing blue makes an image look warmer without tinting it orange. Removing all three equally would only darken it.
+
+### Step 4: the larger of the two effects wins
+
+`alpha = max(dim, warm)` uses one layer for both settings. Two layers double the compositing cost on every page. A reader who wants a warm night page gets one overlay, and the values are independent.
+
+### Step 5: one path from config to the layer
+
+The slider writes the draft, Apply saves the config, and the reader reads the config when it builds a page. A second copy inside the reader drifts the first time a settings change is cancelled, and the reader then shows a value the config does not hold.
+
 ## Your turn
 
 Wire the values through one path: config, model, reader layer. Do not let the slider and the reader each keep their own copy. This course app has models, not a Fyne window. `SeriesScreen` in `internal/ui/series.go` returns the values your window draws; the model never edits page pixels.
@@ -124,3 +154,7 @@ Wire the values through one path: config, model, reader layer. Do not let the sl
 - **A hand-edited config panics the reader:** the slider receives an out-of-range value. Clamp in the model before you build the widget.
 - **The spread has a different colour from a single page:** each view builds its own overlay. Call one overlay function and pass the same values to both.
 - **The page reloads on every slider move:** the handler rebuilds the image. Refresh only the layer and keep the loaded page.
+
+## Next
+
+[Lesson 96 — Keyboard map and help](96-keyboard-map.md)

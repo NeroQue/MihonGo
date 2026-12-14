@@ -3,11 +3,31 @@
 **Time:** 60 min
 **Builds on:** [Lesson 27 — Series and Chapter](27-series-and-chapter.md). You need: `Series`, `Chapter`, `SeriesID`.
 
+## What you build
+
+Lesson 28 gave you the data types and the rules that keep them honest. A series has an ID you can trust. A chapter knows which series it belongs to. An empty title is refused before it reaches the screen.
+
+One gap is still open. Nothing stores the data yet except a slice in `main`.
+
+The screen will need the library from two places. One is a folder on disk. The other is an online source, and Book 4 adds it. If the screen imports the concrete store, each new source must be wired into the screen. The screen would know too much about where data comes from.
+
+The fix is to put the promise in the package that needs it. The app declares a short list of methods it will call. Any type with those methods fits. Go calls that list an **interface**. App designers also call it a **port**, because it is the opening the rest of the app talks through.
+
+The ports go in `internal/app/ports.go`. The function that uses them goes in `internal/app/library.go`.
+
 ## Type this
 
-A **port** is an interface that says what the app needs. An **adapter** is the type that does the work. The app declares the port; the store and the scanner satisfy it.
+An interface is a list of method signatures. A type satisfies the interface when it has every method, with the same name, the same parameters and the same results. You do not write `implements`. You do not register the type anywhere. The compiler checks the fit when you assign a value to an interface variable, and the error names the missing method.
 
-This program has a repository port, a scanner port and a save port. The use case adds a local folder once, even if you call it twice.
+Three words to keep apart:
+
+- A **port** is the interface the app needs.
+- An **adapter** is the concrete type that does the work.
+- A **use case** is the function that talks to ports and does not care who is behind them.
+
+The program has three ports. `Repository` reads and writes records. `Scanner` turns a folder into a series and its chapters. `Saver` writes everything to disk. One use case, `AddLocal`, uses all three.
+
+`AddLocal` is **idempotent**. Calling it twice with the same folder gives the same result as calling it once. The second call finds the ID and returns the record that is already there.
 
 ```go
 package main
@@ -143,9 +163,7 @@ func main() {
 }
 ```
 
-`AddLocal` asks the scanner for a series. It asks the repository whether the ID exists. If it does, it returns the old record. That is **idempotent**: two calls have the same result as one.
-
-A **progress record** stores the last page and the total pages for one series. It is small on purpose; the reader can rebuild the percentage from those two numbers.
+Read the line `NewLibrary(repo, folderScanner{}, repo)` before the rest. The value `repo` goes in twice, as two different ports. One value can satisfy two ports, because an interface asks for methods and nothing more.
 
 ## Run this
 
@@ -162,24 +180,77 @@ series: 1
 chapters: 1
 ```
 
+## How it works
+
+### Step 1: the three ports
+
+`Repository` is five method signatures. Each one is a promise: there will be a `Series()` method that returns a slice of `Series`, and so on. `Scanner` promises one method. `Saver` promises one.
+
+The interface has no fields and no code. A value stored in a `Repository` field is always some concrete type underneath. The interface only decides which methods the app may call.
+
+### Step 2: the use case holds interfaces
+
+`Library` keeps three fields: `repo`, `scan`, `save`. All three are interfaces. That means `Library` cannot call `newRepo` or open a file. It can only call the methods the ports name.
+
+`NewLibrary` takes the three values and stores them. In the app, `main` builds the concrete store once and passes it in. The UI package never imports `library.Store`.
+
+### Step 3: AddLocal asks before it writes
+
+`AddLocal` runs five steps in a fixed order.
+
+1. Ask the scanner for a series and its chapters. If the scan fails, return the error. The empty return value `Series{}` is the zero value: every field holds its empty form.
+2. Ask the repository for the same ID. If `Get` returns no error, the series is already stored. Return that copy and stop.
+3. Store the series.
+4. Store each chapter in the loop.
+5. Save, and return whatever save reports.
+
+Step 2 is what makes the call idempotent. A user can click "Add folder" twice and the library still holds one series.
+
+### Step 4: the errors decide the path
+
+`if old, err := l.repo.Get(s.ID); err == nil` reads as: call `Get`; if the error is empty, the record exists. An interface method returns `(Series, error)`, so both values arrive together. The `err == nil` test is the branch.
+
+Notice that the error from `Get` is not returned. A missing record is normal here, not a failure. Only the scanner error and the write errors leave the function.
+
+### Step 5: the memory adapter
+
+`memoryRepo` is the adapter. It has two maps, one for series and one for chapters. `newRepo` creates both maps, because a write to a nil map panics.
+
+`Series()` copies every value into a new slice and sorts by title. Sorting matters: the map order changes on every run, and the screen would flicker.
+
+`Get` uses the two-value form: `s, ok := r.series[id]`. The value `ok` says whether the key was there. A missing key gives the zero `Series`, which would look like a real record with no title, so the `ok` test is required.
+
+`Chapters` returns the slice for one series and no error. `PutChapter` appends, which is fine here because this repo never scans the same folder twice in the lab.
+
+### Step 6: the fake scanner
+
+`folderScanner` is a fake. It takes a path, checks that it is not empty, and returns one fixed series. Nothing touches the disk.
+
+A fake like this is useful for two reasons. The output is the same on every machine. And the use case can be tested without a folder of manga. In the app, the real scanner walks the directory and reads `.cbz` files. The port looks the same to `AddLocal`.
+
 ## Your turn
 
-1. Add `Progress` with `SeriesID`, `ChapterID`, `Page` and `Total`. **Check:** `go run main.go` compiles before you add a method.
-2. Add `PutProgress(Progress) error` to `Repository`. **Check:** the compiler names `memoryRepo` as incomplete until you implement it.
-3. Make `memoryRepo` hold `progress map[SeriesID]Progress`; create it in `newRepo`. Save one record and print `Page`. **Check:** the printed page is the value you saved.
-4. Add a small test that saves and reads the progress. **Check:** `go test ./...` passes in your app.
-5. Put the ports in `internal/app/ports.go` and the use case in `internal/app/library.go`. **Check:** the UI package imports the port, not the concrete store.
+1. Add a `Progress` type with `SeriesID`, `ChapterID`, `Page` and `Total`. Add `PutProgress(Progress) error` to `Repository`. **Check:** the compiler names `memoryRepo` as incomplete until you add the method with the exact parameter type.
+2. Give `memoryRepo` a `progress map[SeriesID]Progress` and create it in `newRepo`. Store one record and print its `Page`. **Check:** the printed page equals the page you stored.
+3. Add a test for the idempotent path: call `AddLocal` twice, then assert the series count is `1`. **Check:** `go test ./...` passes, and the test fails if you remove the `Get` check.
+4. Read `internal/app/ports.go`. Add the new method to the `Repository` port there, then implement it in `internal/library/store.go`. **Check:** `go build ./...` in the app compiles with no changes to the UI package.
+5. Make `Library.AddLocal` return a wrapped error with the folder name, using `%w`. **Check:** a failed scan prints `add "/books/missing": ...` and `errors.Is` still finds the scanner error.
 
 ## Check your work
 
-- [ ] `Progress` has all four fields.
-- [ ] `Repository` includes `PutProgress`.
-- [ ] The fake map is initialized before the first write.
-- [ ] The UI does not import `library.Store` directly.
+- [ ] `Repository` has `PutProgress` and `memoryRepo` implements it.
+- [ ] The progress map is created in `newRepo` before any write.
+- [ ] Two `AddLocal` calls print `series: 1`.
+- [ ] The UI package imports `internal/app`, not `internal/library`.
 
 ## If it fails
 
-- **`invalid memory address` on save:** initialize the progress map in `newRepo` with `make`.
-- **`*memoryRepo does not implement Repository`:** match the method name and the exact `Progress` parameter.
-- **The saved page prints `0`:** read from the same map you wrote to, not a fresh `Progress{}`.
-- **The app will not compile because the UI imports the store:** move the interface to the consumer package and pass the store in as a `Repository`.
+- **`*memoryRepo does not implement Repository (missing method PutProgress)`:** the method name or the parameter type differs from the port. Copy both from the interface.
+- **`invalid memory address or nil pointer dereference` on the first save:** the map is nil. Create it in `newRepo`, not in the method.
+- **`second add` prints an empty title:** `Get` returned an error for a record that exists. Check that `PutSeries` writes under `s.ID` and not under the title.
+- **Two series after two adds:** the `Get` check runs after `PutSeries`. Move it before the first write.
+- **`declared and not used: old`:** the `old` value must be returned. Return `old, nil`, not `s, nil`.
+
+## Next
+
+[Lesson 30 — The store schema and load](30-store-schema.md)

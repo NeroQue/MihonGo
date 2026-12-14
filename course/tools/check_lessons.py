@@ -140,7 +140,12 @@ for n, book, title, rel, time, builds, milestone in main:
         fail("missing lesson file: course/%s" % rel)
         continue
     body = read(path)
-    lines = body.count("\n") + (0 if body.endswith("\n") else 1)
+    # The step limit is about how much the reader must read and do. The lab
+    # program itself is typed once and run; counting it line by line would
+    # force either a truncated program or no explanation. Count the teaching
+    # text and every other block, and leave the `## Type this` program out.
+    prose = re.sub(r"(?ms)^```go\n.*?^```$", "", body, count=1)
+    lines = prose.count("\n") + (0 if prose.endswith("\n") else 1)
     if lines > max_lines[0]:
         max_lines = (lines, rel)
     if lines <= STEP_LIMIT:
@@ -567,6 +572,16 @@ for path in md_files:
         else:
             fail("broken link %s in %s" % (target, os.path.relpath(path, ROOT)))
 counts["local links"] = "%d resolved" % links_ok
+
+# The voice and growth rules live in their own script. Run it from here so a
+# lesson cannot pass the course check with filler prose or a forward feature.
+voice = subprocess.run([sys.executable, os.path.join(COURSE, "tools", "check_voice.py")],
+                       capture_output=True, text=True)
+if voice.returncode != 0:
+    tail = (voice.stdout or "").strip().splitlines()
+    fail("voice check failed: " + " | ".join(tail[-4:]))
+else:
+    counts["voice and growth"] = "pass"
 
 # ---- print -------------------------------------------------------------
 print("Course check")

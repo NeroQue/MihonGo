@@ -1,14 +1,19 @@
 # 12. JSON
 
 **Time:** 45 minutes.
+**Builds on:** [Lesson 11 — Files](11-files.md). You need: `os.WriteFile`, `os.ReadFile`, and the difference between a string and a `[]byte`.
 
-A text file with a label is easy to read but hard to load back into a struct. **JSON** is a text format for data. Go can turn a struct into JSON and JSON back into a struct.
+## What you build
 
-The app's JSON boundary is in `internal/library/store.go`; it converts file records to domain values there.
+Lesson 11 saved one line of text. To load it back, the program would have to split the line, count the fields and turn `"20"` into a number. That works until a title contains a colon, and then the split breaks.
+
+**JSON** is a text format for structured data. A value has named keys, so nothing depends on the position of a field or on a separator that a title might contain.
+
+Go can turn a struct into JSON and JSON back into a struct. The app keeps its boundary in `internal/library/store.go`: the file record type, the runtime type, and the conversion between them.
 
 ## Type this
 
-Replace `main.go` with this:
+Replace `main.go` with this program:
 
 ```go
 package main
@@ -54,13 +59,13 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 {
@@ -71,56 +76,104 @@ You should see:
 loaded: Arrival (20 pages)
 ```
 
-The file `chapter.json` holds the same JSON text.
+The file `chapter.json` holds the same JSON text. Open it beside the program and compare.
 
-## Why it works
+## How it works
+
+### Step 1: the tag names the key
 
 ```text
 Number int    `json:"number"`
 ```
 
-The backtick text is a **struct tag**. It tells `encoding/json` the key to use. Without a tag, the key would be `"Number"` with a capital letter. Tags keep the file style separate from the Go field names.
+The backtick text is a **struct tag**. It is a note to `encoding/json` that says which key this field uses.
 
-Only **exported** fields (capital letters) go into JSON. A lowercase field is invisible to the `encoding/json` package.
+Without a tag, the key is the field name: `"Number"`, `"Title"`, `"Pages"`. Capital letters in a file that other programs and humans read look out of place, and every rename of the Go field would change the file format. The tag keeps the file style separate from the Go name.
+
+A typo in the tag is silent. `json:"titel"` writes a key called `titel`, the decoder looks for `title`, and the field loads as empty. Read the file to check a tag, not the Go code.
+
+### Step 2: only exported fields travel
+
+The three fields start with a capital letter, so `encoding/json` can see them. A field called `pages` would be skipped with no error, and the key would be missing from the file.
+
+This is the export rule from Lesson 10, applied inside one package. `encoding/json` lives in another package, and it can only read fields that start with a capital letter.
+
+The tag does not export anything. It only renames a field that is already exported.
+
+### Step 3: MarshalIndent makes the bytes
 
 ```text
 data, err := json.MarshalIndent(ch, "", "  ")
 ```
 
-`MarshalIndent` turns a value into JSON bytes. The second argument is a prefix (empty). The third is the indent: two spaces. The output is readable by a person.
+The three arguments are the value, a prefix for every line (empty), and the indent (two spaces). The result is a `[]byte` of JSON.
 
-`Marshal` is the compact version. Use `MarshalIndent` for files a user may open.
+`json.Marshal` is the compact version and returns one long line. Use `MarshalIndent` for a file a person may open. Both return an error, because a value can contain something JSON cannot represent, such as a channel.
+
+The order of keys follows the order of the fields in the struct. That is why the output in `## See this` is stable and can be compared by eye.
+
+### Step 4: the file step is Lesson 11 again
 
 ```text
-json.Unmarshal(raw, &loaded)
+if err := os.WriteFile("chapter.json", data, 0o644); err != nil {
 ```
 
-`Unmarshal` fills a value from bytes. It needs a **pointer** (`&loaded`), because it must change the value you pass. Without the `&`, it would fill a copy and your variable would stay empty.
+JSON is text, so the bytes go to disk with the same call as last lesson. The short `if err := ...; err != nil` keeps `err` inside the `if`, which is a common Go style when the error is checked once.
 
-## Break it on purpose
+The write can still fail on a read-only folder. The program prints `write:` and stops.
 
-Change the file by hand. Remove the last `}` from `chapter.json`. Run `go run .` again. You should see:
+### Step 5: Unmarshal needs a pointer
+
+```text
+var loaded Chapter
+if err := json.Unmarshal(raw, &loaded); err != nil {
+```
+
+`Unmarshal` reads the bytes and fills a value. It needs the address of `loaded`, which is what `&` gives. Without the `&`, the decoder would fill a copy and `loaded` would stay empty.
+
+The decoder matches keys to fields by the tag, then by name. A key in the file with no matching field is skipped, which is how old files stay readable after a newer version adds a field.
+
+The type must match. `"pages": 20` fills an `int`, and `"pages": "20"` fails with a message that names the field and the two types.
+
+### Step 6: break it on purpose
+
+Open `chapter.json` and delete the last `}`. Run `go run .` again:
 
 ```text
 decode: unexpected end of JSON input
 ```
 
-The program reports the problem. It does not crash. Put the brace back.
+The decoder says what is wrong and the program reports it without crashing. Put the brace back.
 
-A wrong field type also fails. Change `"pages": 20` to `"pages": "twenty"`. The message names the field and the type. That is the decoder protecting your data.
+Then change `"pages": 20` to `"pages": "twenty"` and run again:
+
+```text
+decode: json: cannot unmarshal string into Go struct field Chapter.pages of type int
+```
+
+The message names the field, the JSON type and the Go type. Half of all JSON bugs end at this line, so read it instead of guessing.
 
 ## Your turn
 
-1. Add an `Author string` field with the tag `json:"author"`. **Check:** `go build` succeeds and the tag is on the field.
-2. Set it to `"A. Writer"` and print `ch.Author`. **Check:** the program prints `A. Writer`.
-3. Write and load the file again. **Check:** the loaded line still prints `Arrival (20 pages)`.
-4. Check that the new key appears in `chapter.json`. **Check:** `cat chapter.json` shows the `author` key and its value.
+1. Add `Author string` with the tag `json:"author"`. **Check:** `cat chapter.json` shows the key `author` with an empty value.
+2. Set the author to `"A. Writer"` and print `loaded.Author` after the load. **Check:** the last line is `A. Writer`.
+3. Add `"pagesRead": 5` to `chapter.json` by hand and run the program. **Check:** the program still prints `loaded: Arrival (20 pages)`, because the decoder skips the unknown key.
+4. Save a `[]Chapter` with two chapters instead of one value. **Check:** the file starts with `[` and printing `len(loaded)` shows `2`.
 
-## Check
+## Check your work
 
-1. What does a struct tag do?
-2. Why does `Unmarshal` need a pointer?
-3. Which fields go into JSON?
+- [ ] `chapter.json` shows lowercase keys only, and every key has a matching tag.
+- [ ] The decoded values equal the values you wrote, and the loaded line proves it.
+- [ ] `Unmarshal` is given `&loaded`, not `loaded`.
+- [ ] Deleting a brace produces a decode error, not a crash.
+
+## If it fails
+
+- **`json: cannot unmarshal string into Go struct field Chapter.pages of type int`:** the file holds `"20"` and the field is an `int`. Fix the file or change the field type, and pick one on purpose.
+- **`decode: unexpected end of JSON input`:** the file is cut short. Check the closing braces and run `cat chapter.json`.
+- **`decode: invalid character '\'' looking for beginning of object key string`:** a key uses single quotes. JSON needs double quotes for every key and string.
+- **Every loaded field is empty:** the address is missing. `json.Unmarshal(raw, loaded)` fails, and `json.Unmarshal(raw, &loaded)` works.
+- **A key is absent from the file:** its field starts with a lowercase letter, so the encoder skipped it.
 
 ## Next
 

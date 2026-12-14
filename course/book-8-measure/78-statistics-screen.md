@@ -9,6 +9,14 @@ A row is a sentence a person can read: `Blue Hour · 7 pages · 2 min · 1 chapt
 
 The stats screen shows one summary, the last active days and the top series. It uses the same theme as the library.
 
+## What you build
+
+The report is numbers. The screen is sentences. `Blue Hour · 7 pages · 2 min · 1 chapter` is a row a person reads without decoding a table.
+
+Keeping the row building out of Fyne is what makes the screen testable. `Screen` holds a `Report` and a theme name, and its methods return strings. The widget layer turns those strings into labels and nothing else.
+
+The lab prints the summary, five daily rows and one series row from a fixed report. The app file is `internal/ui/stats.go`.
+
 ## Type this
 
 ```go
@@ -135,6 +143,28 @@ Blue Hour · 7 pages · 2 min · 1 chapter
 theme: dark
 ```
 
+## How it works
+
+### Step 1: minutes round up, and zero stays zero
+
+`(seconds + 59) / 60` rounds up, so 61 seconds is 2 minutes. A reader who spent a minute reading expects to see 1, not 0. The `seconds <= 0` guard keeps a missing value at 0 instead of rounding an empty session up to 1.
+
+### Step 2: a singular needs a branch
+
+`chapterWord` returns `chapter` for one and `chapters` for the rest. The same rule appeared in the library row. A screen that prints `1 chapters` looks unfinished, and it is the kind of detail a reader notices before the numbers.
+
+### Step 3: daily rows come newest first
+
+`DailyRows` walks the day slice backwards and stops at `limit`. The report stores days oldest first, which is the order the chart needs, and the list needs the opposite. Reversing at the edge keeps one source of truth.
+
+### Step 4: the theme name is a string
+
+`SetTheme` takes a name and calls `ThemeByName`. An unknown name falls back to light, so a config written by an older version does not produce a blank screen. The screen never holds a colour value, which is what lets the two themes work with one layout.
+
+### Step 5: no widget in the model file
+
+The check in task 1 is a build of `internal/ui` plus a look for a Fyne import. A model file that imports a widget cannot be tested in a terminal, and the next change to the report then needs a window to see. The import list is the cheapest test of the split.
+
 ## Your turn
 
 Stop after each number and make the program print the new result.
@@ -162,3 +192,7 @@ Stop after each number and make the program print the new result.
 - **The newest day is last:** the loop must start at `len(Days)-1` and go down.
 - **A panic on the limit:** guard `limit <= 0` before `make`.
 - **A Fyne import in the test:** move the widget code to the view file; the model must stay testable without a display.
+
+## Next
+
+[Lesson 79 — Source health](79-source-health.md)

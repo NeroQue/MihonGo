@@ -3,6 +3,16 @@
 **Time:** 90 min
 **Builds on:** [Lesson 29 — Ports](29-ports.md), [Lesson 31 — Save and queries](31-store-save-and-query.md), [Lesson 33 — Settings and paths](33-settings-and-paths.md), and [Lesson 35 — PDF, images and covers](35-pdf-images-covers.md). You need: the store, the ports, the paths and the cover choice.
 
+## What you build
+
+You have a store, a scanner, a cover rule and a settings file. Nothing shows them yet. This lesson puts the first real data on a screen, and it starts with a function that has no window in it.
+
+A **row** is what one card needs: a title, a chapter count and a percent read. `Rows()` builds rows from the store. It is pure in the useful sense: same store, same strings, no Fyne, no network. You can test it in a terminal, and the grid in `internal/ui/library.go` only turns strings into cards.
+
+This is **M1**, the first milestone. A milestone is a gate, not a chapter end. The gate has one question: after a restart, does the folder you added still appear with its cover and its chapters? If the answer is no, the store is not finished, no matter how many lessons you have read.
+
+The lab shows two series with different states: one half read, one finished. The output is fixed, so you can compare it with your own run line by line.
+
 ## Type this
 
 The library view is one pure function: series in, rows out. The row has a title, a chapter count and the percent read. Keep it out of Fyne so you can run and test it.
@@ -99,6 +109,28 @@ Blue Hour — 2 chapters — 50%
 Green Road — 1 chapter — 0%
 ```
 
+## How it works
+
+### Step 1: one owner per value
+
+`Store` keeps series in a slice and chapters and progress in maps keyed by `SeriesID`. `Rows` reads all three and never writes. A query that also sorted the slice would make the next query depend on the last one, which is how a library screen starts showing a different order each time you open it.
+
+### Step 2: percent read needs a guard
+
+`p.Page * 100 / p.Total` divides by zero when a chapter has no pages or no progress is saved. The `if p.Total > 0` guard returns `0` instead of panicking. Integer division is enough here: a card shows a whole percent, and the reader does not care about the third decimal.
+
+### Step 3: a singular needs a branch
+
+`len(chapters) == 1` picks `chapter`, and everything else uses `chapters`. English output is part of the product. `1 chapters` looks like a bug in the store to a user who does not read code.
+
+### Step 4: finished is a state, not a percent
+
+`Progress.Finished` is separate from `Page` and `Total`, and the finished series prints `0%` in the lab. That is on purpose: a finished series with no saved page count still must not appear in Continue. Lesson 50 uses this flag to build the continue list, so the flag has to exist before the percent is right.
+
+### Step 5: the grid does one job
+
+`Rows` returns strings, so `internal/ui/library.go` maps a string to a card and nothing else. The day the row needs a second line, one function changes. The day the grid changes, the rows stay the same. That split is what makes the M1 check possible without a running window.
+
 ## Your turn
 
 Keep each change small enough to test alone.
@@ -122,3 +154,7 @@ Keep each change small enough to test alone.
 - **A filter hides everything:** check the origin value on the stored series; an empty origin is local by default.
 - **The cover is blank:** check the path returned by `cover.Provider` and log the error instead of ignoring it.
 - **The window shows old rows:** rebuild the shown list after the store changes; do not cache a copy at startup.
+
+## Next
+
+[Lesson 37 — One HTTP client: retry](../book-4-sources/37-http-retry.md)

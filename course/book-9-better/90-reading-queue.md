@@ -9,6 +9,14 @@ Keep one ordered slice of series IDs. Reject duplicates. Decide a maximum length
 
 The next-up item is the first ID that still has an unfinished chapter. If that series was deleted or completed, remove it and try the next one. Do not leave a head that can never start.
 
+## What you build
+
+History answers "what did I read". A **queue** answers "what do I read next", and the order is the whole feature. A list rebuilt from timestamps is a second history with a different label.
+
+The queue is one ordered slice of series IDs. Adding an ID appends it, adding a second copy is refused, and the length has a cap. Moving an item changes its position and nothing else. Progress lives in the progress store and is never touched by a move.
+
+The app file is `internal/progress/store.go`. The lab adds three IDs, moves one and prints the order.
+
 ## Type this
 
 The lab adds three series, rejects a duplicate, moves the last item to the front, reads the next item, removes it, and restores a saved order.
@@ -133,6 +141,28 @@ after-remove=one, two
 restored=one, two, three
 ```
 
+## How it works
+
+### Step 1: the cap protects the feature
+
+`len(q.items) >= q.max` refuses the add. An unbounded queue becomes a second library, and the "next up" item stops meaning anything after the reader adds forty series. A cap of twenty is a reading plan; a cap of none is a list.
+
+### Step 2: `slices.Contains` is the duplicate check
+
+One call answers "is it there" with the same loop a hand-written search would use. A duplicate ID in a queue shows the same series twice and makes "remove" remove one copy, which looks like a bug to the reader.
+
+### Step 3: `Move` validates both ends
+
+`from` and `to` are both checked against the length before anything moves. A stale index from a screen built one refresh ago is the normal case, and an unchecked index panics. The error names the problem and the caller keeps the old order.
+
+### Step 4: `Move` removes then inserts
+
+The slice operation has three parts: take the ID out, then insert it at the target index. Getting the insert index wrong is the classic bug, because removing the item shifts every later index by one. The lab moves one item and prints the result, so the shift is visible.
+
+### Step 5: the queue holds IDs only
+
+A queue item with a title and a cover would go stale as soon as the series title changes. The ID is the stable key, and the screen reads the record from the store when it draws the row. One owner per value, again.
+
 ## Your turn
 
 Build the queue as a model before you add drag handles. A wrong move is easier to see in a test than in a running window.
@@ -163,3 +193,7 @@ Build the queue as a model before you add drag handles. A wrong move is easier t
 - **The first item never changes:** after `Remove`, do not rebuild the queue from `Continue`; that list is sorted by time.
 - **A finished series stays at the head:** run cleanup before `Next`, and treat missing progress as unfinished only when the series exists.
 - **The app freezes while opening the next chapter:** start the load in a goroutine and update the window with `fyne.Do`.
+
+## Next
+
+[Lesson 91 — Chapter read state](91-chapter-read-state.md)

@@ -9,6 +9,14 @@ A router is the value that owns the current screen. In `course/app`, `internal/u
 
 The matching rule must be easy to explain. This lesson gives a title prefix the best score, a keyword match the next score and a title substring the lowest score. Ties are sorted by title. The result is stable, so the same query always shows the same order.
 
+## What you build
+
+The app has more actions than the reader can remember. A **command palette** is one searchable list of everything the app can do, opened from one key.
+
+A command has an ID, a title, optional keywords, an enabled rule and a reason. A disabled command stays in the list with its reason. Hiding it makes the reader think the feature does not exist, and they go looking for a setting instead.
+
+The app files are `internal/ui/settings.go` for the table and `internal/ui/router.go` for the screen that shows it. The lab filters four commands with one query and prints the matches in score order.
+
 ## Type this
 
 The query `set` finds the settings command. The query `down` finds a disabled download command and shows why it cannot run. The disabled command stays visible because the reader may need to select a series first.
@@ -115,6 +123,28 @@ query: down
 download-all | Download all | disabled: select a series
 ```
 
+## How it works
+
+### Step 1: the score says why a row matched
+
+A title prefix scores 3, an exact keyword 2, and any other contains 1. The palette sorts by score and then by title, so `down` puts `Download chapter` above `Mark as downloaded`. One flat match list orders by insertion, which the reader reads as random.
+
+### Step 2: an empty query shows everything
+
+`if q == "" { return 1, true }` keeps the whole list visible when the palette opens. A palette that opens empty looks broken, and the reader has to remember a word before they can find anything.
+
+### Step 3: keywords are the words people type
+
+`Keywords` holds the words a reader uses, not the words in the title. `dark` finds the theme command even when the title says `Appearance`. The title is for reading, the keywords are for searching.
+
+### Step 4: the disabled reason is part of the command
+
+`Enabled` and `Reason` travel together. `No chapter selected` explains why Download is greyed out, and the reader learns the order of operations from the palette itself.
+
+### Step 5: one table, three readers
+
+The palette, the menu and the keyboard map all read the command table. A second list for the menu drifts the first time a command is renamed, and one of the three then runs an ID no handler knows.
+
 ## Your turn
 
 Build the palette from the outside in. Keep the command list in one place. A **command table** is one slice of `Command` values. The palette filters that slice; it does not keep a second list for the menu or for the keyboard.
@@ -145,3 +175,7 @@ Build the palette from the outside in. Keep the command list in one place. A **c
 - **The palette stays open after a screen change:** the palette has its own route flag outside the router. Close it from the router change path, and keep one route stack.
 - **The reason says "unavailable" instead of why:** the enabled function returns only a bool. Return a bool and a reason, or keep a separate reason method that the disabled check must fill.
 - **A command works from the palette but not from its key:** the two paths use different action IDs. Use one registry; the palette is only another caller.
+
+## Next
+
+[Lesson 98 — Download pause and retry](98-download-pause-retry.md)

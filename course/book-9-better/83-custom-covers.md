@@ -11,6 +11,14 @@ The cache needs a key built from the image bytes, not only from the path. If the
 
 The lab uses a small in-memory filesystem. It validates the header, writes a temporary file, renames it, and compares cache keys. It does not touch your disk. The real store uses the same order with `os.CreateTemp` and `os.Rename`.
 
+## What you build
+
+The cover on a card comes from the first page of the series. A reader who has a better image wants to choose it, and a file from the reader's disk is not a file the app can trust.
+
+A **candidate** is a name and its bytes. Before the app copies it, the candidate passes three checks: the size, the real format and the image header. The format comes from the first bytes, not from the extension. A GIF named `cover.png` is refused because the bytes say GIF.
+
+The second half is replacement. A new cover is written to a temporary file and renamed over the old one, so a crash leaves either the old cover or the new one. The app files are `internal/cover/cover.go` and `internal/formats/formats.go`.
+
 ## Type this
 
 ```go
@@ -152,6 +160,28 @@ cache prefix: cache/
 bad: broken.png: not a PNG or JPEG
 ```
 
+## How it works
+
+### Step 1: the size check runs before the decode
+
+`maxCoverBytes` is 8 MiB, and the length check comes before any decode. A decoder allocates memory in proportion to the image dimensions, and a small file can describe a huge image. A size cap rejects the obvious cases cheaply and gives the decoder a bounded input.
+
+### Step 2: eight bytes are enough to know the family
+
+`\x89PNG\r\n\x1a\n` and `\xff\xd8\xff` are the signatures from Lesson 35. A file shorter than eight bytes fails the length check, so the prefix comparison never reads past the end.
+
+### Step 3: the hash is the cache key
+
+`sha256.Sum256(c.Data)` over the bytes gives a key that changes when the image changes and stays the same when it does not. A key built from the file name stays the same after the reader replaces the image with a different one, and the card shows the old cover.
+
+### Step 4: the header gives the dimensions
+
+`image.DecodeConfig` reads the header and returns the width and height without decoding pixels. The check rejects a 20,000-pixel-wide image before the thumbnailing code tries to hold it in memory.
+
+### Step 5: rename, never overwrite in place
+
+`WriteTemp` then `Rename` follows Lesson 32. Writing over the old file leaves a half-written cover if the process stops, and the card then fails to decode on every start. The `FS` interface exists so a test can plant a rename error and see the cleanup run.
+
 ## Your turn
 
 Write the validation and the replacement path before you open a file picker. A picker that accepts every file makes the later checks harder to see.
@@ -180,3 +210,7 @@ Write the validation and the replacement path before you open a file picker. A p
 - **The app shows the old picture after a replacement:** the cache key uses only the path. Add a hash of the bytes or a version to the key.
 - **A `.tmp` file remains:** one error path returns without removing it. Defer cleanup and remove the temporary name on every failure.
 - **A huge image freezes the window:** the app decodes before checking the file size. Reject the size and header first, then decode the dimensions.
+
+## Next
+
+[Lesson 84 — Tags and smart shelves](84-tags-and-smart-shelves.md)

@@ -3,21 +3,35 @@
 **Time:** 75 min
 **Builds on:** [Lesson 28 — IDs, validation and dates](28-ids-and-validation.md). You need: `SeriesID`, `Series`, `Chapter`, and the rule that a save must survive a crash.
 
+## What you build
+
+Lesson 28 gave you real types: `SeriesID` is a string with rules, `Series` carries an `AddedAt` time, and nothing invalid gets past a constructor. Lesson 29 gave you the ports, so the app can ask for data without knowing where it comes from.
+
+One piece is missing. The data lives in memory and dies with the process. A reader who adds ten series and closes the window loses all ten.
+
+Saving looks easy until the file outlives the app. The file you write today must still load after three more versions of the code. Field names change, new fields arrive, old files stay on disk. That promise is the reason this lesson separates two shapes: the shape in memory, and the shape in the file.
+
+The file shape is the **schema**. It has a version number, and it holds only the fields a file may carry. Version 1 is `fileV1`.
+
+The code goes in `internal/library/store.go`.
+
 ## Type this
 
-The file on disk is not the runtime type. It has a version, and it stores only simple fields. A **schema** is the shape of that file. `fileV1` is version 1.
+Two ideas arrive here. Take them one at a time.
 
-## New idea: a map
+**A map is a lookup table.** You give it a key, it gives you a value. `map[SeriesID]Series` means the key is a `SeriesID` and the value is a `Series`.
 
-The store keeps series in a **map**. A map is a lookup table: you give it a key, and it gives you a value. `map[SeriesID]Series` means "the key is a `SeriesID`, the value is a `Series`".
+| Code | What it does |
+|---|---|
+| `s.series[id]` | Reads a value. A missing key gives the zero value, not an error. |
+| `v, ok := s.series[id]` | Reads a value and says whether the key was there. |
+| `s.series[id] = v` | Writes a value. An existing key is replaced. |
+| `delete(s.series, id)` | Removes a key. |
+| `for _, v := range s.series` | Visits every value. The order is not stable. |
 
-- `s.series[id]` reads a value. If the key is missing, you get the zero value. Use `v, ok := s.series[id]` when you must know whether it was there.
-- `s.series[id] = v` writes a value. The key is replaced if it already exists.
-- `delete(s.series, id)` removes a key.
-- `for _, v := range s.series` visits every value, but the order is **not** stable. Sort the result before you show it.
-- A nil map can be read, but a write to a nil map panics. `NewStore` creates the map with `make` before any write.
+A nil map can be read. A write to a nil map panics. That is why every store is built by a function that creates its maps first.
 
-This program loads a fixed JSON document into a store. In the app, the schema goes in `internal/library/store.go`.
+**JSON has no time type.** A `time.Time` in memory is a struct with fields inside. In a file it becomes a string like `2026-01-02T00:00:00Z`. The loader parses the string back into a `time.Time` once, at the edge, so the rest of the app only ever sees real times.
 
 ```go
 package main
@@ -25,6 +39,7 @@ package main
 import (
 	"encoding/json"
 	"fmt"
+	"sort"
 	"time"
 )
 
@@ -77,6 +92,15 @@ func (s *Store) Load(data []byte) error {
 	return nil
 }
 
+func (s *Store) Series() []Series {
+	out := make([]Series, 0, len(s.series))
+	for _, v := range s.series {
+		out = append(out, v)
+	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Title < out[j].Title })
+	return out
+}
+
 func main() {
 	data := []byte(`{
 	  "version": 1,
@@ -86,18 +110,19 @@ func main() {
 	}`)
 
 	store := NewStore()
-	fmt.Println("load:", store.Load(data))
-	fmt.Println("version:", 1)
-	fmt.Println("series:", len(store.series))
-	for _, s := range store.series {
-		fmt.Println("title:", s.Title)
+	if err := store.Load(data); err != nil {
+		fmt.Println("load failed:", err)
+		return
 	}
+	fmt.Println("series:", len(store.Series()))
+	for _, v := range store.Series() {
+		fmt.Println("title:", v.Title, "added:", v.AddedAt.Format("2006-01-02"))
+	}
+
+	future := []byte(`{"version": 2, "series": []}`)
+	fmt.Println("v2 load:", store.Load(future))
 }
 ```
-
-`json.Unmarshal` fills `fileV1`, not `Series`. The dates are strings in JSON, so you parse them once at the boundary. The runtime map uses `SeriesID`, so a plain string cannot slip in later.
-
-The app's `fileV1` in `internal/library/store.go` stores chapters under a series ID, not in one flat slice. That keeps the lookup cheap and matches the runtime map.
 
 ## Run this
 
@@ -108,30 +133,81 @@ go run main.go
 ## See this
 
 ```text
-load: <nil>
-version: 1
 series: 1
-title: Blue Hour
+title: Blue Hour added: 2026-01-02
+v2 load: library version 2: want 1
 ```
+
+## How it works
+
+### Step 1: two types for one series
+
+`Series` is the runtime type. `ID` is a `SeriesID`, and `AddedAt` is a `time.Time`. Every other package gets these strong types.
+
+`seriesV1` is the file type. Its fields are plain strings. It exists so the file format can stay still while the runtime type moves.
+
+If you tagged `Series` with JSON names and decoded into it directly, the file would change every time the runtime type changed. An old library file would stop loading. Two types cost you a copy loop and save you that failure.
+
+### Step 2: struct tags name the file keys
+
+```go
+ID string `json:"id"`
+```
+
+The text in backticks is a **struct tag**. The `encoding/json` package reads it and uses `id` as the key in the file. Without a tag, the key would be `ID`, with a capital letter. Both work. Lower-case keys look like the rest of the JSON on the web, and they never collide with a Go field rename.
+
+Tags do nothing else. They are not validation and not documentation for the screen.
+
+### Step 3: the file holds a slice
+
+`fileV1.Series` is a slice, not a map. A map would write each ID as a JSON key, which makes the file harder to read and harder to diff. The loader builds the map from the slice, one record at a time.
+
+`Version` is the first field in the file on purpose. A future loader reads the version before it reads anything else.
+
+### Step 4: Unmarshal fills the file type
+
+`json.Unmarshal(data, &f)` takes the bytes and a pointer to `fileV1`. It fills `f` field by field, matching JSON keys to tags. If the bytes are cut short mid-object, the call returns `unexpected end of JSON input`.
+
+The error is wrapped with `fmt.Errorf("decode library: %w", err)`. The reader then sees `decode library: unexpected end of JSON input`, which names the step that failed.
+
+### Step 5: the version check comes before the data
+
+`if f.Version != 1` refuses a file this code does not understand. Without that check, a version 2 file would load its series and silently drop every field that version 2 added. The user would lose data and see no error.
+
+### Step 6: parse once, at the boundary
+
+`time.Parse(time.RFC3339, v.AddedAt)` reads the string and returns a `time.Time` or an error. `time.RFC3339` is the layout `2026-01-02T00:00:00Z`. A wrong date in one record fails the whole load, and the error names the record ID.
+
+`s.series[SeriesID(v.ID)] = Series{...}` converts the plain string to a `SeriesID` and writes the map entry. `NewStore` already created the map, so the write is safe.
+
+### Step 7: Series() copies and sorts
+
+`Series()` builds a new slice from the map. The caller cannot change the map by changing the slice. `sort.Slice` orders the copy by title, so two runs print the same order.
 
 ## Your turn
 
-1. Define `chapterV1` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a `json` tag in lower camel case. **Check:** the struct compiles and the tags match the JSON in the lab.
-2. Add `Chapters map[string][]chapterV1` to `fileV1`. Add two chapters under one series key in the fixture JSON. **Check:** `json.Unmarshal` fills both entries under that key and reports no error.
-3. Add `chapters map[SeriesID][]Chapter` to `Store`; create it in `NewStore`. Convert each `chapterV1` and append it under its `SeriesID`. **Check:** the printed chapter count is `2`.
-4. Load the same data twice into a fresh store. **Check:** the count is still `2`; you replace the maps, not append to global state.
-5. Put the schema in `internal/library/store.go`. **Check:** the file has data types and decoding only; no mutex, file write or Fyne widget.
+1. Add `chapterV1` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a lower camel case JSON tag. **Check:** the struct compiles, and a fixture with those keys decodes with no error.
+2. Add `Chapters map[string][]chapterV1` to `fileV1`. Put two chapters under one series key in the fixture. **Check:** the decoded map has two entries under that key.
+3. Add `chapters map[SeriesID][]Chapter` to `Store` and create it in `NewStore`. Convert each `chapterV1` and append it under its `SeriesID`. **Check:** the printed chapter count is `2`.
+4. Load the same bytes twice into one store. **Check:** the counts stay `1` and `2`; a second load must not duplicate records.
+5. Move the schema and `Load` into `internal/library/store.go`. **Check:** that file holds types and decoding only, with no mutex, no file write and no Fyne import.
 
 ## Check your work
 
-- [ ] `chapterV1` has all four fields and lower-case JSON tags.
-- [ ] `fileV1` has a `Chapters` slice.
-- [ ] The chapter map is created before the first write.
-- [ ] A fresh load prints two chapters and a restart does not duplicate them.
+- [ ] `chapterV1` has four fields and four lower camel case tags.
+- [ ] `fileV1` holds chapters, and the loader reads them.
+- [ ] A store built by `NewStore` can be written to without a panic.
+- [ ] Loading the same data twice leaves the counts unchanged.
+- [ ] A version 2 file returns an error instead of loading.
 
 ## If it fails
 
-- **`assignment to entry in nil map`:** create the map in `NewStore` with `make`.
-- **The count is zero:** the JSON key is `chapters` but the struct tag says something else; match them exactly.
-- **The chapter has no series:** copy `SeriesID` from the JSON into the runtime `Chapter`.
-- **A mutex or widget appears in the schema:** remove it. The schema is only the on-disk shape.
+- **`assignment to entry in nil map`:** the store was built as `&Store{}` instead of through `NewStore`. Create both maps in the constructor.
+- **`json: cannot unmarshal string into Go struct field ... of type int`:** the file has `"pageCount": "20"`. Change the tag target to a string, or the file to a number. Pick one and keep it stable.
+- **The chapter count is zero:** the JSON key is `chapters` and the tag says something else. Compare the tag text with the file character by character.
+- **`parsing time "" as ...`:** a record has no `addedAt`, or the key is spelled `added_at`. Every record needs the field, or the loader must skip a missing date on purpose.
+- **A chapter appears under the wrong series:** copy `SeriesID` from `chapterV1`, not from the series record in the loop.
+
+## Next
+
+[Lesson 31 — The store save and queries](31-store-save-and-query.md)

@@ -7,6 +7,14 @@ A report answers four questions: how many pages, how many minutes, which days, a
 
 The window ends today. Put every event into a UTC date. UTC is the common clock used by servers and tests; it has no daylight-saving jump. Two computers must get the same streak.
 
+## What you build
+
+A report is a claim about a period. The period must be written down, or the numbers mean nothing. This report covers the last 30 days, ending today, and answers four questions: how many pages, how many minutes, how many days were active, and how long the current streak is.
+
+The hard part is the day. A timestamp is an instant, and a day is a bucket. Two events at 23:50 and 00:10 belong to different days, and the bucket must not depend on the machine's time zone. So every timestamp is converted to UTC and cut to midnight before it is counted.
+
+The lab computes the report from three events with a fixed clock. The app file is `internal/stats/stats.go`.
+
 ## Type this
 
 ```go
@@ -89,6 +97,28 @@ go run main.go
 pages=6 streak=3 days=30
 ```
 
+## How it works
+
+### Step 1: `day` removes everything below a date
+
+`day(t)` converts to UTC and rebuilds the time at midnight. Two events on the same date now compare equal, and `map[time.Time]bool` works as a set of days. Comparing raw timestamps would make every event its own day.
+
+### Step 2: the window is inclusive on both ends
+
+`from := today.AddDate(0, 0, -29)` and `d.Before(from)` skips older events. Thirty days including today is 29 days back. An off-by-one here makes a 30-day report cover 29 or 31 days, and the error is invisible until a user compares two weeks.
+
+### Step 3: only active days enter the set
+
+`active[d] = true` happens for events inside the window. A day with no reading is absent, and absent is not the same as zero: the streak walk can tell them apart.
+
+### Step 4: the streak starts today or yesterday
+
+A reader who has not read yet today still has a streak. The walk starts at today, and if today has no event it starts at yesterday. Starting at today only would break every streak at midnight, which is when most readers look at the number.
+
+### Step 5: the walk stops at the first empty day
+
+`for active[cursor]` counts backwards until a day is missing. A streak is consecutive days, so one gap ends it. Summing all active days would report a total, which is a different and less useful number.
+
 ## Your turn
 
 Build the report in small pieces. Each piece has a test before you add the next one.
@@ -117,3 +147,7 @@ Build the report in small pieces. Each piece has a test before you add the next 
 - **The streak is one too high:** do not start at today when today is empty; start at yesterday before the loop.
 - **Series order changes between runs:** add the final `SeriesID` tie-breaker; map order is random.
 - **Tests pass on one machine and fail on another:** use `time.UTC()` and an injected `now`, not the local clock.
+
+## Next
+
+[Lesson 78 — The statistics screen](78-statistics-screen.md)

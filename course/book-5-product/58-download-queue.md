@@ -3,6 +3,14 @@
 **Time:** 75 min
 **Builds on:** [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md) and [Lesson 57 — Progress and history](57-progress-history.md). You need: a chapter and a page count.
 
+## What you build
+
+A chapter has 20 pages and each page is a request. Fetching them one at a time on the UI thread freezes the window, and fetching all of them at once opens 20 connections to a server that asks you to slow down.
+
+A **queue** holds work until a **worker** takes it. Two workers can fetch two pages at the same time, and the queue keeps the rest in order. A `sync.WaitGroup` counts jobs that are still running, so the program can wait for all of them without sleeping.
+
+The lab queues two jobs, lets two workers drain them, and prints the counts in a sorted order. The app file is `internal/downloads/manager.go`, and the `PageFetcher` in task 1 is what makes it testable without a network.
+
 ## Type this
 
 A download is a queue. Two workers take jobs. Each job counts its pages. The queue, not the button, decides when a job runs.
@@ -98,6 +106,28 @@ j1: 3/3
 j2: 2/2
 ```
 
+## How it works
+
+### Step 1: the channel is the queue
+
+`jobs chan *Job` is unbuffered, so a send waits until a worker is free. That back pressure is the point: `Enqueue` cannot run ahead of the workers and build a list of a thousand pending jobs in memory.
+
+### Step 2: `Start` creates the workers, `Enqueue` does not
+
+Workers start once and run until the channel closes. A version that started a goroutine per job would ignore the worker count and open as many connections as there are pages.
+
+### Step 3: `WaitGroup` counts jobs, not workers
+
+`wg.Add(1)` happens in `Enqueue`, before the send, and `wg.Done()` happens when a job finishes. Counting jobs is what lets `Wait` return after the last page and not after the last worker idles.
+
+### Step 4: close after `Wait`, never before
+
+`Wait` blocks until the count is zero, then closes the channel, and each `range` loop ends. A close before the last `Done` sends on a closed channel and panics, which is the most common bug in a first queue.
+
+### Step 5: sort before printing
+
+Two workers finish in either order, so the job slice is sorted by ID before the print. The output is then the same on every run, which is what makes the check possible.
+
 ## Your turn
 
 Keep the queue testable without a real network.
@@ -120,3 +150,7 @@ Keep the queue testable without a real network.
 - **A partial file looks complete:** write to `.tmp`, sync, close, then rename; skip only non-zero targets.
 - **A failed job stays active:** set failed and keep the error on the job before you send the snapshot.
 - **The race detector fires:** send a copied snapshot to the UI; never share the live job pointer.
+
+## Next
+
+[Lesson 59 — Downloads: offline and resume](59-download-offline.md)

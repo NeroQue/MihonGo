@@ -9,6 +9,14 @@ Two sources often return the same series. Do not show it twice. Pick a **dedupli
 
 A per-source **timeout** stops one slow source from holding the whole search. The timeout is not a retry. It is a deadline. When the deadline passes, close that attempt and move on.
 
+## What you build
+
+Two sources can both answer a search, and they can disagree. A **priority** list says which one the app tries first, and a **fallback** is the second attempt when the first is slow or down.
+
+The result is not only the second list. Two sources often return the same series with different spellings, so the merged answer needs a normalized title and one row per title, with the higher-priority source winning.
+
+The app file is `internal/sources/source.go`, beside the interface from Lesson 39. The lab searches three sources where one is slow, normalizes the titles and prints the merged rows.
+
 ## Type this
 
 This program searches three sources in priority order. It normalizes each title, keeps the first copy, and reports the duplicate and the timeout. In the app, this belongs in `internal/sources/source.go`.
@@ -143,6 +151,28 @@ kept: Ash Road [comick]
 total=3
 ```
 
+## How it works
+
+### Step 1: the rank lives beside the source
+
+`Ranked` pairs a source with a number. The `Source` interface stays as it was in Lesson 39, so a source does not need to know its own priority. A rank field inside every source would be copied wrong in a plugin.
+
+### Step 2: a slow source is bounded by the caller's context
+
+`bounded` runs one search in a goroutine and selects on `ctx.Done()` and the result channel. The caller sets the deadline. Without it, a source that never answers holds the search screen until the user closes the app.
+
+### Step 3: a failure falls through, a timeout does not wait
+
+A source that returns an error moves the loop to the next rank. A source that hits the deadline returns `ctx.Err()` and the loop stops, because the caller's time is gone. Retrying a third source after the deadline spends time the screen no longer has.
+
+### Step 4: normalization decides what counts as a duplicate
+
+`normalize` lower-cases, splits on spaces and joins with one. `Blue Hour` and `blue  hour` become one key. A byte comparison keeps both, and the reader sees two rows for one series, from two sources.
+
+### Step 5: the first rank wins the tie
+
+The merged list keeps the row from the higher-priority source and records where it came from. The `Source` field on the row is what lets the series screen call the right source later. A merged row without a source cannot open its chapters.
+
 ## Your turn
 
 Build the fallback one layer at a time. Stop at every check.
@@ -176,3 +206,7 @@ Do not merge on title alone in the real app. Add the author, and a source-specif
 - **The next source never runs after a timeout:** the loop returns on the first error. Append the error note and continue.
 - **The search order changes between runs:** sources come from a map. Build a sorted slice from the registry before you search.
 - **The UI hides good rows after one failure:** the view returns early on the first error. Keep the kept rows and render the error rows separately.
+
+## Next
+
+[Lesson 102 — Health scheduler](102-health-scheduler.md)

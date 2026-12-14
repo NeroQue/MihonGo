@@ -1,14 +1,25 @@
 # 23. Theme and dialogs
 
 **Time:** 40 minutes.
+**Builds on:** [Lesson 22 — Images and covers](22-images-and-covers.md). You need: the two cards, and the import block that Fyne needs.
 
-A **theme** is the set of colours, fonts, icons and sizes that every widget uses. In Fyne it is an interface with four methods: `Color`, `Font`, `Icon` and `Size`. You will change one colour and keep the rest of the default theme. A **dialog** is a small window that asks for attention or shows a message; it needs a parent window. You will open one too.
+## What you build
 
-The reference app's theme values are in `internal/ui/theme.go`; your Fyne theme mirrors them.
+Every widget asks the same questions before it draws. What colour is the background here? What colour is the text? What font, what icon, what padding? The answers come from a **theme**.
+
+Fyne's default theme is grey and blue. Yomu needs its own accent, one colour that marks the action you want the user to take. You will change that one colour and leave every other answer to the default theme.
+
+The other half of the lesson is a **dialog**. A dialog is a small panel that opens over the window, shows a message and waits for the user to close it. It has to know which window to sit in front of, so it takes a parent.
+
+Your app already has this shape: `internal/ui/theme.go` holds the accent and the sizes. `internal/ui/settings.go` holds the buttons and dialogs that use them.
 
 ## Type this
 
-Replace `main.go` with this:
+A theme in Fyne is an interface named `fyne.Theme`. It has four methods: `Color`, `Font`, `Icon` and `Size`. Any type with those four methods is a theme, and Go does not ask for a declaration to prove it.
+
+The lab defines `yomuTheme`, a struct with no fields. It answers one colour question itself and forwards the other three methods to `theme.DefaultTheme()`. Forwarding matters: the default theme already handles light and dark mode, and a theme that returns fixed colours loses one of the two.
+
+`app.NewWithID` gives the app a stable name. Fyne stores window size and preferences under that name, so the same ID keeps your settings between runs.
 
 ```go
 package main
@@ -62,79 +73,121 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see two buttons. `Add series` uses the orange-red accent. Click `About`: a dialog opens with the text `M0 skeleton`. Close it.
+## See this
 
-## Why it works
+```text
+a 400 by 300 window titled Yomu
+two buttons in the middle: About, then Add series
+Add series uses an orange-red fill
+click About: a dialog titled About Yomu, text M0 skeleton
+close the dialog: the window is usable again
+switch the system to dark mode: text stays readable
+```
+
+## How it works
+
+### Step 1: a type with the right methods
 
 ```go
 type yomuTheme struct{}
 ```
 
-A theme is a type with four methods. `yomuTheme` has all four, so it satisfies `fyne.Theme`. No `implements` keyword.
+The braces are empty. The type holds no data, because every answer is either a constant or a call to the default theme. A theme does not need fields to be useful.
+
+### Step 2: the colour method
 
 ```go
-func (yomuTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color
+func (yomuTheme) Color(name fyne.ThemeColorName, variant fyne.ThemeVariant) color.Color {
+	if name == theme.ColorNamePrimary {
+		return color.NRGBA{R: 0xE8, G: 0x5D, B: 0x44, A: 0xFF}
+	}
+	return theme.DefaultTheme().Color(name, variant)
+}
 ```
 
-The receiver has no name because the method does not use the value. `Color` gets a colour name and the current variant (light or dark).
+The receiver is `(yomuTheme)` with no variable name, because the method never reads the value. That is legal and keeps the signature honest.
+
+`name` says which colour Fyne wants: background, foreground, primary, error, disabled, and so on. `variant` says whether the app is in light or dark mode right now.
+
+The `if` catches one name. Every other name goes to the default theme with the same two arguments. Passing `variant` through is what keeps dark mode working: the default theme has a dark answer for each name.
+
+### Step 3: the three methods that only forward
 
 ```go
-if name == theme.ColorNamePrimary { ... }
-return theme.DefaultTheme().Color(name, variant)
+func (yomuTheme) Font(style fyne.TextStyle) fyne.Resource {
+	return theme.DefaultTheme().Font(style)
+}
 ```
 
-Only the primary colour changes. Every other colour goes to the default theme, with the same name and variant. That keeps light and dark mode correct.
+`Font`, `Icon` and `Size` have to exist for the type to be a theme. They do nothing except ask the default theme. That is a complete answer, and it means the app has one place to change later when it needs a custom font.
+
+`fyne.Resource`, `fyne.TextStyle`, `fyne.ThemeIconName` and `fyne.ThemeSizeName` are all names from the Fyne package. None of them needs your code to define it.
+
+### Step 4: set the theme before the widgets
 
 ```go
 a.Settings().SetTheme(yomuTheme{})
 ```
 
-Set the theme before you build widgets. A widget asks the theme for colours when it draws. If you set the theme later, call `Refresh` on the widgets.
+`yomuTheme{}` builds a value of the empty struct. `SetTheme` stores it on the app settings. Every widget asks the settings for the current theme when it draws.
+
+The order matters. A widget reads colours while it is created, so a theme set after the buttons exists leaves those buttons on the old colours until something refreshes them. Set the theme first, then build.
+
+### Step 5: importance is a request, not a colour
 
 ```go
 add.Importance = widget.HighImportance
 ```
 
-`HighImportance` uses the primary colour. `DangerImportance` is for destructive actions. The theme decides what "high" looks like.
+A button does not know about orange. It has an importance level, and the theme decides what that level looks like. `HighImportance` maps to the primary colour. `MediumImportance` is the default. `DangerImportance` is for actions that remove something.
+
+This is why one line in `Color` changes every highlighted button, focus ring and selected row at once.
+
+### Step 6: the dialog needs a parent
 
 ```go
 dialog.ShowInformation("About Yomu", "M0 skeleton", w)
 ```
 
-A dialog needs a parent window. `w` is the parent. The dialog appears in front of it and blocks input to it until the user closes it.
+The first two arguments are the title and the message. The third is the window that owns the dialog. `w` is that window.
 
-## One colour, one place
+A dialog with `nil` as its parent has no place to appear. Some platforms draw it anyway, behind the window, where the user cannot see it. Pass the window.
 
-The accent is defined once. Every `HighImportance` button, focus ring and selected item uses it. If you later add a second accent, add one constant or one theme field. Do not scatter hex codes through the widgets.
+`ShowInformation` is one of four helpers: `ShowInformation`, `ShowError`, `ShowConfirm` and `ShowCustom`. The first two take a message. `ShowConfirm` takes a callback, because it has two buttons and one of them has to do something.
+
+### One accent, one place
+
+The hex value lives in `Color` and nowhere else. If a button needs the accent, it asks for `HighImportance`. If a border needs it, it asks for `ColorNamePrimary`. When the design changes, you edit one line and every use follows.
+
+Hex codes copied into `canvas.NewRectangle` calls in the screens break that rule. They do not follow dark mode, and they drift from the theme.
 
 ## Your turn
 
-1. Change the accent to a green: `0x3E, 0x7A, 0x5B`.
-   **Check:** the `Add series` button and the focus ring are green; other colours still match the default theme.
-2. Add a `Delete` button with `widget.DangerImportance`. `DangerImportance` is the theme's warning colour, used for destructive actions. Its callback opens `dialog.ShowError(errors.New("not yet"), w)`. Add `"errors"` to the imports.
-   **Check:** the Delete button uses the danger colour and opens an error dialog with the text `not yet`; closing it returns to the window.
-3. Run it in light and dark mode.
-   **Check:** body text and background stay distinct in both modes; the green accent remains visible.
+1. Change the accent to green: `R: 0x3E, G: 0x7A, B: 0x5B`. **Check:** `Add series` and the focus ring turn green, while the window background and text keep the default colours.
+2. Add a `Delete` button with `widget.DangerImportance`. Its callback calls `dialog.ShowError(errors.New("not yet"), w)`, and you add `"errors"` to the import block. **Check:** the button uses the danger colour, and clicking it opens an error dialog that says `not yet`.
+3. Move the four theme methods into a new file `theme.go` in the same folder, and keep `main.go` for the widgets. **Check:** `go build ./...` still passes and `main.go` no longer contains `yomuTheme`.
+4. Run the app in dark mode, then in light mode. **Check:** body text and background stay distinct in both, and the green accent is visible in both.
 
 ## Check your work
 
-- [ ] Only `ColorNamePrimary` is overridden.
-- [ ] `SetTheme` runs before the widgets are built.
-- [ ] The dialog receives `w` as its parent.
-- [ ] The Delete button uses `DangerImportance`, not `HighImportance`.
+- [ ] Only `ColorNamePrimary` returns your own colour.
+- [ ] `SetTheme` runs before the first widget is created.
+- [ ] Every dialog receives `w` as its parent.
+- [ ] `Delete` uses `DangerImportance`, not `HighImportance`.
 
 ## If it fails
 
-- **The text disappears in dark mode:** `Color` returns a fixed colour for every name. Pass other names to the default theme with the same variant.
-- **The dialog opens behind the window:** the parent is `nil` or the wrong window; pass `w`.
-- **The accent does not change:** `SetTheme` runs after the widgets are drawn. Set it first, or refresh every affected widget.
-- **`errors` is undefined:** add `"errors"` to the import block.
+- **Text vanishes in dark mode:** `Color` returns a fixed colour for every name. Return your own value for the primary name only, and pass the rest to the default theme.
+- **`cannot use yomuTheme{} as fyne.Theme`:** one of the four methods is missing or has a different signature. Compare each line with the lab.
+- **The dialog opens behind the window:** the parent is `nil`. Pass `w`.
+- **The accent does not change:** `SetTheme` runs after the widgets are built. Move it above `NewWindow`, or call `Refresh` on the affected widgets.
+- **`undefined: errors`:** the import block has no `"errors"`. Add it in the standard library group.
 
 ## Next
 

@@ -9,6 +9,14 @@ A merge has three separate steps. **Detection** finds candidates. **Planning** d
 
 Keep the plan visible before you apply it. The user must see the primary title, the chapters that will move, and the rows that will disappear. A merge is not a good place for a silent guess.
 
+## What you build
+
+Two rows can describe one series: one from a folder, one from a source, with titles that differ by case, spaces or punctuation. The reader sees two covers for one story and reads the wrong one.
+
+Merging is three steps, and mixing them is how data is lost. **Detection** groups rows that look the same. **Planning** chooses the row to keep and says what moves. **Applying** moves the chapters, tags and progress, then removes the other rows and saves once.
+
+The app file is `internal/library/store.go`. The lab builds a plan for two rows and prints the primary, the tags and the chapter total.
+
 ## Type this
 
 The lab finds three rows with the same normalized title and author. It keeps the row with the most chapters, unions the tags, counts the chapters, and applies the plan twice to show that the second apply changes nothing.
@@ -163,6 +171,28 @@ applied=1
 again=0
 ```
 
+## How it works
+
+### Step 1: the key folds everything a person ignores
+
+`norm` lower-cases, keeps letters, digits and spaces, turns punctuation into a space, and collapses runs. `blue-hour`, `Blue  Hour` and `BLUE HOUR` all become `blue hour`. A key built from the raw title groups almost nothing.
+
+### Step 2: the group needs a stable primary
+
+`BuildPlan` sorts the group before choosing. The primary is the row with the most chapters, and the ID breaks a tie. Without that rule, the row kept depends on map order, and a second merge in a fresh process keeps a different one.
+
+### Step 3: the plan is data
+
+`Plan` holds the primary, the IDs to remove, the merged tags and the chapter total. The reader sees the plan before anything changes. An automatic merge with no plan is a delete with no undo.
+
+### Step 4: only a group of two or more
+
+`len(group) < 2` returns `false`. A merge of one row is a no-op that still costs a save, and a plan with no `Remove` list hides the fact that nothing will change.
+
+### Step 5: apply moves, then saves once
+
+Chapters, tags and progress move to the primary ID, the other records are removed, and one `Save` writes the result. A save per step leaves a library with the chapters moved and the old rows still present if the process stops between them.
+
 ## Your turn
 
 Build detection first, then show the plan, then apply it. Do not merge automatically.
@@ -193,3 +223,7 @@ Build detection first, then show the plan, then apply it. Do not merge automatic
 - **Tags disappear after merge:** start with a set and union all rows; do not copy only the primary tags.
 - **The second apply deletes another row:** check that removed IDs are absent before returning zero, and never reuse the removal list as a delete list without validation.
 - **A failed save leaves half a merge:** save a backup first and restore it on error. Do not delete rows before the new state is written.
+
+## Next
+
+[Lesson 89 — Bookmarks and notes](89-bookmarks-and-notes.md)

@@ -3,11 +3,37 @@
 **Time:** 60 min
 **Builds on:** [Lesson 31 — The store save and queries](31-store-save-and-query.md). You need: `Store.Save`, the JSON file, and the rule that a crash must not erase the library.
 
+## What you build
+
+Lesson 31 gave the store a `Save` method that returns the bytes of `fileV1`. The next step writes those bytes to a path, and the obvious way is wrong.
+
+`os.WriteFile(path, data, 0o644)` opens the target and cuts it to zero length before it writes anything. For a few milliseconds the file on disk is empty. If the power goes off, the app crashes or the user kills the process in that window, the library is gone. The old contents are already destroyed, and the new contents never arrived.
+
+An **atomic write** removes that window. The program writes a temporary file next to the target, asks the operating system to put the bytes on disk, closes the file, and then renames the temporary file over the target. A rename inside one folder either has happened or has not. A reader sees the old file or the new one, never half of each.
+
+A second copy covers the other failure: a file that is complete but wrong, because a bug wrote bad JSON. The backup is the previous good version, kept as `<path>.bak`.
+
+The writer goes in `internal/library/store.go`. The paths come from Lesson 33.
+
 ## Type this
 
-`os.WriteFile` opens the target and truncates it before it writes. A crash between those steps leaves an empty file. An **atomic write** writes a temporary file, syncs it, closes it, then renames it over the target.
+Keep the crash window in view. The unsafe sequence is:
 
-This program saves two versions, keeps one backup, then corrupts the main file and loads the backup. In the app, the writer goes in `internal/library/store.go`.
+1. Open the target and cut it to zero bytes.
+2. Write the new bytes.
+3. Close the file.
+
+A crash between step 1 and step 2 leaves an empty file. A crash inside step 2 leaves a file that ends in the middle of a JSON object.
+
+The safe sequence writes to a name nobody reads, then swaps names:
+
+1. Create `library.json.tmp`.
+2. Write all the bytes.
+3. Call `Sync` so the bytes reach the disk, not only the cache.
+4. Close the file.
+5. Rename `library.json.tmp` to `library.json`.
+
+Three details make the swap work. The temporary file sits in the same folder as the target, because a rename across two filesystems can fail with `invalid cross-device link`. The file is closed before the rename, because Windows refuses to rename an open file. And `Sync` runs before the rename, because a rename that points at bytes still in a cache is not durable.
 
 ```go
 package main
@@ -86,10 +112,6 @@ func main() {
 }
 ```
 
-`Sync` asks the OS to put the bytes on disk. `Rename` is atomic on one filesystem: a reader sees the old file or the new file, never half. The backup is the previous good file.
-
-The `defer os.RemoveAll(dir)` runs when `main` returns. Do not print the temporary path; it changes on every run.
-
 ## Run this
 
 ```bash
@@ -104,24 +126,78 @@ backup: {"version":1}
 after corrupt: {"version":1} error: <nil>
 ```
 
+## How it works
+
+### Step 1: create the temporary file
+
+`os.Create(tmp)` makes an empty file or cuts an existing one to zero, and opens it for writing. It returns a file handle and an error. Every later call uses the handle, so an error here means nothing else can run.
+
+The name `library.json.tmp` is built from the target path. The two files always sit in the same folder. That is what makes the rename cheap and safe.
+
+### Step 2: write, sync, close
+
+`f.Write(data)` writes the bytes and reports how many it wrote. A short write with no error is possible on some devices, which is why the count is worth checking in a real store. For a file on disk, an error from `Write` is the case to handle.
+
+`f.Sync()` asks the operating system to flush the file to the device. Without it, the rename can finish while the bytes are still only in memory. A power cut then leaves a correctly named file with wrong or missing contents.
+
+`f.Close()` releases the handle. Its error is checked because a full disk can report the failure at close time, not at write time.
+
+Each failure path closes the file before it returns. That keeps the handle from leaking. The temporary file stays behind on purpose, and the next save overwrites it.
+
+### Step 3: rename over the target
+
+`os.Rename(tmp, path)` replaces the target in one step on the same filesystem. This is the moment the new library becomes visible. Before it, readers see the old file. After it, they see the new one.
+
+On Windows the rename fails if the target is open by another process. A retry loop or a short pause fixes it. The lesson keeps the single attempt so the failure is visible.
+
+### Step 4: keep the old file as a backup
+
+`save` reads the current file before it writes. If a file exists, its bytes go to `<path>.bak` through the same atomic writer. Then the new bytes go to the main path.
+
+The order matters. The backup is written first, so a crash during the backup leaves the main file untouched. A crash during the main write leaves a good backup and a temporary file.
+
+One backup is enough for the failure this course cares about: a single bad save. A store that keeps the last five files needs a numbered name and a cleanup rule.
+
+### Step 5: load prefers the main file
+
+`load` reads the main path and checks `json.Valid`. That function parses the bytes and returns `true` or `false` without building a value. It catches a truncated file in one call.
+
+When the main file is missing or invalid, the function tries the backup. When both fail, the error names both attempts: `main: ...; backup: ...`. A message that says only `permission denied` hides which file failed.
+
+The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped. A caller that needs the original uses `errors.Is` on the first error alone, which is why the message spells out both.
+
+### Step 6: the demo cleans up after itself
+
+`os.MkdirTemp("", "yomu-atomic-")` makes a new folder under the system temp folder. The name is different on every run.
+
+`defer os.RemoveAll(dir)` deletes the folder when `main` returns. That is why the program leaves no test files behind. The path is never printed, because it changes on every run and the output would stop matching.
+
+`os.WriteFile(path, []byte("{"), 0o644)` writes one broken brace on purpose. It plays the part of a crash that left half a JSON object. The next call recovers the backup.
+
 ## Your turn
 
-1. Add `LoadFrom(path) ([]byte, error)`. Read the main file and return it when it is valid JSON. **Check:** a normal save loads from the main file.
-2. If the main file is missing or invalid, read `path + ".bak"`. **Check:** after writing two versions and truncating the main file, the first version comes back.
-3. If both files are unusable, return an error that names both failures. **Check:** the message contains `main` and `backup`, not only `permission denied`.
-4. Add a test with a truncated main file and a good backup. **Check:** `go test` passes, and the test fails if you remove the backup read.
-5. In the app, call `writeAtomic` from `Store.Save`. **Check:** after a successful save, no `library.json.tmp` file remains.
+1. Add `Store.SaveTo(path string) error` that encodes the store and calls `writeAtomic`. **Check:** after a save, `library.json` exists and no `library.json.tmp` remains.
+2. Add `Store.LoadFrom(path string) error` that reads through `load` and decodes the result. **Check:** a normal save loads back, and a truncated main file loads the backup.
+3. Make `LoadFrom` return an error that names both files when the main file and the backup are unusable. **Check:** the message contains `main:` and `backup:`, and the app does not panic.
+4. Write a test with a good backup and a main file cut to one byte. **Check:** `go test ./internal/library` passes, and the same test fails when you remove the backup read.
+5. Print the file size after a save in the app's debug path. **Check:** the size is above zero, and a second save with the same data gives the same size.
 
 ## Check your work
 
-- [ ] The main file is tried first.
-- [ ] A truncated main file falls back to `.bak`.
-- [ ] Two bad files produce a clear error.
-- [ ] A successful save leaves no `.tmp` file.
+- [ ] The temporary file is created in the same folder as the target.
+- [ ] `Sync` and `Close` both run before `Rename`.
+- [ ] A truncated main file loads the backup with no error.
+- [ ] Two broken files produce a message that names both.
+- [ ] A successful save leaves no `.tmp` file behind.
 
 ## If it fails
 
-- **The backup is ignored:** check `json.Valid` on the main bytes before you return them.
-- **A truncated file returns `nil` data:** fall through to the backup; do not return the parse error at once.
-- **The `.tmp` file remains:** `os.Rename` failed or you skipped it; close and sync the file first.
-- **The test passes with no backup:** make the main file invalid without touching the backup, then assert the recovered bytes.
+- **`rename ...: invalid cross-device link`:** the temporary file is in the system temp folder. Create it beside the target with `path + ".tmp"`.
+- **The backup is ignored:** `json.Valid` runs on the main bytes but the result is not used. Return the bytes only when the check is true.
+- **`open library.json.tmp: permission denied`:** the folder is read-only for the user, or the app writes into the install folder. Use the user config folder from Lesson 33.
+- **The `.tmp` file stays after a save:** `os.Rename` failed, usually because the target is open on Windows. Close every reader before you save.
+- **The test passes with no backup:** the main file is still valid JSON. Cut it to one byte, then assert the recovered content.
+
+## Next
+
+[Lesson 33 — Settings and paths](33-settings-and-paths.md)

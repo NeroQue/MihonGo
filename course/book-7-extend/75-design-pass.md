@@ -11,6 +11,14 @@ That is the target, not a screenshot. Your covers and titles will differ. The sp
 
 This is a small design system, not a new screen. You pick the tokens once and every card uses them. A **token** is a named design value, such as `Ink` or `Gap`; the view reads the name, not a hard-coded hex string in every widget.
 
+## What you build
+
+Every screen works and the app looks like a prototype. A design pass is not a rewrite of the layout. It is a small set of decisions applied in one place: a background, a surface, one ink colour, one muted colour, one accent, one radius and one gap.
+
+The reason to do it at the end is that the theme needs every screen to exist. The reason to do it in one file is that a colour written in five screens drifts. `Theme` holds the values, `Light` and `Dark` return two sets, and the Fyne view converts hex strings once.
+
+The card is the second half. A card shows a title, one line of metadata, one badge and one progress bar. Two lines of metadata is the limit. The app files are `internal/ui/theme.go` and `internal/ui/card.go`.
+
 ## Type this
 
 ```go
@@ -119,6 +127,28 @@ Blue Hour
 OFFLINE
 ```
 
+## How it works
+
+### Step 1: a token is a name for a decision
+
+`Background`, `Surface`, `Ink`, `Muted` and `Accent` are **tokens**. A screen asks for `Ink` and does not know the hex value. A redesign changes five strings, not fifty call sites.
+
+### Step 2: light and dark are two values of one type
+
+`Light()` and `Dark()` return the same struct with different strings. The theme switch from Lesson 23 sets one value. An unknown name falls back to light, so a bad config shows a readable app instead of a blank window.
+
+### Step 3: the progress bar is text in the model
+
+`Card.Lines()` clamps the percent to `0..100`, rounds to ten cells and builds `[###-------]`. The model has no widget in it, so the bar can be tested and the view has one job: draw the string.
+
+### Step 4: the badge is a state, not a decoration
+
+`OFFLINE` appears only when the chapter files are on disk. A badge shown for every card stops meaning anything, and the reader loses the one signal that says "this works without a network".
+
+### Step 5: the focus ring is part of the theme
+
+A reader who uses the keyboard must see where the next key press goes. The ring needs a colour that contrasts with both surfaces, which is why task 4 checks it in both themes. A focus ring that disappears on the dark background makes the app unusable without a mouse.
+
 ## Your turn
 
 Make the model first, then look at the window.
@@ -142,3 +172,7 @@ Make the model first, then look at the window.
 - **Text disappears in dark mode:** the ink token is still the light value.
 - **A card shows a bar and a percentage:** remove one; keep the clearer one.
 - **The `OFFLINE` badge lies:** check the chapter path on disk, not the series title.
+
+## Next
+
+[Lesson 76 — Reading events](../book-8-measure/76-reading-events.md)

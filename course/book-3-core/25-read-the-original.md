@@ -1,21 +1,27 @@
 # 25. Build and run the original
 
 **Time:** 45 min
-**Builds on:** [Lesson 16 — Context and HTTP](../book-1-go/16-context-and-http.md). You need: a Go module, `go run`, and the habit of reading the first error.
+**Builds on:** [Lesson 16 — Context and HTTP](../book-1-go/16-context-and-http.md). You need: a Go module you can build, `go run`, and the habit of reading the first error.
+
+## What you build
+
+Every program you have written so far fits on one screen. A reader app does not. It has a window, a library, two online sources and a store, and the parts talk to each other. You need a picture of the whole before you add to it.
+
+The original MihonGo is a public repository. A **repository** is a project folder plus its full history, stored on a server so other people can copy it. You clone it, build it, run it, and use it for ten minutes. You do not copy its code.
+
+Nothing in `course/app` changes today. The app you are building keeps its own entry point at `cmd/yomu/main.go`. The original starts at `cmd/mihongo`. Two commands, one idea: a small `main` hands the work to packages.
+
+Reading a working program before you write your own is not cheating. You cannot judge a design you have never used. A reader that saves a chapter offline, then opens it with the network off, teaches you what the store must do long before you write one.
 
 ## Type this
 
-You will not copy its code into Yomu. You will read it. Put it in a separate folder so your `yomu` folder stays clean.
-
-## Before you clone
-
-Git is a version-control tool. It stores the history of a project and copies a project from one place to another. This is the first lesson that uses it, so check it now.
+Git is a version-control tool. It stores the history of a project and copies a project from one place to another. This is the first lesson that uses it, so check it first.
 
 1. Run `git --version` in the terminal.
-2. If the command is not found, install Git from [git-scm.com](https://git-scm.com/downloads), then open a new terminal.
-3. Run `git --version` again. You need a version number, not the word `command not found`.
+2. If the terminal says `command not found`, install Git from [git-scm.com](https://git-scm.com/downloads), then open a new terminal.
+3. Run `git --version` again. You need a version number, not an error.
 
-A public repository does not need an account. `git clone` copies the files and their history into the folder you name. It does not change the original. This is a network step. If the destination already exists, Git refuses; choose a new folder or remove the old copy yourself.
+A public repository needs no account. `git clone` copies the files and their history into the folder you name, and it leaves the original alone. Put the copy outside `code/yomu` so your own project stays clean.
 
 ```bash
 git clone https://github.com/NeroQue/MihonGo.git ~/code/mihongo-original
@@ -24,9 +30,7 @@ go mod download
 go build ./...
 ```
 
-`git clone` copies the repository. `go mod download` fetches its dependencies. `go build ./...` compiles every package. A silent build is a pass. If `git clone` asks for a username, check the URL; a public repository should not ask. If it asks for a password, stop and check that you typed the public URL, not a private one.
-
-If the build stops at a graphics header, install the Fyne requirements from [Lesson 17](../book-2-fyne/17-install-and-window.md). The original uses the same window toolkit.
+If `git clone` asks for a username, check the URL. A public repository does not ask. If it asks for a password, stop: the URL is private or mistyped.
 
 ## Run this
 
@@ -38,36 +42,58 @@ The first run creates a library folder and opens a window. Close the window to s
 
 ## See this
 
-This describes the result; it is not a literal terminal transcript. The build is silent, then the window opens.
+This describes the result. It is not a literal transcript, because a window is not terminal output.
 
 ```text
 no output from go build
 a window titled MihonGo opens
 ```
 
-The terminal may print log lines. The window is the proof. If the window does not open, read the first red line in the terminal; it names the missing library or the bad path.
+The terminal may print log lines. The window is the proof. If no window opens, read the first red line in the terminal. It names the missing library or the bad path.
 
-The course app has its own entry point in `cmd/yomu/main.go`. After the clone builds, compare the two commands: each starts the program and hands the work to packages. The original's command is `cmd/mihongo`; the reference app's entry point is `cmd/yomu/main.go`.
+## How it works
+
+### Step 1: `git clone` copies a folder and its history
+
+The URL is the source. `~/code/mihongo-original` is the destination. Git creates that folder, downloads every file at the latest commit, and keeps the history inside a hidden `.git` folder. If the destination already exists, Git refuses instead of mixing two projects.
+
+### Step 2: `go mod download` fills the module cache
+
+Open `go.mod` in the clone. It names the module and its dependencies, such as the window toolkit. The course module does the same thing. `go mod download` fetches those packages into one shared cache on your machine, so the next build does not need the network.
+
+### Step 3: `go build ./...` compiles every package
+
+The three dots mean "this package and all packages below it". A build prints nothing when it succeeds. Silence is the pass signal. This step catches a missing C compiler or a missing graphics header before you try to open a window.
+
+### Step 4: `go run ./cmd/mihongo` starts the app
+
+`go run` builds the named package and runs it. `main` in `cmd/mihongo` creates the library folder, then hands control to the window code. Everything after that is an event: a click, a scroll, a key press. Lesson 17 showed the same shape on a small scale.
+
+If the build stops at `Package gl was not found` or `X11/Xlib.h: No such file`, the graphics headers are missing. Install the packages from [Lesson 17](../book-2-fyne/17-install-and-window.md). Do not edit the original to work around a setup problem.
 
 ## Your turn
 
-Stop after each check before you move on.
-
-1. Check Git with `git --version`. Clone the public repository into `~/code/mihongo-original`, then run `ls` there. **Check:** `go.mod` and `cmd/mihongo` are in the folder.
-2. Run `go mod download`, then `go build ./...`. **Check:** the build exits without an error. If it stops at a graphics header, install the Lesson 17 packages; do not edit the original.
-3. Run `go run ./cmd/mihongo`. **Check:** a window titled `MihonGo` opens. Add one manga folder in the app.
-4. Close the app and open it again. **Check:** the folder is still in the library. Run `mkdir -p notes`, then write the three lines in `notes/build.md`: time, first window, one surprise.
+1. Run `git --version`. Clone the public repository into `~/code/mihongo-original`, then run `ls` there. **Check:** `go.mod` and `cmd/mihongo` are both in the folder.
+2. Run `go mod download`, then `go build ./...`. **Check:** the build exits with no error and prints nothing.
+3. Run `go run ./cmd/mihongo`. Add one manga folder in the app and open a chapter. **Check:** the folder appears as a cover, and the chapter opens.
+4. Close the app and open it again. **Check:** the folder is still in the library after the restart.
+5. Make `notes` and write `notes/build.md` with three lines: the time the build took, what the first window showed, and one thing that surprised you. **Check:** the file has three lines and the folder copy is still outside `code/yomu`.
 
 ## Check your work
 
 - [ ] `git --version` prints a version number.
-- [ ] `go build ./...` finishes silently in the cloned folder.
+- [ ] `go build ./...` finishes silently inside the clone.
 - [ ] The window opens and accepts one manga folder.
-- [ ] The folder is still there after a restart, and `notes/build.md` has three lines.
+- [ ] The folder survives a restart, and `notes/build.md` has three lines.
 
 ## If it fails
 
-- **`git: command not found`:** install Git, open a new terminal and run `git --version` again.
-- **`cannot find main module`:** run `pwd`; you are outside the cloned folder. `cd ~/code/mihongo-original` first.
-- **`Package gl was not found` or `X11/Xlib.h: No such file`:** install the Lesson 17 graphics packages. This is a setup error, not an app bug.
-- **`destination path already exists`:** choose a new folder for the clone. Do not clone into `~/code/yomu`.
+- **`git: command not found`:** install Git, open a new terminal, and run `git --version` again. The old terminal keeps the old `PATH`.
+- **`cannot find main module`:** run `pwd`. You are outside the clone. `cd ~/code/mihongo-original` and run the command again.
+- **`Package gl was not found` or `X11/Xlib.h: No such file`:** install the graphics packages from Lesson 17. This is a setup error, not an app bug.
+- **`destination path already exists`:** pick a new folder for the clone. Do not clone into `~/code/yomu`.
+- **The window opens but stays empty:** the library folder is empty. Add a folder with images in it, then restart the app.
+
+## Next
+
+[Lesson 26 — Map the original and write findings](26-map-and-findings.md)

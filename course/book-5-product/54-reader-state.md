@@ -3,6 +3,14 @@
 **Time:** 75 min
 **Builds on:** [Lesson 27 — Series and Chapter](../book-3-core/27-series-and-chapter.md). You need: a chapter with a page count.
 
+## What you build
+
+The reader shows one page at a time. The page number is the only state that matters, and every way of turning a page has to agree on it: a tap, an arrow key, a swipe and the progress bar.
+
+If each control changes the page number itself, four controls means four edge cases. A tap past the last page must stop. A swipe back at page zero must stop. A progress bar dragged to the end must not produce page 200 of 20.
+
+So the page lives in one `State`, and one function per movement returns the next state plus a `bool` that says whether the move happened. The screen decides what to do when the answer is `false`. The app files are `internal/reader/state.go` and `internal/reader/state.go`.
+
 ## Type this
 
 The reader is a state. `Next` and `Prev` change only the index. They do not draw, load or save.
@@ -77,6 +85,32 @@ prev: 0 true
 end: 4 false
 ```
 
+## How it works
+
+### Step 1: `State` is small and copyable
+
+`Index`, `Total` and `Dir` are plain values. `Next` and `Prev` take a state and return a new one, so there is no shared value to race with. Lesson 56 adds zoom and pan to the same struct, and the same shape keeps working.
+
+### Step 2: the `bool` is the important half
+
+`(State, bool)` answers two questions at once: where the reader is, and whether this press did anything. A caller that reads only the state cannot tell "moved to the last page" from "was already there". The screen uses the `bool` to ignore a tap at the end instead of repainting the same page.
+
+### Step 3: the guard comes before the change
+
+`if s.Index >= s.Total-1` returns the state unchanged. The comparison is against `Total-1` because indexes start at zero. An off-by-one here shows one page past the end, which is a blank screen and a bug report about missing pages.
+
+### Step 4: the loop proves termination
+
+The `for s.Index < s.Total-1` loop presses Next until the last page, then presses once more. The final print shows `4 false`: the index stops at four of five pages, and the end is a real, visible state rather than a stall.
+
+### Step 5: the reader does not open the next chapter
+
+Reaching the last page is not a chapter change. The chapter ID stays, and the screen decides whether to offer the next chapter. A state that opened the next chapter by itself would make a back gesture land in a different chapter than the one the reader was reading.
+
+### Step 6: `Dir` changes the meaning of a turn
+
+The direction is part of the state because a turn in a right-to-left book is not the same turn. Lessons 55 and 56 read this field and swap the pair order and the key mapping. The state carries the fact once, and every input reads it from there instead of keeping a second copy of the setting.
+
 ## Your turn
 
 The state moves the page; the screen decides what happens next.
@@ -99,3 +133,7 @@ The state moves the page; the screen decides what happens next.
 - **A zero-page chapter reports finished:** check `Total > 0` first; `Total-1` is `-1` otherwise.
 - **The chapter ID disappears:** copy the whole state in Next and Prev; do not build a new state from only the index.
 - **The reader jumps chapters by itself:** keep that decision in the screen, outside `Next` and `Prev`.
+
+## Next
+
+[Lesson 55 — Fit, spreads and webtoon](55-reader-fit-and-spread.md)

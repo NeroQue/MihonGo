@@ -1,33 +1,23 @@
 # 24. Background work and M0
 
 **Time:** 45 minutes.
+**Builds on:** [Lesson 23 — Theme and dialogs](23-theme-and-dialogs.md). You need: `yomuTheme`, the accent colour and the dialog parent rule.
 
-A window that freezes is worse than a slow window. A disk scan or a download must run off the UI goroutine. When it finishes, it must return to the UI goroutine before it touches a widget.
+## What you build
 
-You will add a status bar and a background load. Then you have M0.
+A window that freezes is worse than a slow window. A folder scan or a download takes time. While it runs, the window must still answer clicks and redraw.
 
-## The rule
+Fyne draws and handles events on one goroutine. A button callback already runs on it, so it may touch widgets. A goroutine you start with `go` does not run there. It must hand its result back before it touches a widget.
 
-Fyne 2.6 and newer use one goroutine for events and drawing. Your button callbacks already run on it. A goroutine you start does **not**.
+This lesson adds a status bar and a background load to the shell from Lessons 19 to 23. The shell then becomes **M0**: a window with a sidebar, a scrolling cover grid, one accent colour and work that does not block the screen. The helper for that work lives in `internal/work/pool.go`, and the screens live in `internal/ui/`.
 
-Use `fyne.Do` to run UI code on the right goroutine:
+## Type this
 
-```text
-go func() {
-    data := load() // no widgets here
-    fyne.Do(func() {
-        status.SetText(data)
-    })
-}()
-```
+The rule is short. Slow work goes in a goroutine. Every widget update goes back through `fyne.Do`.
 
-`fyne.Do` sends the function to the app goroutine and returns at once. `fyne.DoAndWait` waits for it. Use `Do` for a small update; use `DoAndWait` when the next line needs the result.
+`fyne.Do` takes a function and sends it to the app goroutine. It returns at once, so the caller keeps going. `fyne.DoAndWait` sends too, but waits for the function to finish; you need it only when the next line reads the result.
 
-The reference app's background work is in `internal/work/pool.go`; keep Fyne updates on the UI goroutine.
-
-## Type this: the whole M0 file
-
-This is the shell from Lessons 19–21 with a theme, a status bar and a background load. Compare it with your pieces. Type it; do not paste.
+This program is the whole M0 file. It has the theme from Lesson 23, the grid from Lesson 21, the screens from Lesson 20 and one background load. Type it, then compare it with your own pieces.
 
 ```go
 package main
@@ -149,100 +139,114 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go mod tidy
 go run .
 ```
 
-You should see:
+## See this
 
-- a 1200×800 window titled `Yomu`, centred;
-- a header with `Yomu` and an orange-red `Load covers` button;
-- a 220 px sidebar with `Library`, `Search` and `Settings`;
-- six cover cards in a scrolling grid;
-- a status bar at the bottom that says `Ready`.
-
-Click `Load covers`. The status changes to `Loading...`, the button disables, and after about a second it says `6 covers ready` and the button enables again. The window keeps responding during the wait. Click `Search` and `Settings` while it loads. The status updates when the load finishes, even on another screen.
-
-## Why it works
-
-```go
-load.Disable()
-status.SetText("Loading...")
+```text
+a 1200 by 800 window titled Yomu, centred
+header: Yomu on the left, Load covers on the right, orange-red
+sidebar: Library, Search, Settings
+centre: six cards in a grid that scrolls
+bottom: a status bar that says Ready
+click Load covers: Loading..., the button greys out
+after a second: 6 covers ready, the button is usable again
 ```
 
-Both calls run in the button callback, on the UI goroutine. They are safe.
+## How it works
+
+### Step 1: two containers that hold one screen
+
+```go
+content := container.NewStack()
+show := func(screen fyne.CanvasObject) {
+	content.RemoveAll()
+	content.Add(screen)
+	content.Refresh()
+}
+```
+
+`NewStack` holds objects on top of each other. Here it holds one: the current screen. `show` is a closure that keeps `content` from the function around it. It removes the old screen, adds the new one and asks for a redraw. `RemoveAll` is the line that stops screens from piling up.
+
+### Step 2: the sidebar has a background
+
+```go
+sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
+sideBG.SetMinSize(fyne.NewSize(220, 0))
+sidebar := container.NewStack(sideBG, container.NewPadded(nav))
+```
+
+`theme.Color` asks the current theme for a named colour, so the sidebar follows dark mode. A minimum height of zero means "as tall as the space allows". `NewStack` puts the buttons over the rectangle, and the buttons are the top layer, so they take the clicks.
+
+### Step 3: the header is a border with two cells
+
+```go
+header := container.NewPadded(container.NewBorder(nil, nil, title, load, nil))
+```
+
+`NewBorder` takes top, bottom, left, right and centre. The two `nil` values mean no top and no bottom. A border gives each child the full height of the row, which is why the label and the button line up. The outer `NewPadded` adds the margin.
+
+### Step 4: the status label belongs to the window
+
+```go
+status := widget.NewLabel("Ready")
+```
+
+The label is built once, outside `show`. It is not part of any screen, so it keeps its text when you move to another screen. A label rebuilt inside `show` would reset to `Ready` on every click and lose the result of the load.
+
+### Step 5: a goroutine, then the hand-back
 
 ```go
 go func() {
 	time.Sleep(800 * time.Millisecond)
-	fyne.Do(func() { ... })
+	fyne.Do(func() {
+		status.SetText("6 covers ready")
+		load.Enable()
+	})
 }()
 ```
 
-The goroutine does the slow work. Here the slow work is a sleep. In Book 3 it will be a folder scan. The goroutine does **not** touch a widget. It sends the update through `fyne.Do`.
+The callback runs on the app goroutine, so `load.Disable()` and `status.SetText` are safe. The `go` keyword starts a second goroutine. `time.Sleep` stands in for the scan that Book 3 will do, and that goroutine touches no widget.
 
-```go
-w.SetContent(container.NewBorder(header, status, sidebar, nil, content))
-```
+`fyne.Do` sends a function back to the app goroutine, where `load` and `status` live. That is the only place allowed to write to them.
 
-The Border has four edges here: header on top, status on the bottom, sidebar on the left, content in the centre. The status bar is a label with the theme padding? It sits at the bottom; the label's minimum height is small. You can wrap it in `container.NewPadded(status)` if you want a margin.
-
-## What M0 is
-
-M0 is not a reader yet. It is proof that you can build and run a real window with:
-
-- a layout that survives resizing;
-- working navigation;
-- a grid that scrolls;
-- a theme with one accent;
-- background work that does not freeze the UI.
-
-That is the foundation for Book 3, where the hard-coded covers become your folders.
+`var load *widget.Button` above the assignment looks odd. The closure needs the button, and the button needs the closure. The declaration breaks that circle. A short declaration inside the callback would make a second variable and fail to compile.
 
 ## Your turn
 
-1. Change the status text at startup to `Ready — 6 series`.
-   **Check:** the bottom bar shows that exact text before you click anything.
-2. Make the slow work two seconds.
-   **Check:** while the button says `Loading...`, click `Search`; the centre changes before the status returns to `6 covers ready`.
-3. Add a `History` nav button with a placeholder. Run it.
-   **Check:** `History` appears in the sidebar, opens its placeholder, and the status bar keeps working after you leave the library.
+1. Change the startup status to `Ready: 6 series`. **Check:** the bottom bar shows that exact text before you click anything.
+2. Make the slow work two seconds. **Check:** while the button reads `Loading...`, click `Search`; the centre changes at once and the status updates afterwards.
+3. Add a `History` button between `Search` and `Settings`, with a placeholder. **Check:** the sidebar reads Library, Search, History, Settings, and each button changes the centre.
+4. Give the title a larger text size from the theme. **Check:** the title is larger than the body text and still fits the header.
 
 ## Check your work
 
-- [ ] The startup status is `Ready — 6 series`.
-- [ ] The load takes about two seconds and the window responds during it.
-- [ ] `History` changes the centre content.
-- [ ] The status update still uses `fyne.Do`.
+M0 is a gate. Tick every box, or fix the one that fails.
+
+- [ ] The window opens at 1200 by 800, centred, titled `Yomu`.
+- [ ] The sidebar is 220 pixels wide and does not collapse.
+- [ ] Library, Search, History and Settings each change the centre.
+- [ ] The grid holds six cards and scrolls when the window is short.
+- [ ] `Load covers` disables itself, then enables again.
+- [ ] The status goes `Ready: 6 series`, then `Loading...`, then `6 covers ready`.
+- [ ] The window answers a click during the load.
+- [ ] `go build ./...`, `go vet ./...` and `gofmt -l .` all pass.
+- [ ] The terminal shows no Fyne warning.
 
 ## If it fails
 
-- **The window freezes for two seconds:** a widget call runs inside the goroutine. Move it into `fyne.Do`.
-- **The button stays disabled:** the `Enable` call is missing or never reached after an error.
-- **The status updates on the wrong screen:** that is allowed; the label belongs to the window, not the library screen. Check that you did not rebuild the status label on each screen change.
-- **`History` has no effect:** its callback calls `show` with a placeholder, just like `Search` and `Settings`.
-
-
-## Checkpoint — M0
-
-Tick every box:
-
-- [ ] The window opens at 1200×800, centred, titled `Yomu`.
-- [ ] The sidebar is 220 px and does not collapse.
-- [ ] `Library`, `Search`, `History` and `Settings` change the centre.
-- [ ] The grid has six cards and scrolls.
-- [ ] `Load covers` disables, then enables.
-- [ ] The status starts at `Ready — 6 series`, then shows `Loading...`, then `6 covers ready`.
-- [ ] The window stays responsive during the load.
-- [ ] The accent colour appears on the load button.
-- [ ] `go build ./...` succeeds, `go vet ./...` prints nothing and `gofmt -l .` prints nothing.
-- [ ] No Fyne warning appears in the terminal.
-
-If every box is ticked, Book 2 is finished. Book 3 turns the hard-coded covers into a real library.
+- **The window freezes for two seconds:** a widget call runs inside the goroutine. Move every widget line into `fyne.Do`.
+- **`undefined: load`:** the `var load *widget.Button` line is missing, so the closure cannot see the button.
+- **`load declared and not used`:** the assignment uses `:=` instead of `=`, which makes a second variable.
+- **The button stays grey:** `load.Enable()` is missing, or it runs before the work ends.
+- **The status resets on a screen change:** the label is created inside `show`. Create it once, outside.
+- **A panic about the wrong thread:** `fyne.Do` is missing around the update.
 
 ## Next
 
-[Book 3 — The reader's core](../book-3-core/README.md) starts with the original app. You will read it, not copy its code into Yomu. Then you will replace its data model with your own.
+[Lesson 25 — Build and run the original](../book-3-core/25-read-the-original.md) starts with the original app. You read it, then replace its data model with your own.

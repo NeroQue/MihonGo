@@ -7,6 +7,10 @@ A repository is an index file. The index lists the extensions it offers. Each en
 
 An index is not a plugin loader. It lists offers. The app checks each manifest and decides what to trust. The exact index and manifest fields are in [the extension format reference](../reference/extensions.md).
 
+## What you build
+
+An **index** is a JSON file with a version and a list of entries. Each entry names an extension and the URL of its manifest. The app fetches the index, validates it, and shows the entries. Installing one fetches the manifest and checks that its ID and version match.
+
 ## Type this
 
 ```go
@@ -210,6 +214,20 @@ installed: example 1.0.0
 source: Example Source
 ```
 
+## How it works
+
+### Step 1: the index carries its own version
+
+`Index.Version` must be `1`. The first field a reader checks is the format it is reading.
+
+### Step 2: a repeated ID is an error
+
+`seen[e.ID]` catches two entries for one extension. The app cannot tell which manifest is newer, so the file is refused. The URL check is the one from Lesson 71: http or https, with a host.
+
+### Step 3: the fetcher and the store stay small
+
+`FetcherFunc` lets a test pass a closure, and the real fetcher caps the body at two MiB. `Add`, `Remove`, `List` and `Save` use the temp file and rename from Lesson 32.
+
 ## Your turn
 
 One layer, one test.
@@ -235,3 +253,7 @@ One layer, one test.
 - **A failed install leaves a source behind:** save first, then register; roll the store back if registration fails.
 - **A removed source returns after restart:** save the removal, not only the in-memory list.
 - **The settings screen freezes:** fetch off the UI goroutine and apply the rows with `fyne.Do`.
+
+## Next
+
+[Lesson 73 — Search and chapters](73-use-an-extension.md)

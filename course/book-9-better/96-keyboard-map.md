@@ -9,6 +9,14 @@ The registry is data, not a chain of `if` statements. A registry is one table th
 
 In `course/app`, the key handler is `FromKey` in `internal/reader/input.go`. It turns a key name into an action. The model has no Fyne window; the screen model in `internal/ui/series.go` is where the help rows become text. Keep the registry in the reader package so tests can use it without a window.
 
+## What you build
+
+A shortcut is a promise: one key, one action, every time. With a chain of `if` statements the promise is checked by reading the code, and the first duplicate key silently wins.
+
+The **registry** is a table from key to binding. `Bind` refuses a duplicate key and says which action already owns it. `Help` lists every binding in key order, so the help panel is generated from the same table the reader presses.
+
+The app file is `internal/reader/input.go`. The lab binds four keys, tries a duplicate and prints the help table.
+
 ## Type this
 
 This program registers three actions and then tries to bind a fourth action to a key that is already taken. The failed bind is the important output. It names both actions, so the reader knows what to change.
@@ -100,6 +108,28 @@ Right | next | Next page
 Space | page-down | Page down
 ```
 
+## How it works
+
+### Step 1: the key is the map key, the action is the value
+
+`byKey map[string]Binding` makes the lookup one operation and the duplicate check one line. A slice of bindings needs a scan on every press and a second scan on every bind.
+
+### Step 2: a binding needs both halves
+
+`Action == "" || Key == ""` is refused. A binding with no action is a key that does nothing, and a binding with no key is an action the help table cannot show.
+
+### Step 3: the conflict message names both actions
+
+`%s conflicts with %s on %s` tells the reader what already uses the key. `duplicate key` alone leaves them to read the whole table and guess which one to rename.
+
+### Step 4: help is sorted by key
+
+`sort.Strings(keys)` gives one order, so the help panel does not reshuffle between builds. A map range would list the arrows in a different order on every render, which makes a screenshot of the help useless.
+
+### Step 5: the registry is data, not behaviour
+
+The registry stores strings and returns rows. It does not call the reader. That keeps the help panel and the key handler reading one source, and it lets a test prove every promise without a window or a key press.
+
 ## Your turn
 
 Wire the registry into the reader, one layer at a time. Stop at each check.
@@ -129,3 +159,7 @@ Wire the registry into the reader, one layer at a time. Stop at each check.
 - **The help panel order changes between runs:** you iterate over a map without sorting. Sort the keys before you build the rows.
 - **The test passes but the screen ignores the key:** the screen still calls `FromKey` directly or has its own switch. Make the screen call the registry lookup, and keep one direction helper in the reader package.
 - **A rebind removes the old key but not the old action:** delete the old key entry and insert the new one in the same validated step; do not keep two entries for one action.
+
+## Next
+
+[Lesson 97 — Command palette](97-command-palette.md)

@@ -1,16 +1,19 @@
 # 3. Your first program
 
 **Time:** 30 minutes.
+**Builds on:** [Lesson 2 — Install Go](02-install-go.md). You need: the `go` command and a module in `~/code/yomu`.
 
-A Go program is one or more text files. The computer cannot run the text directly. The Go compiler turns it into a binary file first.
+## What you build
 
-You will write the smallest program that prints a line.
+A Go program is a text file with a `.go` name. The computer cannot run that text. It needs a binary: a file of machine instructions the processor understands.
 
-The reference app's entry point is `cmd/yomu/main.go`; it has the same `package main` and `func main` shape.
+The `go` command does both jobs. `go run` compiles the text into a temporary binary and starts it. You see the output and nothing else.
+
+You write the smallest program that prints a word. Then you build a binary you can keep and run again. The file is `main.go`. The reference app starts at `cmd/yomu/main.go` and uses the same three parts.
 
 ## Type this
 
-Open your editor. Make a file called `main.go` inside `~/code/yomu`. Type exactly this:
+Open your editor and make a new file called `main.go` inside `~/code/yomu`. Type exactly this, including the tab before `fmt`:
 
 ```go
 package main
@@ -22,104 +25,125 @@ func main() {
 }
 ```
 
-Save the file.
+Every Go file has the same order. The package name comes first. Imports come next. Then the declarations, which in this file means one function.
 
-## Run it
-
-In the terminal, go to the folder and run:
+## Run this
 
 ```bash
 cd ~/code/yomu
 go run .
 ```
 
-The dot means "the package in this folder". You should see:
+## See this
 
 ```text
 Yomu
 ```
 
-That is a real program. It ran on your computer, not in a browser.
+## How it works
 
-## Build it
+### Step 1: the package name
 
-`go run` compiles and runs in one step. It does not leave a binary. To make a binary you can run again later:
+```go
+package main
+```
+
+A **package** is a group of files that compile together. The name `main` is special. It tells Go to make an executable program instead of a library. A program without it cannot start.
+
+### Step 2: the import
+
+```go
+import "fmt"
+```
+
+`fmt` is a package from the Go standard library. The standard library ships with Go, so you did not install it. `fmt` formats text and writes it to the terminal. The name is short for format.
+
+The quotes are part of the syntax. They say "this is a package path, not a name in this file".
+
+### Step 3: the function Go calls first
+
+```go
+func main() {
+```
+
+`func` starts a function. A **function** is a named block of code that does one job, and other code can run it by name.
+
+`main` is the name Go looks for. A program with `package main` needs exactly one `func main`. Go runs it when the program starts and exits when it ends.
+
+The empty parentheses mean the function takes no inputs. The brace `{` opens the body, and the matching `}` closes it.
+
+### Step 4: the print
+
+```go
+fmt.Println("Yomu")
+```
+
+Read it from the dot outwards. `fmt` is the package. `Println` is a function inside it. The dot reaches into the package to use that function.
+
+`"Yomu"` is an **argument**: a value you give to a function. The quotes make it a **string**, which is text. `Println` writes the text and moves to a new line.
+
+### Step 5: the dot on the command line
+
+```bash
+go run .
+```
+
+The dot means "the package in the current folder". Go reads every `.go` file there, compiles them, and runs the result.
+
+Without the dot, `go run` expects a file name: `go run main.go`. Both work here. The dot keeps working when the folder grows to several files.
+
+### Step 6: a binary you can keep
+
+`go run` throws its binary away. To keep one:
 
 ```bash
 go build -o yomu .
 ```
 
-On Windows:
+The `-o yomu` part names the output file. Run it with `./yomu` on macOS and Linux, or `.\yomu.exe` on Windows if you built with `-o yomu.exe`.
 
-```bash
-go build -o yomu.exe .
-```
+The binary does not need Go installed to run. It is the program.
 
-Run the binary:
+`go run` and `go build` both need the folder to hold a `go.mod` file. That file comes from Lesson 2. Without it the tool answers `go: go.mod file not found in current directory or any parent directory`.
 
-```bash
-./yomu
-```
+### Step 7: comments
 
-On Windows:
+A line that starts with `//` is a **comment**. Go ignores it. Use a comment to say why a line exists, not what it does. The code already says what it does.
 
-```powershell
-.\yomu.exe
-```
-
-The output is the same. The file `yomu` (or `yomu.exe`) is your program.
-
-## Why it works
-
-```text
-package main
-```
-
-Every Go file starts with a package name. `main` is special: it makes an executable program. Other package names make libraries.
-
-```text
-import "fmt"
-```
-
-`fmt` is a package in the standard library. It formats and prints text. You will use it in almost every lesson.
-
-```text
-func main() {
-```
-
-`func` starts a function. `main` is the function Go calls first. A program with `package main` must have exactly one `func main`.
-
-```text
-	fmt.Println("Yomu")
-```
-
-`Println` prints its arguments and moves to a new line. The dot means "the `Println` function inside the `fmt` package".
-
-The braces `{` and `}` mark the start and end of the function body. The tab before `fmt.Println` is indentation. Go does not need it, but every Go programmer uses it. `gofmt` will fix it for you.
-
-## Format the file
-
-Run:
+### Step 8: formatting
 
 ```bash
 gofmt -w main.go
 ```
 
-`gofmt` is the Go formatter. It changes spacing and indentation to the standard style. It does not change what the program does. Run it after every file you write.
+`gofmt` is the Go formatter. It fixes spaces, tabs and alignment to one standard. It does not change what the program does. Go programmers run it on every file, so every Go file in the world looks similar.
+
+`-w` means "write the file". Without it, `gofmt` prints the fixed text and leaves the file alone. `gofmt -l main.go` prints the name only when the file needs a change.
 
 ## Your turn
 
-1. Change `"Yomu"` to your own name. Run `go run .`. **Check:** the terminal prints your name.
-2. Add a second `Println` call that prints `a manga reader`. **Check:** `main` now has two `Println` calls inside its braces.
-3. Run it again. **Check:** the terminal prints two lines, and the second is `a manga reader`.
+1. Replace `"Yomu"` with your own name and run the program. **Check:** the terminal prints your name and no error.
+2. Add a second `fmt.Println` that prints `a manga reader`, on its own line inside `main`. **Check:** the program prints two lines, the second one exactly `a manga reader`.
+3. Run `gofmt -l main.go`. **Check:** it prints nothing, which means the file is already in the standard format.
+4. Build a binary with `go build -o yomu .` and run it. **Check:** `./yomu` prints the same two lines as `go run .`.
+5. Delete one closing quote in the second `Println` and run again. **Check:** the error names `main.go` and a line number; put the quote back.
+6. Add a comment line above `fmt.Println` that starts with `//` and run the program. **Check:** the output does not change, because Go ignores the comment.
 
-If you see `syntax error`, check the quotes and the braces. Every opening `{` needs a closing `}`. Every string needs two double quotes.
+## Check your work
 
-## Check
+- [ ] `go run .` prints your name and then `a manga reader`.
+- [ ] `./yomu` prints the same two lines as `go run .`.
+- [ ] `gofmt -l main.go` prints nothing.
+- [ ] You can name the function Go calls first, and the package that prints.
 
-1. What does `package main` mean?
-2. What is the difference between `go run .` and `go build`?
-3. Which command formats a Go file?
+## If it fails
+
+- **`syntax error: unexpected newline, expecting comma or )`:** a string is missing its closing quote, or a call is missing its closing parenthesis. Count the quotes on the line.
+- **`expected declaration, found fmt`:** a statement sits outside `func main`. Every `fmt.Println` line goes between the braces of `main`.
+- **`"fmt" imported and not used`:** the import is there but no code uses `fmt`. Add the `Println` call back or delete the import line.
+- **`go: no Go files in /home/you/code/yomu`:** you are in the wrong folder or the file has another name. Run `pwd` and `ls`, then rename the file to `main.go`.
+- **`permission denied` when you run `./yomu`:** the binary is not marked as runnable. Run `chmod +x yomu` and try again.
+- **`'.' is not recognized` in PowerShell:** use `.\yomu.exe` instead of `./yomu`.
 
 ## Next
 

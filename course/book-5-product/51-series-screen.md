@@ -3,6 +3,14 @@
 **Time:** 75 min
 **Builds on:** [Lesson 49 — The library screen](49-library-screen.md). You need: the list rendering pattern and the route that carries a series ID.
 
+## What you build
+
+The library screen opens a series. The series screen has one job: list the chapters of that series and offer the actions that make sense for it.
+
+The actions differ by origin. A local series has files on this disk, so Read is always available and Download has nothing to fetch. A remote series has no files yet, so Read must fetch pages and Download can save them for later. A single button list for both cases either offers a download that does nothing or hides a download the reader needs.
+
+The lab builds one local series and one remote series and prints both screens. `Rows` and `Actions` are pure functions of `State`, so the window code stays a thin layer. The app file is `internal/ui/series.go`, and the reader route it opens comes from Lesson 47.
+
 ## Type this
 
 One screen shows a local series and an online series. The state is the same. Only the actions differ. An **action** is one thing the reader can choose, such as Read or Download.
@@ -92,6 +100,28 @@ One Piece
 actions: [Read Download]
 ```
 
+## How it works
+
+### Step 1: `State` holds the series and its chapters
+
+`State` has the series plus the chapter list for that one series. A screen that also held the whole library would re-render every card when one chapter list changes. One screen, one series, one list.
+
+### Step 2: the row format names the number first
+
+`"%s. %s (%d pages)"` prints `1. Arrival (20 pages)`. The chapter number leads because a reader scans for the next chapter, not for a title they have already read. The page count is in the row so the reader knows the length before opening it.
+
+### Step 3: `Actions` reads one field
+
+`if s.Series.Remote` returns two buttons, and the default returns one. The condition lives in a function, not in the widget code, so a test can prove both cases without a window. A remote check scattered across three callbacks drifts the first time a fourth action appears.
+
+### Step 4: `fmt.Println` prints the slice
+
+`fmt.Println("actions:", local.Actions())` prints `[Read]` because a slice prints as its values in brackets. That is enough for the lab, and task 2 uses the exact same text as its check.
+
+### Step 5: Read needs a page, and zero is the honest one
+
+Task 3 wires Read with page `0`. Lesson 54 stores the last page, and Lesson 57 reads it. Starting at page zero now keeps the route honest: the reader opens the chapter and shows the first page, instead of opening a screen that waits for data it does not have.
+
 ## Your turn
 
 Test the two kinds of series and the two actions separately.
@@ -114,3 +144,7 @@ Test the two kinds of series and the two actions separately.
 - **Read opens no chapter:** pass the chapter ID and page 0 into the reader route. Lesson 57 adds saved progress later.
 - **Download freezes the window:** the callback is doing the network work. Put the page fetches in a worker and send progress back.
 - **The chapter order is wrong:** sort by the numeric sort key, not by the title string.
+
+## Next
+
+[Lesson 52 — Search debounce](52-search-debounce.md)

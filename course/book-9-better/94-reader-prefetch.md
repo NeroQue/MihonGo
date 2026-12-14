@@ -11,6 +11,14 @@ A cache key identifies one image completely. The key includes the series, the ch
 
 A context carries cancellation through the loader. The prefetcher checks the context before each page and returns as soon as it is canceled. The cache is bounded separately from the request limit. The request limit caps work in flight; the cache limit caps memory after the work returns. Both limits are needed.
 
+## What you build
+
+A page turn shows a blank frame while the next image loads. Loading every page when the chapter opens fixes that and costs memory for 200 images the reader may never see.
+
+**Prefetch** loads a few pages around the current one. The plan is a pure function: given the current page, the total and a look-ahead count, it returns the pages worth loading. A separate loader does the work, and a call budget stops it when the reader turns pages faster than the images arrive.
+
+The app file is `internal/reader/state.go` for the plan and `internal/reader/state.go` for the cache. The lab plans pages for the first, a middle, and the last page of a ten-page chapter.
+
 ## Type this
 
 ```go
@@ -126,6 +134,28 @@ cache blue/ch1/4=blue/ch1/4
 cache blue/ch1/5=blue/ch1/5
 ```
 
+## How it works
+
+### Step 1: the plan clamps at both ends
+
+`current < 1 || current >= total` returns no pages, and the look-ahead stops at `total`. A plan that asks for page 11 of 10 makes the loader request a page that does not exist, and the reader sees an error at the end of every chapter.
+
+### Step 2: the cache key names all three parts
+
+`Key{Series, Chapter, Page}` prints as `series/chapter/page`. A key of the page number alone returns chapter two's page three when the reader opens chapter three. The series is in the key because two sources can use the same chapter number.
+
+### Step 3: the budget is counted, not timed
+
+`if p.Calls >= p.Max { break }` stops after a fixed number of loads. A time-based limit depends on how fast the network is, and a slow connection then starts forty requests inside one second of wall time.
+
+### Step 4: the context ends stale work
+
+`ctx.Err()` is checked before each load. A page turn cancels the old context, and the loop returns at the next check. Without it, a fast reader queues work for pages they have already left.
+
+### Step 5: policy stays pure
+
+`Plan` takes three numbers and returns a slice of numbers. It imports no image package and no Fyne type. That is what makes the four cases in task 1 a table test, and it keeps the loader the only part that can hang.
+
 ## Your turn
 
 Keep the policy pure and the I/O outside it. The pure part is easy to test; the loader is the part that can hang or leak.
@@ -163,3 +193,7 @@ Keep the policy pure and the I/O outside it. The pure part is easy to test; the 
 - **The last page downloads the next chapter:** the plan does not know the last page. Return an empty plan when `current >= total`.
 - **The window freezes on a slow load:** the loader runs on the UI goroutine. Start it in the pool and deliver the result with `fyne.Do`.
 - **The race detector reports a map write:** the cache is shared without a mutex. Protect it, or keep one cache per reader session.
+
+## Next
+
+[Lesson 95 — Reader tone](95-reader-tone.md)

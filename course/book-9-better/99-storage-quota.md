@@ -9,6 +9,14 @@ This lesson uses a simple policy. Sum the bytes. If the total is over the quota,
 
 A **dry run** computes what would be removed without deleting it. The reader can read the list and the freed bytes before the real cleanup. The dry run and the real run must use the same snapshot; otherwise the list can describe a different disk state.
 
+## What you build
+
+A disk fills one chapter at a time. A **quota** is a byte limit for the download folder, and the app must reach it without deleting a chapter the reader is reading or downloading.
+
+The rule has three parts. `usage` sums the bytes on disk. `evict` picks the least recently used file that is not protected. `evict` stops when the total is under the quota or when nothing is left to remove.
+
+The app file is `internal/downloads/manager.go`. The lab evicts from three files and prints the names it removed and the bytes left.
+
 ## Type this
 
 The library uses 900 bytes with a quota of 500. One item is protected. The eviction pass removes the two older unprotected items and leaves the protected item. The output also shows that 700 bytes were freed.
@@ -92,6 +100,28 @@ remaining: [{blue-hour 200 3 true}]
 freed: 700
 ```
 
+## How it works
+
+### Step 1: usage counts regular files only
+
+A directory has a size on disk and no page in it. A temporary file is a download in progress. Counting either makes the total higher than the space the reader can free, and the quota then deletes chapters and still reports full.
+
+### Step 2: protected means protected
+
+`if item.Protected { continue }` skips the open chapter and the running download. Evicting the chapter on screen creates a page that fails to load while the reader looks at it, which is a worse bug than a full disk.
+
+### Step 3: the least recently used goes first
+
+The comparison uses `Used` and breaks a tie with `ID`. Without the tie-breaker, two files with the same time evict in map order, and the name in the report changes between runs. A stable rule makes the test possible and the behaviour explainable.
+
+### Step 4: the loop can end with nothing removed
+
+`candidate == -1` exits when every remaining file is protected. The quota is not reached, and the caller must say so. An unbounded loop on a protected set spins until the app is killed.
+
+### Step 5: measure, then delete
+
+Task 1 measures first, and the deletion follows. A version that deletes while it measures reports a total that is already falling, and the reader cannot tell what was there before the cleanup. One measurement, one visible number, then one pass.
+
 ## Your turn
 
 Measure first. Delete only after the measurement is visible.
@@ -122,3 +152,7 @@ Measure first. Delete only after the measurement is visible.
 - **Cleanup frees space but the quota is still exceeded:** the loop removes one item and stops. Recompute usage until it fits or no candidate remains.
 - **The app deletes a chapter that is open:** the open chapter ID is not passed to the manager. Add it to the protected set before cleanup starts.
 - **The displayed number is stale:** the settings screen caches the total. Recompute after each download or removal, or invalidate the cached value.
+
+## Next
+
+[Lesson 100 — Offline conflicts](100-offline-conflicts.md)

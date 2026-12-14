@@ -7,6 +7,14 @@ Progress says where you are now. It cannot tell you how much you read last week.
 
 An event is not a second library. It is a short log. The library stays the source of truth for series and chapters.
 
+## What you build
+
+Progress answers one question: where am I now. It cannot answer "how much did I read last week", because a save overwrites the previous page. The record that answers that question is a list of small events.
+
+An **event** is one reading session: which series, which chapter, how many pages, how many seconds, and when. Events are added, never edited. A report is then a function over the list. That direction matters: a summary written at save time can be wrong after an import or a clock change, while events can be recounted at any time.
+
+The lab creates three events, encodes them, and decodes them back with a fixed clock. The app file is `internal/domain/domain.go` for the type, and the library file gains one list.
+
 ## Type this
 
 ```go
@@ -69,6 +77,28 @@ saved 3 events
 loaded 3 events, 6 pages
 ```
 
+## How it works
+
+### Step 1: one event per session, not per page
+
+`Pages` and `Seconds` describe a session. An event per page turn would put thousands of rows in the file for one chapter and make every report read a large list. A session of two pages is enough to count pages and time.
+
+### Step 2: the JSON tags are stable names
+
+`json:"seriesID"` and the rest mirror the field names. The file is on disk for as long as the user keeps it, so a tag is a contract. Renaming a tag later makes old files decode with empty values and no error.
+
+### Step 3: validation runs at the boundary
+
+`Validate` rejects an empty series ID, an empty chapter ID, negative pages, negative seconds and a zero time. A negative count subtracts from a total, and a zero time lands in the year 1 bucket of every report. Both are cheap to reject and expensive to debug later.
+
+### Step 4: an empty list is not `nil`
+
+`Events` starts as an empty slice and a missing list decodes to an empty slice. `nil` and empty print the same and marshal differently: `null` and `[]`. A file written with `null` makes the next reader ask whether the list is missing or empty.
+
+### Step 5: the clock is an argument
+
+The lab passes a fixed time instead of calling `time.Now`. Every report in Lessons 77 to 80 takes the clock as an argument for the same reason: a test that depends on the real clock fails on the last day of a month, in a different time zone, or when the machine is slow.
+
 ## Your turn
 
 Run the check after each step before you move on.
@@ -98,3 +128,7 @@ Do not use `time.Now` inside the store. A test with a fixed clock must get the s
 - **An old library file fails to decode:** normalize a nil `Events` slice to an empty slice before you return.
 - **Events remain after `Delete`:** filter the event list by `SeriesID` in the same delete operation.
 - **The report changes between test runs:** remove `time.Now` from the store and pass a fixed `now` into `ReadingReport`.
+
+## Next
+
+[Lesson 77 — The statistics report](77-statistics-report.md)

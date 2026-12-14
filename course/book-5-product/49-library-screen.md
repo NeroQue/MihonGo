@@ -3,6 +3,14 @@
 **Time:** 75 min
 **Builds on:** [Lesson 48 — Library state and filter](48-library-state.md). You need: `apply`, the full list and the shown list.
 
+## What you build
+
+Lesson 48 gave you a state model with a full list, a shown list and an `apply` function. The model is right and nothing draws it. This lesson turns the model into rows on a screen.
+
+A screen that shows an empty grid while it loads looks broken, and a screen that shows the same empty grid when the folder has no images looks broken in a different way. The reader cannot tell the two apart. So the screen renders one of four states, and each state has its own sentence.
+
+The function that decides the sentences is `render`. It takes a `State` and returns lines. No Fyne type appears in it, which means you can test all four states in a terminal before you open a window. The window code in `internal/ui/library.go` becomes a loop that turns each line into a row.
+
 ## Type this
 
 One state goes in. A list of rows comes out. The function never fetches and never reads a widget.
@@ -96,6 +104,28 @@ Blue Hour (3 unread)
 No match for zzz
 ```
 
+## How it works
+
+### Step 1: `Status` is a small set, not a string
+
+`Status` is an `int` with four named values. A string such as `"loading"` accepts any typo, and the compiler cannot help. The `switch` in `render` lists three states and then falls through to the ready case, so a new status value forces you to visit this function.
+
+### Step 2: `Idle` and "no match" are different sentences
+
+`Idle` means no folder has been added yet, and the screen asks for one. `No match` means folders exist and the query hid them, so the reader should clear the query. One sentence for both cases sends the reader looking for a setting that is not the problem.
+
+### Step 3: the loading state replaces the list
+
+`Loading` returns a single line, so the old rows leave the screen while a scan runs. A list that keeps stale rows under a spinner shows series that may already be gone. One line costs nothing and cannot lie.
+
+### Step 4: the error carries the reason
+
+`"Could not load: " + s.Err` puts the store's message on screen. `permission denied` tells the reader which folder to fix. `Could not load` alone tells them nothing, and they will restart the app and meet the same error.
+
+### Step 5: rows are built from the shown list
+
+The loop reads `s.Shown`, not `s.All`. Sorting and filtering already happened in `apply`, so the screen has one job. The `make` call reserves the exact length, and `(%d unread)` prints a count that comes from the same record as the title.
+
 ## Your turn
 
 The model has four states: `Idle` means no folder yet, `Loading` means a scan is running, `Ready` means rows can show and `Failed` carries an error. The model already knows how to render each state.
@@ -118,3 +148,7 @@ The model has four states: `Idle` means no folder yet, `Loading` means a scan is
 - **The Open button opens the wrong series:** capture the row value inside the callback. Do not use the loop variable after the loop ends.
 - **Every state says `No match`:** check `Status` before you check the length of `Shown`.
 - **The list does not update after a filter:** call `Refresh` after you replace `Shown`.
+
+## Next
+
+[Lesson 50 — Continue reading and async load](50-continue-and-async.md)

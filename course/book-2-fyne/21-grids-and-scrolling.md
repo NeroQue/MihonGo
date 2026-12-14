@@ -1,14 +1,25 @@
 # 21. Grids and scrolling
 
 **Time:** 45 minutes.
+**Builds on:** [Lesson 20 — State and screens](20-state-and-screens.md). You need: the `content` stack, the `show` closure and the three sidebar buttons.
 
-A library is a grid of covers. The grid must wrap when the window is narrow, and scroll when it is short. `GridWrap` places fixed-size cells and starts a new row when the next cell does not fit. `VScroll` gives a tall child a viewport and a vertical scroll bar. Fyne has both containers built in.
+## What you build
 
-The reference app supplies rows from `internal/ui/library.go`; the Fyne grid draws them.
+Lesson 20 ended with a window that swaps the centre of the screen. The centre still shows one line: `Your series appear here.` A real library shows covers, many of them, side by side.
+
+Covers do not fit every window. At 900 pixels wide you may fit four cards in a row. At 500 pixels you fit two. The row has to wrap when the window narrows. The window can also be shorter than the covers. Then the covers must scroll instead of being cut off at the bottom edge.
+
+The lab builds that grid: six covers, a fixed card size, wrapping and a scroll bar. The same code goes into `internal/ui/library.go`, the file that supplies the rows your library draws.
+
+Two Fyne containers do the work. `GridWrap` places cells of one fixed size and starts a new row when the next cell does not fit. `VScroll` gives a tall child a viewport and a vertical scroll bar.
 
 ## Type this
 
-Replace `main.go` with this:
+A **container** is an object that holds other objects and decides where they go. `container.NewVBox` from Lesson 20 is one. It stacks its children top to bottom and gives each its natural height.
+
+`GridWrap` is a container too. It takes a cell size and a list of children. Each child gets exactly that cell, no more. The container fits as many cells in a row as the width allows, then moves to the next row. Nothing stretches.
+
+The lab puts six cards in that grid, then puts the grid inside a scroll container. Type it into `main.go` and replace what is there.
 
 ```go
 package main
@@ -61,62 +72,134 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see six cards in a grid. Make the window narrower: the grid uses fewer columns. Make it shorter: a scroll bar appears.
+## See this
 
-## Why it works
-
-```go
-container.NewGridWrap(fyne.NewSize(200, 260), tiles...)
+```text
+a 900 by 600 window titled Yomu
+six cards in a grid, three across
+narrow the window: two across, then one
+make it short: a scroll bar appears on the right
 ```
 
-`GridWrap` uses a fixed cell size. It puts as many 200×260 cells in a row as fit, then wraps to the next row. The cards do not stretch; every cover keeps the same size.
+## How it works
 
-`tiles...` passes a slice to a variadic function. It is the same as typing every tile as a separate argument.
-
-```go
-container.NewVScroll(grid)
-```
-
-`VScroll` gives the grid a viewport. If the grid is taller than the window, the user can scroll. The grid keeps its natural height; the scroll container does not squash it.
+### Step 1: one cover has four values
 
 ```go
-art := canvas.NewRectangle(c.colour)
-art.SetMinSize(fyne.NewSize(150, 170))
-return widget.NewCard(c.title, c.author, art)
+type cover struct {
+	title  string
+	author string
+	colour color.Color
+}
 ```
 
-The rectangle is the cover art for now. It has no content, so `SetMinSize` gives it a size. `NewCard` adds the title and author around it.
+`cover` is a struct, the record type from Lesson 8. It groups the three values that describe one series: the title, the author and a colour that stands in for the art.
 
-A real cover is an image. Lesson 22 replaces the rectangle with one.
+The field names start with a lower-case letter, so they are private to this package. That is fine here. Nothing outside `main.go` reads them.
+
+`color.Color` is an interface, so any colour type fits the field. `color.NRGBA` is one: four numbers for red, green, blue and alpha, where alpha is how solid the colour is. `A: 0xFF` is fully solid.
+
+### Step 2: the list holds six of them
+
+```go
+var covers = []cover{
+	{"Blue Hour", "A. Writer", color.NRGBA{...}},
+	...
+}
+```
+
+This is a slice literal. The type is `[]cover`, a list of `cover` values. Inside the braces, each line is one value. You can leave the field names out when you give every field in order, which is why each entry is a plain list of three values.
+
+The list sits at package level, outside `main`. It is the stand-in for your real library. In Book 3 these six become the series folders on your disk.
+
+### Step 3: one function turns a cover into a card
+
+```go
+func coverCard(c cover) fyne.CanvasObject {
+	art := canvas.NewRectangle(c.colour)
+	art.SetMinSize(fyne.NewSize(150, 170))
+	return widget.NewCard(c.title, c.author, art)
+}
+```
+
+The function takes one `cover` and returns one `fyne.CanvasObject`. That return type means "anything Fyne can draw". The caller does not need to know it is a card.
+
+`canvas.NewRectangle(c.colour)` makes a filled rectangle. It has no content of its own, so its size would be zero. `SetMinSize` sets the smallest size it may take. Without that line the card collapses around a blank shape.
+
+`widget.NewCard` puts the title above the art and the subtitle below it. The third argument is the content.
+
+The rectangle is a placeholder. Lesson 22 replaces it with a real image.
+
+### Step 4: the loop builds the child list
+
+```go
+tiles := make([]fyne.CanvasObject, 0, len(covers))
+for _, c := range covers {
+	tiles = append(tiles, coverCard(c))
+}
+```
+
+`make` creates an empty slice with room for six values, so `append` does not have to grow it. The capacity is a hint, not a limit.
+
+The loop visits each cover. The blank identifier `_` throws away the index, because this loop uses only the value. `append` adds one card to the end of the list.
+
+The result is a slice of six objects, ready for the grid.
+
+### Step 5: the grid wraps by itself
+
+```go
+grid := container.NewGridWrap(fyne.NewSize(200, 260), tiles...)
+```
+
+The size is the size of one cell, not of the grid. `GridWrap` divides the available width by 200 and puts that many cells in each row. At 900 pixels wide with padding, that is three or four.
+
+The `...` after `tiles` spreads the slice into separate arguments. `NewGridWrap` is variadic: it accepts any number of objects, but not a slice. The three dots are the difference between `one, two, three` and a list that holds them.
+
+The last row may have fewer cells. Each cell stays 200 by 260, so a card never stretches to fill the gap.
+
+### Step 6: the viewport gives it room
+
+```go
+scroll := container.NewVScroll(grid)
+```
+
+`VScroll` puts its child in a viewport. The viewport is the window onto the content. If the grid is taller than the viewport, a scroll bar appears and the wheel moves the content. If the grid is shorter, no bar appears.
+
+The scroll container asks the grid for its minimum height and keeps it. The grid is not squashed to the window, so no row is lost.
+
+### What changes when you resize
+
+Width decides the number of columns. Height decides whether the bar appears. Both decisions happen again on every resize, because `GridWrap` measures the space it was given and lays the cells out from scratch.
+
+A `container.NewGrid` would behave differently. That one divides the width into equal columns and stretches each child to fill its column. Covers would change shape with the window, which is why this lesson uses `GridWrap`.
 
 ## Your turn
 
-1. Add two more covers to the slice.
-   **Check:** the grid shows eight cards, and the two new titles are the last two in reading order.
-2. Change the cell size to `240, 300`.
-   **Check:** each card is wider and taller, and the grid shows fewer columns at the same 900 px window width.
-3. Run it and make the window narrow and short.
-   **Check:** when three cells no longer fit, the third card moves to the next row; when the grid is taller than the window, a scroll bar appears.
+1. Add two more covers to the slice in `main.go`. **Check:** the grid shows eight cards, and the two new titles follow `Gold Field` in reading order.
+2. Change the cell size to `240, 300`. **Check:** at the same 900 pixel width the grid shows fewer columns, and every card is the same larger size.
+3. Move `tiles`, the grid and the scroll into a function `libraryScreen() fyne.CanvasObject` that returns the scroll, then call it from `main`. **Check:** the window looks the same, and `main` is shorter by six lines.
+4. Narrow the window until one column is left, then make it 300 pixels tall. **Check:** one card per row, no card overlaps another, and a scroll bar appears while the wheel still moves the grid.
 
 ## Check your work
 
-- [ ] The slice has eight covers.
-- [ ] The cell size is `240, 300`.
-- [ ] The grid wraps instead of clipping at the right edge.
-- [ ] The vertical scroll bar appears only when the grid is taller than the window.
+- [ ] The slice holds eight covers, each with a title, an author and a colour.
+- [ ] The grid uses `GridWrap`, not `Grid`.
+- [ ] The grid sits inside `VScroll`.
+- [ ] Every card has the same size, at every window width.
 
 ## If it fails
 
+- **`cannot use tiles (variable of type []fyne.CanvasObject) as fyne.CanvasObject`:** the three dots are missing after `tiles`.
+- **`declared and not used: c`:** the loop body does not use the value. Use `coverCard(c)` or change the loop to use the index.
 - **The last cards are cut off:** the grid is not inside `NewVScroll`.
-- **The grid stretches the cards:** you used a layout that expands children; `GridWrap` keeps the cell size fixed.
-- **Only one column appears:** the window is narrower than one cell plus its padding. Widen it or reduce the cell width.
-- **The scroll bar never appears:** the grid is being squeezed to the viewport height instead of keeping its natural height.
+- **All cards stretch to the window width:** you used `container.NewGrid`; switch to `NewGridWrap` with a fixed size.
+- **Only one column appears in a wide window:** the cell width is larger than the space left after padding. Lower the width or the padding.
 
 ## Next
 

@@ -1,14 +1,19 @@
 # 11. Files
 
 **Time:** 40 minutes.
+**Builds on:** [Lesson 10 — Packages](10-packages.md). You need: the `library` package with `Chapter` and `Series`, and a `main.go` that imports it.
 
-A program that forgets everything when it stops is a demo. A reader must remember your library. The first step is a file: write text, read it back.
+## What you build
 
-The app writes and reads its library file in `internal/library/store.go`.
+Close the program and everything it held is gone. A reader who adds a series, closes the window and opens it again must find the series there.
+
+Memory cannot do that. A **file** can. A file is a named block of bytes on the disk, and it survives the program that wrote it.
+
+This lesson writes one line of text to a file and reads it back. Book 3 stores the whole library the same way, in `internal/library/store.go`, which calls `os.WriteFile` and `os.ReadFile` on a path from Lesson 33.
 
 ## Type this
 
-Replace `main.go` with this:
+Replace `main.go` with this program:
 
 ```go
 package main
@@ -37,41 +42,51 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 Chapter 1: Arrival
 ```
 
-A new file, `chapter.txt`, is now in `~/code/yomu`. Open it in your editor. It holds the same text.
+A new file called `chapter.txt` sits next to `main.go`. Open it in your editor. It holds the same line.
 
-## Why it works
+## How it works
+
+### Step 1: the path is where you stand
 
 ```text
 path := "chapter.txt"
 ```
 
-A path is text. `"chapter.txt"` is a **relative path**: the file in the folder where you run the program. It is not the folder of `main.go`; it is the folder of the running process. Keep the terminal in `~/code/yomu`.
+This is a **relative path**: a file in the folder where you started the program. It is not the folder that holds `main.go`.
+
+Go looks for the file in the **working directory**, the folder your terminal is in when you type `go run .`. Keep the terminal in `~/code/yomu`. Run the program from your home folder and `chapter.txt` appears there instead, with no error to warn you.
+
+An **absolute path** names the whole way from the disk root, such as `/home/you/code/yomu/chapter.txt`. The store uses one of those, built from your settings folder, because a user runs the app from a shortcut with no useful working directory.
+
+### Step 2: a file holds bytes, not text
+
+`os.WriteFile` wants bytes. `[]byte(text)` converts the string into a slice of bytes, one per character for plain ASCII. `string(data)` converts the other way.
+
+The types force the step and that is useful. A file has no idea whether its bytes are text, JSON or a PNG image. `os.ReadFile` returns `[]byte` every time, and the program decides what the bytes mean. Lesson 12 decides they are JSON.
+
+### Step 3: the third argument is a permission
 
 ```text
 os.WriteFile(path, []byte(text), 0o644)
 ```
 
-`os.WriteFile` takes three things:
+`0o644` is an **octal** number, a base-8 way to write three permission groups: owner, group, everyone. `6` is read and write. `4` is read only. So the owner can read and write this file, and other users can read it.
 
-1. The path.
-2. The **bytes** to write.
-3. The permission bits.
+Folders use `0o755`, where the `5` adds the right to enter the folder. Windows ignores most of these bits; the call still works. Use `0o644` for files and stop thinking about it until Book 6 packages the app.
 
-A file holds bytes, not text. `[]byte(text)` converts the string to bytes. `string(data)` converts bytes back to text.
-
-`0o644` is an **octal** number. It means: the owner can read and write; other users can read. `0o755` is for folders: the owner can read, write and enter. Windows ignores most of these bits, but the code still works. Use `0o644` for files.
+### Step 4: every write can fail
 
 ```text
 if err != nil {
@@ -80,40 +95,60 @@ if err != nil {
 }
 ```
 
-Writing can fail: a read-only folder, a full disk, a bad path. Go returns an error. Check it before you continue. `return` in `main` stops the program.
+A write fails when the folder is read-only, the disk is full, or the path points at a folder that does not exist. Go does not panic. It returns an `error` value, and the program keeps going unless you stop it.
+
+`return` inside `main` ends the program. That is the point: without it, the next line reads a file that was never written and the terminal shows a second, confusing error.
+
+The `"write:"` prefix is a label for the reader of the output. Without it, two different errors look alike.
+
+### Step 5: reading it back
 
 ```text
 data, err := os.ReadFile(path)
 ```
 
-`ReadFile` returns the bytes and an error. Read the bytes into `data`. The program does not know the file is text; it only knows bytes.
+`ReadFile` returns the bytes and an error. It reads the whole file into memory in one call. That is fine for a library file of a few megabytes and wrong for a video.
 
-`fmt.Print(string(data))` prints the text without adding another new line. The file already ends in `\n`.
+`fmt.Print(string(data))` writes the text with no extra newline. The file already ends with `\n` from the string you wrote. `fmt.Println` would add a second newline and leave a blank line at the end.
 
-## A missing file is not always an error
+### Step 6: a missing file is a value, not a crash
 
-This experiment is meant to fail. Add these two lines for one run:
+Add these two lines at the end of `main` and run it once:
 
 ```text
-data, err := os.ReadFile("missing.txt")
-fmt.Println(len(data), err)
+missing, err := os.ReadFile("missing.txt")
+fmt.Println(len(missing), err)
 ```
 
-You should see `0 open missing.txt: no such file or directory`. **Check:** the length is `0` and the error says the file does not exist. A new reader has no library file yet, so the program must treat a missing file as "start empty," not as a crash. Lesson 12 checks the error with `os.IsNotExist` / `errors.Is`.
+```text
+0 open missing.txt: no such file or directory
+```
+
+The length is `0` and the error says the file is not there. On Windows the tail of the message reads `The system cannot find the file specified.`; the shape is the same.
+
+This matters for the first run of the reader. There is no library file yet, and that is normal, not an error to show the user. The store in Book 3 checks `errors.Is(err, os.ErrNotExist)` and starts with an empty library when it is true.
 
 ## Your turn
 
-1. Change the text to two chapters, each on its own line. **Check:** the source string has two `\n` separators.
-2. Write the file again. **Check:** the program exits `0` and `chapter.txt` exists.
-3. Read it and print it. **Check:** the terminal prints both chapter lines and no extra blank line.
+1. Change the text to two chapters, each ending in `\n`. **Check:** the terminal prints two lines and no blank line after them.
+2. Write the file twice in one run, the second time with different text. **Check:** `chapter.txt` holds the second text, because a write replaces the whole file.
+3. Point the read at `missing.txt` instead of `path`. **Check:** the program prints `read: open missing.txt: no such file or directory` and does not crash.
+4. Write to `data/chapter.txt` when the folder `data` does not exist. **Check:** the program prints `write: open data/chapter.txt: no such file or directory` and never reaches the read.
 
-The `\n` is the new line. A second line is `"Chapter 1: Arrival\nChapter 2: The Long Road\n"`.
+## Check your work
 
-## Check
+- [ ] `chapter.txt` exists, and its content matches the string in the program byte for byte.
+- [ ] The terminal shows one line, not two.
+- [ ] Both writes and reads check `err` before they use the result.
+- [ ] The failed write stops the program before the read runs.
 
-1. What is the difference between a string and a byte slice?
-2. What does `0o644` mean?
-3. Why must you check the error from `os.WriteFile`?
+## If it fails
+
+- **`write: open chapter.txt: permission denied`:** the folder is read-only, or another program holds the file. Write to your home folder to prove the code is fine.
+- **A blank line after the text:** the string and `fmt.Println` both add a newline. Use `fmt.Print` or drop `\n` from the string.
+- **`data/chapter.txt` not found:** `os.WriteFile` does not make folders. Create them with `os.MkdirAll` first.
+- **`no new variables on left side of :=`:** both names on the left already exist in this function. Use `=` for the second assignment, or a new name.
+- **The file appears somewhere else:** the path is relative to the working directory. Run `pwd` in the terminal and check where you are.
 
 ## Next
 

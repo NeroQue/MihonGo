@@ -1,14 +1,21 @@
 # 7. Slices and loops
 
 **Time:** 40 minutes.
+**Builds on:** [Lesson 6 — If and errors](06-if-and-errors.md). You need: a function that returns a value, and a loop-free `main` that prints.
 
-A **slice** is an ordered list of values of one type. A **loop** visits every item in the list. A reader needs both: a chapter list, a page list, a list of search results.
+## What you build
 
-The app's `internal/library/store.go` returns slices of series, chapters and progress.
+Until now every value had its own name: `title`, `pages`, `first`. That works for one chapter. A series has fifty.
+
+A **slice** is an ordered list of values of one type. A **loop** visits each item in the list. Together they replace the copy and paste that a list of fifty chapters would need.
+
+This lesson adds three things: a slice of chapter titles, a loop that numbers them, and an empty slice that grows with `append`.
+
+The app's `internal/library/store.go` returns slices of series, chapters and reading progress. Its screens loop over those slices to draw rows.
 
 ## Type this
 
-Replace `main.go` with this:
+The square brackets come before the type: `[]string` is a slice of strings, `[]int` a slice of numbers.
 
 ```go
 package main
@@ -30,13 +37,13 @@ func main() {
 }
 ```
 
-Run it:
+## Run this
 
 ```bash
 go run .
 ```
 
-You should see:
+## See this
 
 ```text
 3
@@ -46,65 +53,136 @@ You should see:
 [First Light Night Train]
 ```
 
-## Why it works
+## How it works
 
-```text
+### Step 1: a slice keeps the order
+
+```go
 chapters := []string{"Arrival", "The Long Road", "Home"}
 ```
 
-`[]string` is a slice of strings. The values go between braces. The order is the order you type.
+The values sit between braces, separated by commas. The slice keeps them in the order you typed. Ask for the first item and you get `"Arrival"`, not `"Home"`.
 
-`len(chapters)` returns the number of items. Here it is `3`.
+A slice is not a struct. It has no field names. Position is the only thing that identifies an item, so order is part of the data.
 
-```text
-for i, title := range chapters {
+### Step 2: `len` counts the items
+
+```go
+fmt.Println(len(chapters))
 ```
 
-`for ... range` visits each item. On each pass:
+`len` is a built-in function. It returns the number of items, here `3`. You will use it again to test for an empty list: `if len(chapters) == 0`.
 
-- `i` is the **index**: `0` for the first item, `1` for the second, and so on.
-- `title` is the value at that index.
+Counting from the outside is safer than remembering a number. Add a chapter and `len` follows.
 
-`i+1` is printed because people count from 1, but Go counts from 0.
+### Step 3: `range` gives two values per pass
 
-```text
+```go
+for i, title := range chapters {
+	fmt.Printf("%d. %s\n", i+1, title)
+}
+```
+
+`for ... range` visits every item, in order. On each pass it gives two values:
+
+- `i`, the **index**, which is the position of the item;
+- `title`, the value at that position.
+
+The loop body runs three times here, once per chapter. When the slice ends, the loop stops by itself. There is no counter to update and no condition to get wrong.
+
+### Step 4: people count from 1, Go counts from 0
+
+The first index is `0`. The second is `1`. That is why the printed number is `i+1`: the reader wants chapter 1, not chapter 0.
+
+Two consequences follow. The last item is at `len(chapters)-1`. And a slice with three items has valid indexes `0`, `1` and `2`. Asking for `chapters[3]` is an error, and Go stops the program with `index out of range [3] with length 3`.
+
+### Step 5: `append` returns a new slice
+
+```go
 titles := []string{}
 titles = append(titles, "First Light")
 ```
 
-`[]string{}` makes an empty slice. `append` adds one item and returns the new slice. You must assign the result back to the variable. This is a common mistake:
+`[]string{}` makes an empty slice. It is not `nil`, but both have length zero and both can be appended to.
 
-```text
-append(titles, "First Light") // wrong: the result is thrown away
+`append` does not change `titles` in place. It returns a slice that includes the new item, and you must store that result. This line throws the result away:
+
+```go
+append(titles, "First Light")
 ```
 
-`fmt.Println(titles)` prints the whole slice in square brackets: `[First Light Night Train]`.
+The compiler does not complain, because the call is legal. The slice stays empty and the bug is silent. Always write `titles = append(titles, ...)`.
 
-## A range without the index
+### Step 6: the blank identifier throws a value away
 
-If you do not need the index, use `_`:
+Sometimes you want only the title, not the index:
 
-```text
+```go
 for _, title := range chapters {
 	fmt.Println(title)
 }
 ```
 
-`_` is the **blank identifier**. It means "I must put a value here, but I do not want it." Go refuses an unused variable, so `_` is the way to ignore one.
+`_` is the **blank identifier**. It tells Go "a value arrives here and I do not want it". Go refuses an unused variable, so a plain name would fail to compile. `_` is the one name Go lets you ignore.
+
+### Step 7: printing a slice shows its insides
+
+`fmt.Println(titles)` prints `[First Light Night Train]`. The brackets are not part of the data. They are how `Println` shows a slice, with a space between items.
+
+That format is fine for a quick look. A real screen prints one line per item, with `for ... range`.
+
+### Step 8: an empty slice is a normal state
+
+A search that finds nothing returns an empty slice, not an error. `len` is `0`.
+The loop runs zero times and prints nothing.
+
+That silence is a problem on screen. The reader sees a blank panel and cannot
+tell whether the app is broken. Check the length and print one line:
+
+```go
+if len(chapters) == 0 {
+	fmt.Println("No chapters.")
+}
+```
+
+This is the guard style from Lesson 6, with a slice instead of a single value.
+
+### Step 9: a slice can show a window
+
+`chapters[1:]` starts at index 1 and runs to the end. `chapters[:2]` holds the
+first two items. The number before the colon is included. The number after it
+is not.
+
+```go
+middle := chapters[1:3]
+```
+
+`middle` holds items 1 and 2, not item 3. A window does not copy the items. It
+points at the same data, so a write through the window changes the original.
+Read a window and print it. Leave writes for a later lesson.
 
 ## Your turn
 
 1. Add a fourth chapter called `Afterword` to `chapters`. **Check:** `len(chapters)` prints `4`.
 2. Print the last chapter with `chapters[len(chapters)-1]`. **Check:** the output includes `Afterword`.
-3. Change the loop to print only the title, without the number. **Check:** the loop prints four titles and no `1.` or `2.` prefix.
+3. Change the loop to print only the title, with no number. **Check:** the loop prints four titles and no `1.` or `2.` prefix.
+4. Print `len(titles)` after the two `append` calls. **Check:** the output includes `2` above the bracketed list.
+5. Ask for `chapters[4]` once. **Check:** the program stops with `index out of range [4] with length 4`. Remove that line after you see it.
 
-The last item is at `len-1` because the first index is `0`.
+## Check your work
 
-## Check
+- [ ] `len(chapters)` prints the same number as the items you see.
+- [ ] The numbered loop starts at `1`, not `0`.
+- [ ] Both `append` calls store their result back in `titles`.
+- [ ] Nothing in the file uses a plain index to walk the slice when `range` would do.
 
-1. What is the index of the first item in a slice?
-2. What does `append` return?
-3. Why does Go need `_` in a range loop?
+## If it fails
+
+- **`index out of range [3] with length 3`:** the index equals the length. The last valid index is `len-1`.
+- **`append(titles, "x") (value of type []string) is not used`:** you wrote `append` without assigning it. Use `titles = append(titles, "x")`.
+- **`declared and not used: i`:** the loop names the index but never reads it. Replace `i` with `_`.
+- **The list prints as one line:** you printed the slice, not the items. Loop over it and print each item.
+- **The numbers start at 0:** the format uses `i`, not `i+1`.
 
 ## Next
 
