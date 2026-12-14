@@ -32,7 +32,7 @@ The Type this program is a small lab that runs alone. It may define a small loca
 | [4. Sources and speed](book-4-sources/README.md) | 37–46 | You add two online sources behind one small interface, without freezing the app. | **written** |
 | [5. The product](book-5-product/README.md) | 47–62 | You add the screens, search, reader, progress, downloads and backup. | **written** |
 | [6. Ship it](book-6-ship/README.md) | 63–70 | You test, package and release the app, then defend the design. | **written** |
-| [7. Extend it](book-7-extend/README.md) | 71–75 | You add a repository of declarative source extensions and a theme pass. | **written** |
+| [7. Extend it](book-7-extend/README.md) | 71–75 | You add real Mihon extensions through an engine, then a theme pass. | **written** |
 | [8. Measure it](book-8-measure/README.md) | 76–80 | You add reading statistics, source health, and wire the manager and theme into the screens. | **written** |
 | [9. Make it better](book-9-better/README.md) | 81–105 | You add 25 product features: metadata, library actions, progress, reader tools, downloads, sources and release safety. | **optional** |
 

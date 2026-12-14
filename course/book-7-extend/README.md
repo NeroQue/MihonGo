@@ -1,6 +1,6 @@
 # Book 7 — Extend it
 
-You add a repository of declarative source extensions and a theme pass.
+You add real Mihon extensions through a Java engine, then a theme pass.
 
 ## The lessons
 
@@ -16,11 +16,13 @@ You add a repository of declarative source extensions and a theme pass.
 
 You need the capstone app, or at least the manager and source work from Books 4 and 5. Run the full test suite first.
 
-The extension format in this book is **declarative JSON**. It is not a Tachiyomi or Mihon binary extension, and it cannot run code. A repository is an index plus manifests. Use a local fixture or `httptest` for tests; do not make the test depend on a public repository.
+An extension is an Android APK with Kotlin code, so the app cannot load it. The lessons use an engine: a Java server that installs the APK and answers GraphQL. Suwayomi-Server is the reference engine. The lessons run offline against a fake engine with `httptest`, so you can finish every lab without Java; the last task in each lesson connects the code to the real engine.
+
+Read [the extension reference](../reference/extensions.md) for the APK parts, the repository fields and every call.
 
 ## When you finish
 
-You can install and remove a source from a repository, build a source adapter from a manifest, fetch pages, and apply one theme to the screens. That is **M8**. Install the fixture source, restart the app and confirm it is still there.
+You can install an extension from a real repository, list its sources, search, read a chapter list and resolve page URLs. That is **M8**. With the engine running, install one extension from the keiyoushi repository and open a chapter.
 
 ## Start
 

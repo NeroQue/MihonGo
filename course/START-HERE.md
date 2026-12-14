@@ -43,7 +43,7 @@ The Type this program is a lab. It runs alone. The app file is the real owner. T
 
 The typed core lessons total 74.7 hours. The optional Book 9 adds 28.8 hours. The capstone adds two weeks. At three 75-minute sessions a week, the core takes about 20 weeks, plus the capstone.
 
-Books 7 and 8 are the after-capstone product pass. Book 7 adds a repository of declarative source extensions and a theme pass. Book 8 adds reading statistics, source health, and the wiring that makes the manager and theme drive the screens. Do them after you can defend the app.
+Books 7 and 8 are the after-capstone product pass. Book 7 adds real Mihon extensions through a Java engine, then a theme pass. Book 8 adds reading statistics, source health, and the wiring that makes the manager and theme drive the screens. Do them after you can defend the app.
 
 Book 9 is optional. It adds 25 product features, one lesson each. Start it only after Book 8 or the capstone, and keep each feature in its own commit.
 

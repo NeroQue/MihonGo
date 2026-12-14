@@ -3,27 +3,21 @@
 **Time:** 60 min
 **Builds on:** [Lesson 33 — Settings and paths](../book-3-core/33-settings-and-paths.md) and [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md). You need: a config folder and the source contract.
 
-An extension adds a source without a new build of the app. The safe version is **data**, not a downloaded program. A small JSON manifest says where the source lives and which four URLs it uses.
+A Mihon extension is an Android app. It ships as an `.apk` file that you install next to the reader, and the file holds compiled Kotlin code plus a manifest. That manifest names the class the reader must create, and the class does the scraping. A Go program cannot load this code, so the course uses an extension engine: a small Java server that installs the APK and calls the class for you.
 
-The format here is new, and it is not a Tachiyomi or Mihon extension. Those are compiled programs, and running one safely needs a sandbox. So the course keeps extensions as data: the app stays portable and the risk stays small. A repository can then offer extensions on every platform: the app reads the manifest, checks it, and talks to the same HTTP endpoints as any other source.
-
-The full field table, the index format and the four response shapes are in [the extension format reference](../reference/extensions.md).
+The app still has to decide which files are worth sending to the engine. A repository index lists hundreds of extensions, and one bad entry costs a download and a failed install. The lab decodes one real index entry into `Extension`, keeps its catalogue entries in `Source`, and asks `Validate` whether the entry is safe to install. Without that check a package can point at a different class, an APK can sit outside the repository, or an English extension can hide in the Japanese list.
 
 ## What you build
 
-Two sources are hard-coded in Book 4. A third source should not need a Go build from you, and a user should be able to add one without reading your code.
+The engine installs what you ask it to install. The app reads the repository index from GitHub, shows the names, and sends one package name when the user picks a row.
 
-An **extension** is a JSON file that describes a source: an ID, a name, a version, a base URL and four endpoint paths. The app reads the file and uses it as a source. The file is data, so every rule about it is a test, and a bad file is rejected before it reaches the network.
-
-The lab decodes and validates one manifest. A **regular expression** is a text pattern; `idPattern` and `versionPattern` describe a legal ID and a three-part version. The app files are `internal/extensions/manifest.go` and the repository from Lesson 72.
+This lesson builds the check that runs before that request. The entry fields are the real ones: `pkg`, `apk`, `lang`, `code`, `version`, `nsfw`, `sources`. The app file is `internal/engine/queries.go`, which holds `Extension` and `Source`; `internal/engine/client.go` holds the calls.
 
 ## Type this
 
-The program decodes and checks one manifest. `good` and `bad` are two JSON strings in `main`, so the file needs no disk access. `Manifest` matches the JSON, and its `Endpoints` field holds the four paths. `Validate` decides whether the values are legal.
+The program decodes one entry from a real repository index. `Extension` matches the JSON keys, and `Validate` decides whether the entry is legal. `Source` is the nested list of catalogues that the APK exposes; a source with no name or no ID tells the engine nothing.
 
-Watch three details. The struct tags name the JSON keys, so `json.Unmarshal` can fill a field whose Go name differs. `regexp.MustCompile` runs before any user input, so a broken pattern stops the program at startup instead of a user's click. `Validate` returns an error that names the field and the value; the second output line is that error for the ID `Example Source`.
-
-Without this check, an installed file can point the app at `file:///etc/passwd` or at a path outside its base URL. Lesson 33 gave the app its config folder, and Lesson 39 fixed the source contract. Nothing here touches the network.
+Four rules shape the check. The package name carries the language and the class. The last version number equals `code`. The APK field is a file name inside the repository, not a path. Every catalog entry has a name and an ID. A wrong package name sends the engine after a file that no repository holds, so the user waits for a download that fails instead of reading. `main` prints the good entry, then the language error from a copy that says `en` while its package says `all`.
 
 ```go
 package main
@@ -31,111 +25,98 @@ package main
 import (
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"regexp"
 	"strings"
 )
 
-type Endpoints struct {
-	Search   string `json:"search"`
-	Series   string `json:"series"`
-	Chapters string `json:"chapters"`
-	Pages    string `json:"pages"`
+type Source struct {
+	Name string `json:"name"`
+	Lang string `json:"lang"`
+	ID   string `json:"id"`
 }
 
-type Manifest struct {
-	ID        string    `json:"id"`
-	Name      string    `json:"name"`
-	Version   string    `json:"version"`
-	BaseURL   string    `json:"baseURL"`
-	Language  string    `json:"language,omitempty"`
-	NSFW      bool      `json:"nsfw,omitempty"`
-	Endpoints Endpoints `json:"endpoints"`
+type Extension struct {
+	Name    string   `json:"name"`
+	Pkg     string   `json:"pkg"`
+	APK     string   `json:"apk"`
+	Lang    string   `json:"lang"`
+	Code    int      `json:"code"`
+	Version string   `json:"version"`
+	NSFW    int      `json:"nsfw"`
+	Sources []Source `json:"sources"`
 }
 
-// A regular expression is a text pattern. The two patterns below describe a
-// safe ID and a three-part version; they do not parse JSON.
-var (
-	idPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
-	versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
-)
+// A package looks like eu.kanade.tachiyomi.extension.all.mangadex:
+// the prefix, the language, then the extension name.
+var pkgPattern = regexp.MustCompile(`^eu\.kanade\.tachiyomi\.extension\.[a-z]{2,3}\.[a-z0-9]+$`)
 
-func (m Manifest) Validate() error {
-	if !idPattern.MatchString(m.ID) {
-		return fmt.Errorf("extension: invalid id %q", m.ID)
+func (e Extension) Validate() error {
+	if !pkgPattern.MatchString(e.Pkg) {
+		return fmt.Errorf("pkg %q is not an extension package", e.Pkg)
 	}
-	if strings.TrimSpace(m.Name) == "" {
-		return fmt.Errorf("extension %s: empty name", m.ID)
+	if strings.TrimSpace(e.Name) == "" {
+		return fmt.Errorf("%s: empty name", e.Pkg)
 	}
-	if !versionPattern.MatchString(m.Version) {
-		return fmt.Errorf("extension %s: invalid version %q", m.ID, m.Version)
+	if e.APK == "" || strings.ContainsAny(e.APK, `/\`) {
+		return fmt.Errorf("%s: apk must be a file name", e.Pkg)
 	}
-	u, err := url.Parse(m.BaseURL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Errorf("extension %s: invalid base URL", m.ID)
+	if !strings.HasSuffix(e.APK, ".apk") {
+		return fmt.Errorf("%s: apk does not end in .apk", e.Pkg)
 	}
-	for name, endpoint := range map[string]string{
-		"search":   m.Endpoints.Search,
-		"series":   m.Endpoints.Series,
-		"chapters": m.Endpoints.Chapters,
-		"pages":    m.Endpoints.Pages,
-	} {
-		if !strings.HasPrefix(endpoint, "/") || strings.ContainsAny(endpoint, " \t") {
-			return fmt.Errorf("extension %s: bad %s endpoint", m.ID, name)
+	parts := strings.Split(e.Version, ".")
+	if len(parts) != 3 {
+		return fmt.Errorf("%s: version %q is not x.y.z", e.Pkg, e.Version)
+	}
+	if parts[len(parts)-1] != fmt.Sprint(e.Code) {
+		return fmt.Errorf("%s: code %d does not match version %q", e.Pkg, e.Code, e.Version)
+	}
+	lang := strings.Split(e.Pkg, ".")[4]
+	if e.Lang != lang {
+		return fmt.Errorf("%s: lang %q does not match the package", e.Pkg, e.Lang)
+	}
+	if len(e.Sources) == 0 {
+		return fmt.Errorf("%s: no sources", e.Pkg)
+	}
+	for _, s := range e.Sources {
+		if strings.TrimSpace(s.Name) == "" || s.ID == "" {
+			return fmt.Errorf("%s: a source has no name or id", e.Pkg)
 		}
 	}
 	return nil
 }
 
-const good = `{
-  "id": "example",
-  "name": "Example Source",
-  "version": "1.0.0",
-  "baseURL": "https://example.test",
-  "language": "en",
-  "endpoints": {
-    "search": "/search?q={query}&page={page}",
-    "series": "/series/{id}",
-    "chapters": "/series/{id}/chapters",
-    "pages": "/chapters/{id}/pages"
-  }
-}`
+const good = `{"name":"MangaDex","pkg":"eu.kanade.tachiyomi.extension.all.mangadex",
+"apk":"tachiyomi-all.mangadex-v1.4.207.apk","lang":"all","code":207,
+"version":"1.4.207","nsfw":0,
+"sources":[{"name":"MangaDex","lang":"all","id":"2499283573021220255"}]}`
 
-const bad = `{
-  "id": "Example Source",
-  "name": "Bad",
-  "version": "1.0.0",
-  "baseURL": "https://example.test",
-  "endpoints": {
-    "search": "/search",
-    "series": "/series/{id}",
-    "chapters": "/series/{id}/chapters",
-    "pages": "/chapters/{id}/pages"
-  }
-}`
+const bad = `{"name":"MangaDex","pkg":"eu.kanade.tachiyomi.extension.all.mangadex",
+"apk":"tachiyomi-all.mangadex-v1.4.207.apk","lang":"en","code":207,
+"version":"1.4.207","nsfw":0,
+"sources":[{"name":"MangaDex","lang":"all","id":"2499283573021220255"}]}`
 
 func main() {
-	var m Manifest
-	if err := json.Unmarshal([]byte(good), &m); err != nil {
+	var ok Extension
+	if err := json.Unmarshal([]byte(good), &ok); err != nil {
 		fmt.Println("decode:", err)
 		return
 	}
-	if err := m.Validate(); err != nil {
+	if err := ok.Validate(); err != nil {
 		fmt.Println("good:", err)
 		return
 	}
-	fmt.Printf("%s %s: %d endpoints\n", m.ID, m.Version, 4)
+	fmt.Printf("%s %s (%s), sources: %d\n", ok.Name, ok.Version, ok.Lang, len(ok.Sources))
 
-	var b Manifest
-	if err := json.Unmarshal([]byte(bad), &b); err != nil {
+	var broken Extension
+	if err := json.Unmarshal([]byte(bad), &broken); err != nil {
 		fmt.Println("decode:", err)
 		return
 	}
-	fmt.Println("bad:", b.Validate())
+	fmt.Println("bad:", broken.Validate())
 }
 ```
 
-The ID is lower-case and stable. It is the prefix for every remote ID, so a user can install two sources that both call a series `blue` without a collision. The version has three numbers so the app can compare updates without guessing.
+The package name is the strongest field, because it ties together the APK, the class and the language. The version tail repeats the numeric code, so one check catches a mismatched pair. The APK field is a name, and a name with a slash would point outside the repository.
 
 ## Run this
 
@@ -146,54 +127,54 @@ go run main.go
 ## See this
 
 ```text
-example 1.0.0: 4 endpoints
-bad: extension: invalid id "Example Source"
+MangaDex 1.4.207 (all), sources: 1
+bad: eu.kanade.tachiyomi.extension.all.mangadex: lang "en" does not match the package
 ```
 
 ## How it works
 
-### Step 1: the ID pattern is a promise to the store
+### Step 1: the package name is the identity
 
-`^[a-z0-9][a-z0-9._-]{0,63}$` allows lower-case letters, digits, dot, underscore and dash, and starts with a letter or a digit. The ID becomes a folder name and part of every series ID. A slash or a space in it breaks both: the folder path splits, and `example/series:1` no longer parses as one ID. The pattern is narrow on purpose. A wider pattern lets an ID carry a slash, and the folder write then fails at install time, long after the file was accepted.
+`pkgPattern` allows the prefix `eu.kanade.tachiyomi.extension.`, a language of two or three letters, and a lower-case name. The engine looks up the APK and the class from this string. A package such as `com.example.reader` passes no check, and a capital letter stops the match. If the app skips this rule, the engine is asked for a file that no repository holds, and the user sees a download error with no useful text.
 
-### Step 2: a version has three numbers
+### Step 2: the version tail is the code
 
-`^[0-9]+\.[0-9]+\.[0-9]+$` accepts `1.0.0` and rejects `1.0` and `v1`. The app compares versions as text today, so a fixed shape keeps that comparison honest. A two-part version sorts above `1.0.0` in a text comparison, and the update prompt then offers a downgrade. Lesson 73 uses the version to decide whether to update. A loose pattern cannot be compared safely later.
+Android compares versions by an integer, while the display uses a text such as `1.4.207`. `parts[len(parts)-1] != fmt.Sprint(e.Code)` keeps the two in step. A repository can publish a new APK with the same code, and Android then treats the new file as a downgrade. The install fails, or worse, the old file stays and the source keeps a bug that the author fixed.
 
-### Step 3: the URL is parsed, not matched
+### Step 3: the APK is a file name, not a path
 
-`url.Parse` plus a check on `u.Scheme` and `u.Host` rejects `file:///etc/passwd` and a bare word. A prefix check on `"http"` would accept `httpfoo:bar`, which is not a web address. Parsing answers the real question: is this an absolute http or https address with a host. A string match only answers what it was written to answer. A prefix check cannot tell a scheme from a word that starts the same way.
+`strings.ContainsAny(e.APK, "/\\")` rejects a slash, and `strings.HasSuffix(e.APK, ".apk")` rejects a name without the suffix. The engine joins the repository folder and this name, so a value such as `../../other.apk` would read a file outside the repository. A name alone keeps the download inside the folder that the index describes. The engine has no way to tell a repository file from a path, so the name check is the only guard before the download starts.
 
-### Step 4: every endpoint is a path
+### Step 4: the language appears twice
 
-`strings.HasPrefix(endpoint, "/")` and the check for `..` keep an endpoint inside the base URL. An endpoint of `../../admin` resolves outside the source, and the app sends a request the extension author never intended. The `Endpoints` struct has four fields, and each one passes the same rule; checking only `Search` leaves three doors open. The check runs over all four fields, and a validator that skips one cannot see the request it lets through. One unchecked field is enough to break the base-URL rule.
+`strings.Split(e.Pkg, ".")[4]` takes the language segment from the package, and the check compares it with `e.Lang`. A repository index uses the field to group rows in the source picker. When the two disagree, an English extension shows under Japanese, and the user installs a source that cannot read the titles they wanted. One comparison keeps the picker honest.
 
-### Step 5: the error names the field
+### Step 5: a catalog entry needs a name and an ID
 
-`extension %s: invalid version %q` starts with the extension ID and then the rule that failed. A user who installs a broken file sees which file and which field, and can fix the file. `invalid manifest` alone sends them to the documentation for a guess, and most users stop there. A message that names the field cannot be misunderstood.
+The loop over `e.Sources` rejects an empty name or an empty ID, because the engine shows the first and the app stores the second. A source with no ID appears in the list and fails on the first search, and the user cannot tell whether the site is down or the entry is broken. The check moves that failure to install time, where the message can name the package. A row that cannot name its catalogue is not worth a download, and the install list keeps its meaning when every row is readable.
 
 ## Your turn
 
-The manifest is data, so every rule is a test.
+The app applies the same rules to the engine's reply, because a repository can change after you write your code.
 
-1. Add `internal/extensions/manifest.go` with `Manifest` and `Endpoints`. **Check:** a valid fixture decodes with all four endpoints.
-2. Add `Validate` for the ID, name, version, base URL and endpoints. **Check:** each bad fixture returns a different, useful error.
-3. Write one test for a valid manifest and one for each rejection. Run `go test ./internal/extensions`. **Check:** every rejection test fails for the intended reason, not a shared error.
-4. Store installed manifests in `internal/extensions/repository.go`. **Check:** a save and reload keeps the endpoints unchanged.
+1. Reject an entry whose package does not start with `eu.kanade.tachiyomi.extension.`. **Check:** a fixture with `com.example.reader` returns an error that names the package.
+2. Reject an APK value that contains a slash. **Check:** `../x.apk` fails before any request runs.
+3. Compare the last version number with `code`. **Check:** `1.4.207` with code `208` fails, and `207` passes.
+4. Reject a language that differs from the package segment. **Check:** `...extension.en.mangadex` with `lang: "ja"` fails.
 
 ## Check your work
 
-- [ ] The ID rejects capitals and an empty value.
-- [ ] The version has exactly three number groups.
-- [ ] The base URL is `http` or `https` and has a host.
-- [ ] All four endpoints start with `/`.
+- [ ] The package name follows the extension prefix, language and name.
+- [ ] The APK value is a plain file name that ends in `.apk`.
+- [ ] The version tail equals `code`.
+- [ ] A language mismatch fails before the engine is called.
 
 ## If it fails
 
-- **A capital ID passes:** the pattern is case-sensitive; check it before `strings.ToLower`.
-- **An empty endpoint passes:** check `HasPrefix(endpoint, "/")` for every field, not only search.
-- **The error names the wrong field:** validate one field at a time and include its name.
-- **A downloaded manifest runs code:** stop. This format is data only; there is no loader.
+- **A capital letter passes:** the pattern is case-sensitive; check `e.Pkg` before any lower-casing.
+- **`1.4.207` fails against code `207`:** compare strings with `fmt.Sprint`, not the whole version.
+- **A nested APK path passes:** `ContainsAny` needs both `/` and `\` in its set.
+- **The error does not name the package:** wrap it with `%s` and `e.Pkg`, so the settings screen can show which entry is bad.
 
 ## Next
 

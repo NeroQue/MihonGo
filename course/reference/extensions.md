@@ -1,125 +1,95 @@
-# Extension format
+# Extensions
 
-An extension is data. It is a JSON manifest, not a program. The app fetches the manifest, checks it, and talks to four HTTP endpoints. Nothing in the manifest runs on your computer.
+A Mihon extension is an Android app. You install it next to the reader, and it adds catalogues to the source list. The file is an `.apk` that holds Kotlin code compiled against the shared `tachiyomi` library, plus an `AndroidManifest.xml` that names the class the reader must create.
 
-This keeps the repository portable. It also keeps the risk small: a bad manifest can return bad data, but it cannot read your files or start a process.
+A Go program cannot load that code. The reader in this course runs a Java engine beside itself and asks the engine for data. The engine installs the APK, gives the extension a stand-in for Android, and calls its methods.
 
-## The repository index
+## What the APK holds
 
-The repository publishes one index:
+| Part | What it does |
+|---|---|
+| `classes.dex` | The compiled Kotlin source for one or more catalogues. |
+| `AndroidManifest.xml` | Names `tachiyomi.extension.class`, which the loader creates. |
+| `build.gradle` fields | `extName`, `pkgNameSuffix`, `extClass`, `extVersionCode`, `isNsfw`. |
+| Shared library | `extensions-lib`, the `eu.kanade.tachiyomi.source` API the class implements. |
+
+The main class extends `HttpSource` or `ParsedHttpSource`, or implements `SourceFactory` when one APK exposes several sources. The reader calls `fetchPopularManga`, `fetchSearchManga`, `mangaDetailsParse`, `chapterListParse` and `pageListParse` on that class.
+
+## The repository
+
+A repository is a Git branch, usually named `repo`. It holds:
+
+| File | Purpose |
+|---|---|
+| `index.min.json` | A bare array of extension entries. |
+| `index.json` | The same data, formatted for reading. |
+| `repo.json` | The entry point for newer clients: the index address and the signing key. |
+| `apk/` | The signed APK files that the entries name. |
+
+One entry:
 
 ```json
 {
-  "version": 1,
-  "extensions": [
-    {
-      "id": "example",
-      "name": "Example Source",
-      "version": "1.0.0",
-      "manifestURL": "https://repo.example/extensions/example.json"
-    }
+  "name": "MangaDex",
+  "pkg": "eu.kanade.tachiyomi.extension.all.mangadex",
+  "apk": "tachiyomi-all.mangadex-v1.4.207.apk",
+  "lang": "all",
+  "code": 207,
+  "version": "1.4.207",
+  "nsfw": 0,
+  "sources": [
+    {"name": "MangaDex", "lang": "all", "id": "2499283573021220255", "baseUrl": "https://mangadex.org"}
   ]
-}
-```
-
-The index is a list, not a loader. The app shows the names. When the user picks one, the app fetches that `manifestURL` and checks that the manifest ID and version match the index entry.
-
-## The manifest
-
-```json
-{
-  "id": "example",
-  "name": "Example Source",
-  "version": "1.0.0",
-  "baseURL": "https://example.test",
-  "language": "en",
-  "nsfw": false,
-  "endpoints": {
-    "search": "/search?q={query}&page={page}",
-    "series": "/series/{id}",
-    "chapters": "/series/{id}/chapters",
-    "pages": "/chapters/{id}/pages"
-  }
 }
 ```
 
 | Field | Rule |
 |---|---|
-| `id` | Lower-case letters, digits, dot, dash or underscore. Stable forever. |
-| `name` | 1–80 characters. Shown in the source picker. |
-| `version` | Three numbers, such as `1.2.3`. |
-| `baseURL` | `http` or `https`, with a host. No user, query or fragment. |
-| `language` | Optional BCP 47 tag, such as `en` or `pt-BR`. |
-| `nsfw` | Optional. Hide the source when the setting is off. |
-| `endpoints` | Four paths. Each starts with `/`. |
+| `pkg` | `eu.kanade.tachiyomi.extension.<lang>.<name>`. The loader keys the install on it. |
+| `apk` | A file name inside the repository, with no path. |
+| `lang` | The language code, or `all`. It must match the segment in `pkg`. |
+| `code` | The integer version Android compares. |
+| `version` | The text version. Its last number equals `code`. |
+| `nsfw` | `1` when the extension carries adult content. |
+| `sources` | One row per catalogue in the APK. The ID is the engine's string. |
 
-The placeholders are `{query}`, `{page}` and `{id}`. `query` is URL-escaped. `page` starts at 1. `id` is the remote ID without the extension prefix.
+## The engine calls
 
-## The four responses
+The engine answers GraphQL at `/api/graphql`. One POST holds `query` and `variables`.
 
-The extension returns the app's fixed shapes. It does not return the app's internal structs.
+| Operation | Kind | What it returns |
+|---|---|---|
+| `sources` | query | `nodes { id name lang iconUrl contentWarning }` |
+| `extensions` | query | `nodes { pkgName name versionName lang isInstalled apkName }` |
+| `addExtensionStore` | mutation | The store row for one index address. |
+| `updateExtensions` | mutation | Installs, updates or removes by package name. |
+| `fetchSourceManga` | mutation | `mangas { id title thumbnailUrl author }` and `hasNextPage`. |
+| `fetchMangaAndChapters` | mutation | The chapter rows for one series ID. |
+| `fetchChapterPages` | mutation | `pages`, a list of URL strings. |
 
-Search:
+`updateExtensions` takes `ids: [pkg]` and a patch. The patch is `{install: true}`, `{update: true}` or `{uninstall: true}`. Install the store before the package, or the engine answers "extension not found".
 
-```json
-{"items":[{"id":"42","title":"Blue Hour","cover":"https://img.example/42.jpg","summary":"A story","author":["A. Writer"]}],"total":1,"hasNext":false}
-```
+## IDs
 
-Series:
+The engine numbers its manga and chapter rows with integers. The app keeps text IDs with a source prefix, so `(source, 12)` becomes one stable string. Send the integer back to the engine; send the text ID to the rest of the app.
 
-```json
-{"id":"42","title":"Blue Hour","cover":"https://img.example/42.jpg","summary":"A story","author":["A. Writer"]}
-```
+Search results and chapters belong to one source. Two sources can both call a series `blue`, and the prefix keeps them apart in the library and in the downloads folder.
 
-Chapters:
+## Pages
 
-```json
-{"items":[{"id":"c1","number":"1","title":"Arrival","pages":3,"publishedAt":"2024-01-02T00:00:00Z"}],"total":1,"hasNext":false}
-```
+`fetchChapterPages` returns addresses, not bytes. Some extensions build relative paths, so the app resolves each one against the engine address before the download queue sees it. A URL that is not `http` or `https` is dropped, because a page must come from the network and not from the disk.
 
-Pages:
+## The second process
 
-```json
-{"items":[{"index":0,"url":"https://img.example/42/001.jpg"},{"index":1,"url":"https://img.example/42/002.jpg"}]}
-```
+The engine is a Java program with its own memory and its own port. It needs a JVM and, for sources that run JavaScript, a browser engine. Suwayomi-Server is the reference implementation: it converts DEX to JAR, patches Android calls, and serves this GraphQL API.
 
-The app prefixes every remote ID with the extension ID. `42` becomes `example:42`. A chapter becomes `example:c1`. That is why two sources can use the same remote IDs.
+The app treats the engine as a service. It does not start it, and it does not assume it is running. A failed call returns a message, and the settings screen shows the engine address and the last error, so the user can start the engine and retry.
 
-A cover URL or page URL must use `http` or `https`. The app drops an invalid URL instead of handing a `file:` or other scheme to the downloader.
+## What the app still cannot do
 
-## Install and remove
+- It cannot load an APK without the engine.
+- It cannot run a source that needs a WebView unless the engine has one.
+- It does not verify the APK signature itself. The engine installs signed files from the repository.
+- It cannot use an extension for a site whose catalogue needs real control flow unless that extension works in the engine.
 
-1. Fetch the index. Limit the body to 2 MiB.
-2. Validate every entry before you show it.
-3. Fetch one manifest. Validate it.
-4. Check the manifest ID and version against the index entry.
-5. Store the manifest in `extensions.json`, next to the library.
-6. Add a source built from the manifest to the registry.
-7. On remove, delete the manifest and the source; keep the library and the downloads.
-
-Do not store the index. Fetch it again when the user opens the repository.
-
-## Health probe
-
-A health check is one `Search` call through the installed manifest and its fetcher. The app records the checked time, the error and the latency. The probe does not download a chapter and does not change the library.
-
-Keep the installed manifest in the list even when the probe fails, so the user can remove it or try it again. Do not remove a source because one probe failed. If no fetcher is configured, show the source as `not checked`; do not hide it and do not call a nil fetcher.
-
-The settings row has four parts:
-
-```text
-Example Source · 1.0.0 · ok · checked 2026-01-15 12:00 UTC
-Broken Source · 0.1.0 · failed: no route · checked 2026-01-15 12:00 UTC
-Waiting Source · 1.0.0 · not checked
-```
-
-The time is UTC so two machines compare the same moment. The row keeps the error text; a red dot with no reason does not help the user.
-
-## What this format cannot do
-
-- It cannot run code. A source that needs custom parsing needs a real sandbox, not this format.
-- It cannot sign in. A private source needs a token field and a clear warning.
-- It cannot change the app's JSON shapes. The app owns those names.
-- It cannot write files. The download manager writes; the extension only returns URLs.
-
-A future version can add signatures. The rule is the same: validate before you install, and keep the dangerous work in the app.
+The app also keeps a small local JSON source type for offline tests and fixtures. It is not a Mihon extension and it is not part of the repository format.

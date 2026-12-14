@@ -129,7 +129,7 @@ You test, package and release the app, then defend the design.
 
 ## Book 7 — Extend it
 
-You add a repository of declarative source extensions and a theme pass.
+You add real Mihon extensions through an engine, then a theme pass.
 
 | # | Lesson | Time |
 |---|---|---|

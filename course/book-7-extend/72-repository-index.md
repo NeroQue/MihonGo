@@ -1,197 +1,85 @@
 # 72. The repository index
 
 **Time:** 75 min
-**Builds on:** [Lesson 71 — The extension manifest](71-extension-manifest.md). You need: the manifest fields and the validation rules.
+**Builds on:** [Lesson 71 — The extension manifest](71-extension-manifest.md). You need: the entry check and the real field names.
+
+A Mihon repository is a Git branch that holds a list and a folder of APKs. The list is `index.min.json`: a bare array, one object per extension, with the same `pkg`, `apk`, `lang`, `code` fields that Lesson 71 checked. The keiyoushi repository publishes it at a raw GitHub address, and the app reads that address as text.
+
+The engine installs from a repository, not from a URL you pass with each install. The app has to add the repository once, then ask for one package by name. Two failures follow from getting this wrong: an index parsed as an object gives no rows, and an install sent before the store is added fails with "extension not found", which reads like a broken package rather than a missing step. The lab decodes a real index into `Index`, filters it with `Installable`, and prints what the picker would show.
 
 ## What you build
 
-An **index** is a JSON file with a version and a list of entries. Each entry names an extension and the URL of its manifest. The app fetches the index, validates it, and shows the entries. Installing one fetches the manifest and checks that its ID and version match.
+The settings screen needs three things from the repository: how many entries it holds, which of them are safe to show, and what to send when the user picks one.
+
+`Index` is the decoded array of `Extension` rows, and `Installable` is the filter that drops a row without a package name, an APK name or a positive code. The app sends the rest through `internal/engine/queries.go`: `AddStore` registers the repository address, and `Install` sends `updateExtensions` with `patch: {install: true}`.
 
 ## Type this
 
-The program reads an index, installs one entry, and prints what it got. `Repository` holds a `Fetcher`, and its two methods do the work. `Repository.Index` fetches the list and decodes it into `Index`. `Repository.Install` fetches one manifest by ID and returns `Manifest`. `Entry` is one line of the list, and `Index` is the whole file with its version.
+The program holds a small index in a constant, decodes it, and prints three facts. `Extension` is one row with the fields the picker shows. `Index` is a named slice, so the filter can be a method on it. `Installable` returns a new slice and never changes the decoded one, because the settings screen shows both the total and the usable count.
 
-The `Fetcher` interface has one method, `Get`. `FetcherFunc` is a function type that satisfies it, so `main` answers every request with a map and the lab needs no server. Two `Validate` methods guard the data before the app trusts it. `Index.Validate` checks the format version and refuses a repeated ID. `Manifest.Validate` checks the fields of one source. Both run at the boundary, so a bad file fails with a message instead of failing inside a screen.
+The fixture has two good rows and one row with no APK. Two rows survive, and the second one shows that the filter does not care about language. `main` prints the total, the kept count and the first kept row. A repository with ten thousand rows goes through the same loop, and the filter is the place where a bad row stops being a problem.
 
-`Entry` and `Manifest` stay separate types on purpose. The index lists offers, and a manifest describes one installed source. Keeping them apart means a change to the list cannot change the installed record.
-
-`internal/extensions/repository.go` holds `Repository`. `internal/extensions/manager.go` holds `Manager`, which owns the installed list and the store behind it, so a screen asks the manager and never writes a file. The lab stops before the manager.
 ```go
 package main
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
-	"regexp"
 	"strings"
 )
 
-var (
-	idPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
-	versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)
-)
-
-type Fetcher interface {
-	Get(ctx context.Context, url string) ([]byte, error)
-}
-type FetcherFunc func(ctx context.Context, url string) ([]byte, error)
-
-func (f FetcherFunc) Get(ctx context.Context, url string) ([]byte, error) {
-	return f(ctx, url)
+type Extension struct {
+	Name    string `json:"name"`
+	Pkg     string `json:"pkg"`
+	APK     string `json:"apk"`
+	Lang    string `json:"lang"`
+	Code    int    `json:"code"`
+	Version string `json:"version"`
 }
 
-type Entry struct {
-	ID          string `json:"id"`
-	Name        string `json:"name"`
-	Version     string `json:"version"`
-	ManifestURL string `json:"manifestURL"`
-}
-type Index struct {
-	Version    int     `json:"version"`
-	Extensions []Entry `json:"extensions"`
-}
+// Index is the shape of index.min.json: a bare array of extensions.
+type Index []Extension
 
-func (i Index) Validate() error {
-	if i.Version != 1 {
-		return fmt.Errorf("index version %d, want 1", i.Version)
-	}
-	seen := map[string]bool{}
-	for _, e := range i.Extensions {
-		if e.ID == "" || seen[e.ID] {
-			return fmt.Errorf("bad or repeated id %q", e.ID)
+// Installable drops a row the engine cannot use. It keeps the order, so the
+// picker shows the repository order.
+func (idx Index) Installable() []Extension {
+	out := make([]Extension, 0, len(idx))
+	for _, e := range idx {
+		if strings.TrimSpace(e.Pkg) == "" || strings.TrimSpace(e.APK) == "" || e.Code <= 0 {
+			continue
 		}
-		seen[e.ID] = true
-		if e.Name == "" || !versionPattern.MatchString(e.Version) {
-			return fmt.Errorf("entry %s is incomplete", e.ID)
-		}
-		u, err := url.Parse(e.ManifestURL)
-		if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-			return fmt.Errorf("entry %s has a bad manifest URL", e.ID)
-		}
+		out = append(out, e)
 	}
-	return nil
+	return out
 }
 
-type Manifest struct {
-	ID        string `json:"id"`
-	Name      string `json:"name"`
-	Version   string `json:"version"`
-	BaseURL   string `json:"baseURL"`
-	Endpoints struct {
-		Search   string `json:"search"`
-		Series   string `json:"series"`
-		Chapters string `json:"chapters"`
-		Pages    string `json:"pages"`
-	} `json:"endpoints"`
-}
-
-func (m Manifest) Validate() error {
-	if !idPattern.MatchString(m.ID) {
-		return fmt.Errorf("manifest has an invalid id")
-	}
-	if strings.TrimSpace(m.Name) == "" || !versionPattern.MatchString(m.Version) {
-		return fmt.Errorf("manifest has an invalid name or version")
-	}
-	u, err := url.Parse(m.BaseURL)
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
-		return fmt.Errorf("manifest base URL is not http")
-	}
-	for name, endpoint := range map[string]string{
-		"search":   m.Endpoints.Search,
-		"series":   m.Endpoints.Series,
-		"chapters": m.Endpoints.Chapters,
-		"pages":    m.Endpoints.Pages,
-	} {
-		if !strings.HasPrefix(endpoint, "/") {
-			return fmt.Errorf("manifest has a bad %s endpoint", name)
-		}
-	}
-	return nil
-}
-
-type Repository struct {
-	Fetch Fetcher
-}
-
-func (r Repository) Index(ctx context.Context, indexURL string) (Index, error) {
-	data, err := r.Fetch.Get(ctx, indexURL)
-	if err != nil {
-		return Index{}, err
-	}
-	var index Index
-	if err := json.Unmarshal(data, &index); err != nil {
-		return Index{}, fmt.Errorf("index: %w", err)
-	}
-	if err := index.Validate(); err != nil {
-		return Index{}, err
-	}
-	return index, nil
-}
-func (r Repository) Install(ctx context.Context, indexURL, id string) (Manifest, error) {
-	index, err := r.Index(ctx, indexURL)
-	if err != nil {
-		return Manifest{}, err
-	}
-	var entry Entry
-	for _, e := range index.Extensions {
-		if e.ID == id {
-			entry = e
-			break
-		}
-	}
-	if entry.ID == "" {
-		return Manifest{}, fmt.Errorf("%q is not in the index", id)
-	}
-	data, err := r.Fetch.Get(ctx, entry.ManifestURL)
-	if err != nil {
-		return Manifest{}, err
-	}
-	var m Manifest
-	if err := json.Unmarshal(data, &m); err != nil {
-		return Manifest{}, fmt.Errorf("manifest: %w", err)
-	}
-	if err := m.Validate(); err != nil {
-		return Manifest{}, err
-	}
-	if m.ID != entry.ID || m.Version != entry.Version {
-		return Manifest{}, fmt.Errorf("manifest does not match the index")
-	}
-	return m, nil
-}
-
-const indexJSON = `{"version":1,"extensions":[{"id":"example","name":"Example Source","version":"1.0.0","manifestURL":"https://repo.test/example.json"}]}`
-const manifestJSON = `{"id":"example","name":"Example Source","version":"1.0.0","baseURL":"https://example.test","endpoints":{"search":"/search","series":"/series/{id}","chapters":"/series/{id}/chapters","pages":"/chapters/{id}/pages"}}`
+const indexJSON = `[
+ {"name":"MangaDex","pkg":"eu.kanade.tachiyomi.extension.all.mangadex",
+  "apk":"tachiyomi-all.mangadex-v1.4.207.apk","lang":"all","code":207,"version":"1.4.207"},
+ {"name":"No File","pkg":"eu.kanade.tachiyomi.extension.en.nofile",
+  "apk":"","lang":"en","code":3,"version":"1.0.3"},
+ {"name":"Nomi","pkg":"eu.kanade.tachiyomi.extension.en.nomi",
+  "apk":"tachiyomi-en.nomi-v1.0.9.apk","lang":"en","code":9,"version":"1.0.9"}
+]`
 
 func main() {
-	ctx := context.Background()
-	fetch := FetcherFunc(func(ctx context.Context, raw string) ([]byte, error) {
-		switch raw {
-		case "https://repo.test/index.json":
-			return []byte(indexJSON), nil
-		case "https://repo.test/example.json":
-			return []byte(manifestJSON), nil
-		default:
-			return nil, fmt.Errorf("no fixture for %s", raw)
-		}
-	})
-	repo := Repository{Fetch: fetch}
-	index, err := repo.Index(ctx, "https://repo.test/index.json")
-	if err != nil {
-		fmt.Println("index:", err)
+	var idx Index
+	if err := json.Unmarshal([]byte(indexJSON), &idx); err != nil {
+		fmt.Println("decode:", err)
 		return
 	}
-	fmt.Printf("index: %d extension\n", len(index.Extensions))
-	m, err := repo.Install(ctx, "https://repo.test/index.json", "example")
-	if err != nil {
-		fmt.Println("install:", err)
+	good := idx.Installable()
+	fmt.Printf("entries: %d\n", len(idx))
+	fmt.Printf("installable: %d\n", len(good))
+	if len(good) == 0 {
+		fmt.Println("nothing to install")
 		return
 	}
-	fmt.Printf("installed: %s %s\n", m.ID, m.Version)
-	fmt.Printf("source: %s\n", m.Name)
+	fmt.Printf("first: %s %s (%s)\n", good[0].Name, good[0].Version, good[0].Lang)
 }
 ```
+
+The array form matters. Mihon reads this file as a list, and a wrapper object makes every row disappear without an error, because JSON accepts the object and the slice stays empty. The filter is separate from the decode so the count can still show what the repository sent. A store with zero rows and no message is the hardest kind of bug to report, because nothing in the app says which step failed.
 
 ## Run this
 
@@ -202,51 +90,55 @@ go run main.go
 ## See this
 
 ```text
-index: 1 extension
-installed: example 1.0.0
-source: Example Source
+entries: 3
+installable: 2
+first: MangaDex 1.4.207 (all)
 ```
 
 ## How it works
 
-### Step 1: the index carries its own version
+### Step 1: the index is an array, not an object
 
-`Index.Version` must be `1`. The first field a reader checks is the format it is reading, and a file from a newer app must fail before its entries are used. Without the check, a version 2 index decodes into the version 1 fields and silently drops every field it does not know. The error names the number it found, so a user can tell an old file from a broken one. The same rule applies to the store file in Lesson 30, and the two versions move together.
+`type Index []Extension` matches the first byte `[`. A struct with an `extensions` field would need `{`, and the real file does not have one. `json.Unmarshal` into the wrong shape returns an error, and a learner who ignores it shows an empty store that looks like a network problem. The named slice also gives the filter a home.
 
-### Step 2: a repeated ID is refused
+### Step 2: a row needs three values
 
-`seen[e.ID]` catches two entries for one extension. The app cannot tell which manifest is newer, so the file is refused rather than half used. The URL check is the one from Lesson 71: `url.Parse`, then http or https, then a non-empty host. A `file:` URL passes a string test and fails this one, which is the point of parsing instead of matching. The entry also needs a name and a three-part version, or the row is refused before the list is shown.
+`Installable` drops a row when `pkg`, `apk` or `code` is missing. The engine keys its store by package name and downloads by APK name, so a row without either cannot become a source, and the row cannot even be reported by name. Keeping the row would put a button on the screen that fails after a click, and the error would arrive from Java with no context about the repository row that caused it.
 
-### Step 3: the fetcher is a function
+### Step 3: the filter copies, it does not edit
 
-`Fetcher` has one method, `Get`, and `FetcherFunc` is a function that satisfies it. A test passes a closure, and the real fetcher caps the body at two MiB. The cap matters because a repository server can stream forever, and a reader that waits for the end never draws a row. `Repository.Index` and `Repository.Install` take the same `Fetcher`, so both are tested without a network. A source that answers slowly cannot hold the install screen, because the fetch runs off the UI goroutine.
+`out := make([]Extension, 0, len(idx))` builds a second slice, and the decoded `idx` keeps every row. The settings screen shows "3 entries, 2 usable", and that sentence is only possible when both counts exist. Editing the original in place loses the broken rows, and the user cannot tell a healthy repository from one with half its rows missing. A count that never moves is also a bad sign, because it stays the same when the repository shrinks and the picker offers rows that no longer exist.
 
-### Step 4: install compares before it saves
+### Step 4: the store comes before the install
 
-`Repository.Install` decodes the manifest, calls `Manifest.Validate`, then compares its `ID` and `Version` with the entry the index offered. A mismatch returns an error before the store changes. Without that comparison a compromised index installs a different source under a trusted ID, and the user sees the name they expect above code they never chose. The store write happens after the comparison, so a failed install leaves no half record behind. A manifest that arrives with the right version but the wrong ID is the exact case a repository mirror gets wrong, and this check is the only thing that catches it.
+`AddStore` posts `addExtensionStore` with the index address, and only then does `Install` post `updateExtensions`. The engine resolves the package name against its stores. An install sent first returns "extension not found", and the message points at the package, not at the missing repository, so the user retries a step that cannot work. The app calls the two in this order for that reason.
+
+### Step 5: the install is one mutation with a patch
+
+`Install` sends `ids: [pkg]` and `patch: {install: true}`. The same mutation removes an extension with `patch: {uninstall: true}`, so the app has one code path and the engine has one handler. Sending a GET, or a body without the patch, leaves the engine with nothing to do and returns a success that changes no files. The user then sees a row marked as installed while the source list stays empty, and a restart does not fix it.
 
 ## Your turn
 
-One layer, one test. `httptest` is a Go package that starts a small local HTTP server for a test. The server returns the body you choose, and `defer srv.Close()` stops it. An **atomic** save writes a temporary file in the same folder, flushes it, then renames it over the old file; a reader never sees a half-written store.
+The index is public data, so the app treats every row as untrusted.
 
-1. Add a fetcher with a 2 MiB body cap and a non-200 error. Test both with `httptest`. **Check:** the oversized and failed responses return errors before JSON decoding.
-2. Fetch and validate the index: version 1, unique IDs, names, three-part versions and http/https manifest URLs. **Check:** a repeated ID, a missing version part and a `file:` URL all fail.
-3. Fetch one manifest. Validate it, then compare its ID and version with the index entry. **Check:** a mismatch fails before the store changes.
-4. In `internal/extensions/manager.go`, add the installed list with `Add`, `Remove` and `List`, saved through the atomic writer from Lesson 32. **Check:** a reload keeps the installed list and a duplicate ID does not appear twice.
-5. Put the repository and the installed list behind one `Manager`, then wire the index and installed list into `internal/ui/settings.go`. **Check:** install and remove survive a reopen, and the buttons call the manager, not the stored file.
+1. Add `Index` and `Installable` to `internal/engine/queries.go`. **Check:** a three-row fixture returns two rows and keeps the order.
+2. Show the total and the usable count in the settings screen. **Check:** the two numbers differ for a fixture with one broken row.
+3. Call `AddStore` once when the user saves a repository address. **Check:** a second save does not add a duplicate row.
+4. Call `Install` with the package from the selected row. **Check:** the request body carries that package and `install: true`.
 
 ## Check your work
 
-- [ ] The body cap stops at 2 MiB.
-- [ ] A repeated index ID is rejected.
-- [ ] A manifest mismatch touches no store file.
-- [ ] A remove survives a restart.
+- [ ] The index decodes from a bare array.
+- [ ] A row without a package, an APK or a code is not offered.
+- [ ] The filter leaves the decoded rows unchanged.
+- [ ] `AddStore` runs before `Install`.
 
 ## If it fails
 
-- **The index installs a different source:** compare the manifest ID and version with the entry before saving.
-- **A failed install leaves a source behind:** save first, then register; roll the store back if registration fails.
-- **A removed source returns after restart:** save the removal, not only the in-memory list.
+- **Every row disappears:** the file is a bare array; decode into `Index`, not a struct with a field.
+- **A row with code `0` is offered:** check `e.Code <= 0`, not only an empty string.
+- **The install says "extension not found":** the store is missing or the package has a typo; log the address and the package together.
+- **A duplicate store row appears:** the engine already holds the address; list the stores before adding.
 
 ## Next
 

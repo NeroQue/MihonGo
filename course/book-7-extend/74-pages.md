@@ -1,153 +1,139 @@
 # 74. Pages from an extension
 
 **Time:** 45 min
-**Builds on:** [Lesson 73 — Search and chapters](73-use-an-extension.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: the source adapter and the chapter ID prefix.
+**Builds on:** [Lesson 73 — Search and chapters](73-use-an-extension.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: the chapter call and the download queue.
 
-A chapter is metadata. The pages are URLs. The extension returns one URL per page. The app downloads those URLs and keeps the files.
+Pages are the last step before an image appears. The engine asks the extension for one URL per page, and the app downloads those URLs through the queue from Lesson 58. The reply is a list of strings, not a list of objects, so the position in the list is the index when the source sends no number.
 
-This is the last method in the source contract. It is small, but a wrong page count breaks the reader, so check the index. In the app, `internal/extensions/source.go` returns these page references, and `internal/domain/domain.go` defines the `PageRef` value they use.
+Two engine habits make this call different from the last one. Some extensions build page paths in their own code, so the engine can return a path such as `/api/v1/page/1` instead of a full address. Others return a CDN address. The lab writes one `Client` with `call` and `Pages`, decodes the list into `Page` values, resolves a relative address against the engine, and refuses a scheme that is not HTTP. Without the resolution step the downloader gets a URL with no host, and every page fails with the same message.
 
 ## What you build
 
-Search and chapters return metadata. Pages are the last method in the contract, and the last thing the reader needs before it can draw an image.
+The reader needs an ordered list of addresses, and the download queue needs to know how many pages to expect. Both come from one mutation, `fetchChapterPages`, which returns a string list.
 
-An extension returns one URL per page, in reading order. An index is included when the source sends one, and the position in the list is the fallback. The app turns each URL into a `PageRef` and downloads it through the queue from Lesson 58.
-
-The rule that matters: `Pages` returns references, not bytes. A chapter with 40 pages must not download 40 images to build a list. The app files are `internal/extensions/source.go` and `internal/domain/domain.go` for `PageRef`.
+`internal/engine/queries.go` holds `Pages` for the app, and `internal/domain/domain.go` holds the page reference the queue accepts. The lesson builds the decode and the address rules, because a bad page list breaks the reader on its first screen.
 
 ## Type this
 
-The program turns one chapter into a list of page URLs. `Source.Pages` calls the pages endpoint, decodes the response, and returns one `PageRef` for each page. The `Fetcher` interface has one method, `Get`, which takes a context and a URL. `FetcherFunc` lets `main` answer that call with a plain function, so the program needs no server. `remote` is a string type that marks an ID as coming from the extension, so a local ID cannot be passed by mistake. `Manifest` supplies the base URL and the pages endpoint; `main` prints the count with the first and last URL, which shows the order without printing forty lines.
+The program starts a fake engine, calls `Pages` for one chapter, and prints three short lines. `Client` is the same small shape as Lesson 73: an address and an HTTP client. `call` posts the document and returns the decoded data.
 
-Three rules shape the result. `{id}` is the only template the path may use. The host check runs after `url.Parse`, so a bad URL fails before any request. An empty list is an error, because a chapter with no pages cannot be read.
-
-Lesson 73 built the adapter, and Lesson 58 built the download queue that takes these references. `PageRef` carries the URL and the index, not the image bytes.
+The fake reply has three entries. The first two are paths, and the last is a full CDN address. `Pages` resolves the paths with `ResolveReference` and leaves the absolute one alone. `main` prints the count, the path of the first page and the full address of the last one, so the output does not depend on the port the test server picked. A test that printed the whole first address would pass on one run and fail on the next.
 
 ```go
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"strings"
 )
 
-type Fetcher interface {
-	Get(ctx context.Context, url string) ([]byte, error)
-}
-
-type FetcherFunc func(ctx context.Context, url string) ([]byte, error)
-
-func (f FetcherFunc) Get(ctx context.Context, url string) ([]byte, error) {
-	return f(ctx, url)
-}
-
-type Manifest struct {
-	ID        string `json:"id"`
-	BaseURL   string `json:"baseURL"`
-	Endpoints struct {
-		Pages string `json:"pages"`
-	} `json:"endpoints"`
-}
-
-type PageRef struct {
+type Page struct {
 	Index int
 	URL   string
 }
 
-type Source struct {
-	Manifest Manifest
-	Fetch    Fetcher
+type Client struct {
+	URL  string
+	HTTP *http.Client
 }
 
-func (s Source) Pages(ctx context.Context, chapterID string) ([]PageRef, error) {
-	remote, err := s.remote(chapterID)
+func (c *Client) call(ctx context.Context, doc string, vars map[string]any, out any) error {
+	body, err := json.Marshal(map[string]any{"query": doc, "variables": vars})
 	if err != nil {
-		return nil, err
+		return err
 	}
-	raw := strings.TrimRight(s.Manifest.BaseURL, "/") + s.Manifest.Endpoints.Pages
-	raw = strings.ReplaceAll(raw, "{id}", url.PathEscape(remote))
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return nil, fmt.Errorf("bad page URL for %s", s.Manifest.ID)
-	}
-	data, err := s.Fetch.Get(ctx, u.String())
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL, bytes.NewReader(body))
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var resp struct {
-		Items []struct {
-			Index int    `json:"index"`
-			URL   string `json:"url"`
-		} `json:"items"`
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return err
 	}
-	if err := json.Unmarshal(data, &resp); err != nil {
-		return nil, err
+	defer resp.Body.Close()
+	var reply struct {
+		Data   json.RawMessage `json:"data"`
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
 	}
-	out := make([]PageRef, 0, len(resp.Items))
-	for i, item := range resp.Items {
-		if item.URL == "" {
-			continue
-		}
-		index := item.Index
-		if index == 0 && i > 0 {
-			index = i
-		}
-		out = append(out, PageRef{Index: index, URL: item.URL})
+	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
+		return err
 	}
-	if len(out) == 0 {
-		return nil, fmt.Errorf("extension %s: chapter has no pages", s.Manifest.ID)
+	if len(reply.Errors) > 0 {
+		return fmt.Errorf("engine: %s", reply.Errors[0].Message)
 	}
-	return out, nil
+	return json.Unmarshal(reply.Data, out)
 }
 
-func (s Source) remote(id string) (string, error) {
-	prefix := s.Manifest.ID + ":"
-	if strings.HasPrefix(id, prefix) && len(id) > len(prefix) {
-		return strings.TrimPrefix(id, prefix), nil
-	}
-	if strings.Contains(id, ":") {
-		return "", fmt.Errorf("%s belongs to another source", id)
-	}
-	if id == "" {
-		return "", fmt.Errorf("empty id")
-	}
-	return id, nil
-}
+const pagesDoc = `mutation($id: Int!) {
+  fetchChapterPages(input: {chapterId: $id}) { pages }
+}`
 
-const pagesJSON = `{"items":[{"index":0,"url":"https://example.test/blue/001.jpg"},
-  {"index":1,"url":"https://example.test/blue/002.jpg"},
-  {"index":2,"url":"https://example.test/blue/003.jpg"}]}`
+func (c *Client) Pages(ctx context.Context, chapterID int) ([]Page, error) {
+	var out struct {
+		FetchChapterPages struct {
+			Pages []string `json:"pages"`
+		} `json:"fetchChapterPages"`
+	}
+	if err := c.call(ctx, pagesDoc, map[string]any{"id": chapterID}, &out); err != nil {
+		return nil, err
+	}
+	base, err := url.Parse(c.URL)
+	if err != nil {
+		return nil, fmt.Errorf("engine: bad address")
+	}
+	list := make([]Page, 0, len(out.FetchChapterPages.Pages))
+	for i, raw := range out.FetchChapterPages.Pages {
+		ref, err := url.Parse(strings.TrimSpace(raw))
+		if err != nil {
+			return nil, fmt.Errorf("page %d: bad URL", i)
+		}
+		if !ref.IsAbs() {
+			ref = base.ResolveReference(ref)
+		}
+		if ref.Scheme != "http" && ref.Scheme != "https" {
+			return nil, fmt.Errorf("page %d: %q is not an http URL", i, ref.Scheme)
+		}
+		if ref.Host == "" {
+			return nil, fmt.Errorf("page %d: no host", i)
+		}
+		list = append(list, Page{Index: i, URL: ref.String()})
+	}
+	if len(list) == 0 {
+		return nil, fmt.Errorf("chapter %d: no pages", chapterID)
+	}
+	return list, nil
+}
 
 func main() {
-	ctx := context.Background()
-	fetch := FetcherFunc(func(ctx context.Context, raw string) ([]byte, error) {
-		return []byte(pagesJSON), nil
-	})
-	src := Source{
-		Manifest: Manifest{
-			ID:      "example",
-			BaseURL: "https://example.test",
-			Endpoints: struct {
-				Pages string `json:"pages"`
-			}{Pages: "/chapters/{id}/pages"},
-		},
-		Fetch: fetch,
-	}
-	pages, err := src.Pages(ctx, "example:c1")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"data":{"fetchChapterPages":{"pages":[
+			"/api/v1/page/1","/api/v1/page/2","https://cdn.test/003.jpg"]}}}`)
+	}))
+	defer srv.Close()
+
+	c := &Client{URL: srv.URL, HTTP: srv.Client()}
+	pages, err := c.Pages(context.Background(), 7)
 	if err != nil {
 		fmt.Println("pages:", err)
 		return
 	}
+	first, _ := url.Parse(pages[0].URL)
 	fmt.Printf("pages: %d\n", len(pages))
-	fmt.Println(pages[0].URL)
-	fmt.Println(pages[len(pages)-1].URL)
+	fmt.Printf("first path: %s\n", first.Path)
+	fmt.Printf("last: %s\n", pages[len(pages)-1].URL)
 }
 ```
 
-The reader gets a URL list, not image bytes. The download manager decides when to fetch them. An index of `0` is valid for the first page, so do not treat zero as "missing" when it is the first item.
+The count comes from the decoded list after the loop, not from the reply length, because the loop can skip an empty string. The first page keeps the index `0`, which is a real position and not a missing value.
 
 ## Run this
 
@@ -159,54 +145,54 @@ go run main.go
 
 ```text
 pages: 3
-https://example.test/blue/001.jpg
-https://example.test/blue/003.jpg
+first path: /api/v1/page/1
+last: https://cdn.test/003.jpg
 ```
 
 ## How it works
 
-### Step 1: `{id}` is the only template
+### Step 1: the page call is a mutation
 
-The endpoint holds a placeholder, and `strings.ReplaceAll(raw, "{id}", url.PathEscape(remote))` fills it. `PathEscape` encodes characters that would change the path, such as a slash inside an ID. Building the URL with `+` and no escape sends the request to a different path, and the server answers with a 404 that looks like a missing chapter. One placeholder is enough because the extension author controls the rest of the address.
+`pagesDoc` uses `mutation`, because asking a source for pages can hit the network and can change the source's state. A reader that treats it as a query caches the reply and never sees a new chapter file. The engine also returns `chapter` beside `pages`, so one reply can update the stored page count. A query also fails on engines that mark source calls as mutations, and the error names the field rather than the missing data.
 
-### Step 2: the host check comes after parsing
+### Step 2: a path resolves against the engine
 
-`url.Parse` plus `u.Host == ""` rejects a relative result. A source can return a full URL in its JSON, so the check runs on the final string and not only on the manifest from Lesson 71. If the check ran before the join, a response could still point at another host. The order is the guarantee: build the address, parse the address, then trust it.
+`base.ResolveReference(ref)` turns `/api/v1/page/1` into a full address with the engine's host and port. Without this step the downloader receives a URL with an empty host, and `http.Get` fails with "unsupported protocol scheme". The same page then fails on every retry, and the reader shows one broken image per page. The queue has no way to repair the address, because the missing part is the engine host, and only the client knows it.
 
-### Step 3: the index is a hint, not a promise
+### Step 3: the scheme check comes after resolution
 
-If the JSON has an index, use it. If it does not, use the position in the list. The order of the list is the reading order in both cases, and a missing index is common enough that an error would reject half the sources. A page with a wrong index still reads in list order; a page with a missing index must not stop the chapter. Keep the fallback inside `Pages`, so callers see one rule.
+`if ref.Scheme != "http" && ref.Scheme != "https"` runs on the resolved value, so a reply of `file:///etc/passwd` stops before the queue. A downloader that trusts the source would read a local file and store it as an image. The check costs one comparison and keeps the app's file reads on the list the user chose. A page URL that points at a local path also bypasses the download queue's size and type checks, so the reader draws a file that was never a page.
 
-### Step 4: an empty list is an error
+### Step 4: the position is the index
 
-A chapter with no pages cannot be read, and a `nil` slice with a `nil` error would open the reader on a blank screen. The adapter returns a clear error, and the series screen shows it as a message instead of a broken reader. Calling code then has one branch: error or pages. Without that rule every caller repeats the empty check, and one of them forgets. One error in one place is cheaper than four guards.
+`Page{Index: i}` uses the loop counter, because the reply is a plain string list. The reader builds its progress bar from this number, and the download queue names its files with it. A list with a skipped empty string keeps the original counters, so pages do not renumber and the last page still matches the count the source reported. A counter that restarts after a skip shows two pages with the same number, and the reader jumps back to the first of them.
 
-### Step 5: the count is the contract
+### Step 5: an empty list is an error
 
-`len(refs)` is the number the reader shows and the number the download queue in Lesson 58 plans against. A reader trusts that number to build its progress bar and to stop at the end; a mismatch appears as a last page that cannot be reached. `PageRef` carries the URL and the index, not the image bytes, so the reader decides when to fetch.
+`len(list) == 0` returns an error with the chapter number in the text. A `nil` slice with a `nil` error opens a reader on a blank screen, and the user cannot tell a slow source from a broken one. The series screen can show the message and offer a retry, and the download queue never starts with nothing to fetch. A message with the number also tells the app which row to mark, so the user can pick another chapter instead of reopening the series. The screen keeps the other rows tappable, and the failed one carries the reason.
 
 ## Your turn
 
-Pages are references; do not download them here.
+Pages are addresses, not bytes, and the app keeps that boundary.
 
-1. Add `Pages` to the extension source. Return one `domain.PageRef` per item. **Check:** a three-item fixture returns three refs.
-2. Keep the JSON index. If it is missing, use the item position. **Check:** a fixture without indexes still returns pages in order.
-3. Reject an empty URL list. **Check:** the call returns a clear error, not an empty slice with `nil`.
-4. Open a chapter from an installed extension in the reader. **Check:** the chapter page count equals the number of page URLs.
+1. Add `Pages` to `internal/engine/queries.go`. **Check:** a three-item reply returns three page references in order.
+2. Resolve a relative page path against the engine address. **Check:** the returned URL starts with the engine's scheme and host.
+3. Reject a scheme that is not HTTP or HTTPS. **Check:** a `file:` entry returns an error and no list.
+4. Return an error for an empty list. **Check:** the caller gets a message with the chapter ID, not an empty slice.
 
 ## Check your work
 
-- [ ] Every ref has a usable URL.
-- [ ] Missing indexes fall back to position.
-- [ ] An empty list returns an error.
-- [ ] The reader page count matches the URL count.
+- [ ] A relative path becomes a full address.
+- [ ] An absolute CDN address is unchanged.
+- [ ] A `file:` entry is rejected before the queue.
+- [ ] An empty list returns an error with the chapter ID.
 
 ## If it fails
 
-- **The chapter list downloads images:** remove the image request; return URLs only.
-- **Every page has index 0:** preserve a real index or use `i` when the field is absent.
-- **The reader opens one page short:** check whether page counts use `len(refs)` or the last index plus one.
-- **A `file:` URL reaches the reader:** reject it with the same http/https rule as the other URLs.
+- **Every page has an empty host:** resolve against the engine base before the scheme check.
+- **The first page is missing:** index `0` is a real page, so do not treat zero as "unset".
+- **The reader shows one page short:** the count comes from the decoded list; check the skip rule for empty strings.
+- **A `file:` URL reaches the downloader:** the check runs on the resolved URL, not on the raw string.
 
 ## Next
 

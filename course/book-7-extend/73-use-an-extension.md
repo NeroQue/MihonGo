@@ -1,203 +1,186 @@
 # 73. Search and chapters
 
 **Time:** 75 min
-**Builds on:** [Lesson 72 — The repository index](72-repository-index.md), [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: an installed manifest, the source contract and the chapter feed.
+**Builds on:** [Lesson 72 — The repository index](72-repository-index.md), [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: the installed store, the source contract and a chapter list.
+
+Search and chapters are the two calls that turn a catalogue into something a reader can open. The engine does the scraping, but the answer is JSON with its own field names, and the app has to decode it. A `Series` here is one search hit with an integer ID, while the app's own series IDs are text, so the source string travels with the hit and the two together name a series.
+
+The failure that hurts most is a silent one: a field name that does not match gives an empty title or an ID of zero, and the card shows a blank row that looks like a network problem. The lab writes a `Client` with a `call` method, then `Search` and `Chapters`, and runs them against a fake engine that answers in the real shapes. `Series` and `Chapter` come back filled, and the program prints one hit and one chapter list.
 
 ## What you build
 
-Lesson 72 installed a manifest and stored it. An installed manifest is a source, and the app has one contract for sources from Lesson 39. The extension gets no new type. It gets an adapter that satisfies that contract, and the adapter turns four endpoint paths into `Search`, `Series` and `Chapters`. Every ID it returns carries the extension ID as a prefix, so `example:42` names one record in one source. The app files are `internal/extensions/source.go` and the registry.
+The search screen needs a list of hits, and the series screen needs the chapters of one hit. The engine returns both from mutations, not queries, because each call can touch the network on the source side.
+
+`internal/engine/queries.go` holds the two calls the app uses, and `internal/domain/domain.go` holds the text IDs that the rest of the app already understands. This lesson builds the client shape that makes those two calls possible, with one place for the request and the error.
 
 ## Type this
 
-The program turns one installed manifest into a source. `Source` holds a `Manifest` and a `FetcherFunc`. `Manifest` carries the ID, the base URL and its `Endpoints`, which are the four path templates. `FetcherFunc` has one method, `Get`, and `FetcherFunc` is a function that satisfies it, so `main` answers with a map and the lab needs no server.
+The program starts a small HTTP server, points `Client` at it, and calls the engine twice. `Series` and `Chapter` are the two rows the screens draw. `Client` carries the address and one HTTP client, and it keeps both in one value that the screens share. `call` posts one GraphQL document and fills the reply, so `Search` and `Chapters` only hold their own variables and their own result types.
 
-`Source` has five methods. `Search` sends the query and decodes a `SeriesPage`. `Chapters` sends a series ID and decodes a `ChapterPage`. `Series` and `Chapter` are the rows inside those two pages. `endpoint` builds a URL from a template and a map of values, `getJSON` fetches and decodes in one step, and `remote` handles the `example:` prefix.
-
-Without the prefix, a chapter ID from one source can reach another source and open the wrong series. Without `getJSON`, each method repeats the same three error checks and one of them forgets. Lesson 71 wrote the manifest rules; this lesson turns the manifest into the contract from Lesson 39.
+The fake engine answers `fetchSourceManga` with one hit and `fetchMangaAndChapters` with two chapters, and it inspects the document to choose which reply to send. A real engine returns the same shapes, so the decode code does not change. `main` prints the hit and the chapters, and the count comes from the decoded slice, not from a number in the reply.
 
 ```go
 package main
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
-	"strconv"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 )
 
-type FetcherFunc func(ctx context.Context, url string) ([]byte, error)
-
-type Endpoints struct {
-	Search   string `json:"search"`
-	Series   string `json:"series"`
-	Chapters string `json:"chapters"`
-	Pages    string `json:"pages"`
-}
-type Manifest struct {
-	ID        string    `json:"id"`
-	BaseURL   string    `json:"baseURL"`
-	Endpoints Endpoints `json:"endpoints"`
-}
 type Series struct {
-	ID     string
+	ID     int
 	Title  string
-	Author []string
+	Author string
 }
+
 type Chapter struct {
-	ID     string
-	Number string
-	Title  string
+	ID     int
+	Name   string
+	Number float64
 	Pages  int
 }
-type SeriesPage struct {
-	Items   []Series
-	Total   int
-	HasNext bool
-}
-type ChapterPage struct {
-	Items   []Chapter
-	Total   int
-	HasNext bool
-}
-type Source struct {
-	Manifest Manifest
-	Fetch    FetcherFunc
+
+type Client struct {
+	URL  string
+	HTTP *http.Client
 }
 
-func (s Source) Search(ctx context.Context, query string, page int) (SeriesPage, error) {
-	raw, err := s.endpoint(s.Manifest.Endpoints.Search, map[string]string{
-		"query": url.QueryEscape(query),
-		"page":  strconv.Itoa(page + 1),
-	})
-	if err != nil {
-		return SeriesPage{}, err
-	}
-	var resp struct {
-		Items []struct {
-			ID     string   `json:"id"`
-			Title  string   `json:"title"`
-			Author []string `json:"author"`
-		} `json:"items"`
-		Total   int  `json:"total"`
-		HasNext bool `json:"hasNext"`
-	}
-	if err := s.getJSON(ctx, raw, &resp); err != nil {
-		return SeriesPage{}, err
-	}
-	out := make([]Series, 0, len(resp.Items))
-	for _, item := range resp.Items {
-		out = append(out, Series{
-			ID:     s.Manifest.ID + ":" + item.ID,
-			Title:  item.Title,
-			Author: item.Author,
-		})
-	}
-	return SeriesPage{Items: out, Total: resp.Total, HasNext: resp.HasNext}, nil
-}
-func (s Source) Chapters(ctx context.Context, seriesID string) (ChapterPage, error) {
-	remote, err := s.remote(seriesID)
-	if err != nil {
-		return ChapterPage{}, err
-	}
-	raw, err := s.endpoint(s.Manifest.Endpoints.Chapters, map[string]string{
-		"id": url.PathEscape(remote),
-	})
-	if err != nil {
-		return ChapterPage{}, err
-	}
-	var resp struct {
-		Items []struct {
-			ID     string `json:"id"`
-			Number string `json:"number"`
-			Title  string `json:"title"`
-			Pages  int    `json:"pages"`
-		} `json:"items"`
-		Total   int  `json:"total"`
-		HasNext bool `json:"hasNext"`
-	}
-	if err := s.getJSON(ctx, raw, &resp); err != nil {
-		return ChapterPage{}, err
-	}
-	out := make([]Chapter, 0, len(resp.Items))
-	for _, item := range resp.Items {
-		out = append(out, Chapter{
-			ID:     s.Manifest.ID + ":" + item.ID,
-			Number: item.Number,
-			Title:  item.Title,
-			Pages:  item.Pages,
-		})
-	}
-	return ChapterPage{Items: out, Total: resp.Total, HasNext: resp.HasNext}, nil
-}
-func (s Source) endpoint(path string, values map[string]string) (string, error) {
-	raw := strings.TrimRight(s.Manifest.BaseURL, "/") + path
-	for key, value := range values {
-		raw = strings.ReplaceAll(raw, "{"+key+"}", value)
-	}
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return "", fmt.Errorf("bad URL for %s", s.Manifest.ID)
-	}
-	return u.String(), nil
-}
-func (s Source) getJSON(ctx context.Context, raw string, out any) error {
-	data, err := s.Fetch(ctx, raw)
+// call posts one GraphQL document and fills out from the data field.
+func (c *Client) call(ctx context.Context, doc string, vars map[string]any, out any) error {
+	body, err := json.Marshal(map[string]any{"query": doc, "variables": vars})
 	if err != nil {
 		return err
 	}
-	return json.Unmarshal(data, out)
-}
-func (s Source) remote(id string) (string, error) {
-	prefix := s.Manifest.ID + ":"
-	if strings.HasPrefix(id, prefix) && len(id) > len(prefix) {
-		return strings.TrimPrefix(id, prefix), nil
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.URL, bytes.NewReader(body))
+	if err != nil {
+		return err
 	}
-	if strings.Contains(id, ":") {
-		return "", fmt.Errorf("%s belongs to another source", id)
+	req.Header.Set("Content-Type", "application/json")
+	resp, err := c.HTTP.Do(req)
+	if err != nil {
+		return err
 	}
-	if id == "" {
-		return "", fmt.Errorf("empty id")
+	defer resp.Body.Close()
+	var reply struct {
+		Data   json.RawMessage `json:"data"`
+		Errors []struct {
+			Message string `json:"message"`
+		} `json:"errors"`
 	}
-	return id, nil
+	if err := json.NewDecoder(resp.Body).Decode(&reply); err != nil {
+		return err
+	}
+	if len(reply.Errors) > 0 {
+		return fmt.Errorf("engine: %s", reply.Errors[0].Message)
+	}
+	return json.Unmarshal(reply.Data, out)
 }
 
-const searchJSON = `{"items":[{"id":"blue","title":"Blue Hour","author":["A. Writer"]}],"total":1,"hasNext":false}`
-const chaptersJSON = `{"items":[{"id":"c1","number":"1","title":"Arrival","pages":3},{"id":"c2","number":"2","title":"Signal","pages":2}],"total":2,"hasNext":false}`
+const searchDoc = `mutation($source: LongString!, $query: String!, $page: Int!) {
+  fetchSourceManga(input: {source: $source, type: SEARCH, page: $page, query: $query}) {
+    mangas { id title author }
+    hasNextPage
+  }
+}`
+
+func (c *Client) Search(ctx context.Context, source, query string) ([]Series, error) {
+	var out struct {
+		FetchSourceManga struct {
+			Mangas []struct {
+				ID     int    `json:"id"`
+				Title  string `json:"title"`
+				Author string `json:"author"`
+			} `json:"mangas"`
+		} `json:"fetchSourceManga"`
+	}
+	vars := map[string]any{"source": source, "query": query, "page": 1}
+	if err := c.call(ctx, searchDoc, vars, &out); err != nil {
+		return nil, err
+	}
+	list := make([]Series, 0, len(out.FetchSourceManga.Mangas))
+	for _, m := range out.FetchSourceManga.Mangas {
+		if m.ID == 0 || strings.TrimSpace(m.Title) == "" {
+			continue
+		}
+		list = append(list, Series{ID: m.ID, Title: m.Title, Author: m.Author})
+	}
+	return list, nil
+}
+
+const chaptersDoc = `mutation($id: Int!) {
+  fetchMangaAndChapters(input: {id: $id, fetchManga: false, fetchChapters: true}) {
+    chapters { id name chapterNumber pageCount }
+  }
+}`
+
+func (c *Client) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
+	var out struct {
+		FetchMangaAndChapters struct {
+			Chapters []struct {
+				ID     int     `json:"id"`
+				Name   string  `json:"name"`
+				Number float64 `json:"chapterNumber"`
+				Pages  int     `json:"pageCount"`
+			} `json:"chapters"`
+		} `json:"fetchMangaAndChapters"`
+	}
+	if err := c.call(ctx, chaptersDoc, map[string]any{"id": mangaID}, &out); err != nil {
+		return nil, err
+	}
+	list := make([]Chapter, 0, len(out.FetchMangaAndChapters.Chapters))
+	for _, ch := range out.FetchMangaAndChapters.Chapters {
+		list = append(list, Chapter{ID: ch.ID, Name: ch.Name, Number: ch.Number, Pages: ch.Pages})
+	}
+	return list, nil
+}
 
 func main() {
-	ctx := context.Background()
-	fetch := FetcherFunc(func(ctx context.Context, raw string) ([]byte, error) {
-		switch {
-		case strings.Contains(raw, "/search"):
-			return []byte(searchJSON), nil
-		case strings.Contains(raw, "/series/") && strings.HasSuffix(raw, "/chapters"):
-			return []byte(chaptersJSON), nil
-		default:
-			return nil, fmt.Errorf("no fixture for %s", raw)
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Query string `json:"query"`
 		}
-	})
-	src := Source{
-		Manifest: Manifest{ID: "example", BaseURL: "https://example.test", Endpoints: Endpoints{
-			Search: "/search?q={query}&page={page}", Series: "/series/{id}", Chapters: "/series/{id}/chapters", Pages: "/chapters/{id}/pages"}},
-		Fetch: fetch,
-	}
-	results, err := src.Search(ctx, "blue", 0)
+		json.NewDecoder(r.Body).Decode(&req)
+		switch {
+		case strings.Contains(req.Query, "fetchSourceManga"):
+			fmt.Fprint(w, `{"data":{"fetchSourceManga":{"mangas":[{"id":12,"title":"Blue Hour","author":"A. Writer"}]}}}`)
+		default:
+			fmt.Fprint(w, `{"data":{"fetchMangaAndChapters":{"chapters":[
+				{"id":7,"name":"Arrival","chapterNumber":1,"pageCount":3},
+				{"id":8,"name":"Departure","chapterNumber":2,"pageCount":4}]}}}`)
+		}
+	}))
+	defer srv.Close()
+
+	c := &Client{URL: srv.URL, HTTP: srv.Client()}
+	ctx := context.Background()
+	hits, err := c.Search(ctx, "2499283573021220255", "blue")
 	if err != nil {
 		fmt.Println("search:", err)
 		return
 	}
-	series := results.Items[0]
-	fmt.Printf("search: %s %s\n", series.ID, series.Title)
-	chapters, err := src.Chapters(ctx, series.ID)
+	if len(hits) == 0 {
+		fmt.Println("no hits")
+		return
+	}
+	fmt.Printf("hit: %s (id %d)\n", hits[0].Title, hits[0].ID)
+	chapters, err := c.Chapters(ctx, hits[0].ID)
 	if err != nil {
 		fmt.Println("chapters:", err)
 		return
 	}
-	fmt.Printf("chapters: %d\n", len(chapters.Items))
+	fmt.Printf("chapters: %d\n", len(chapters))
+	for _, ch := range chapters {
+		fmt.Printf("%s %.0f, %d pages\n", ch.Name, ch.Number, ch.Pages)
+	}
 }
 ```
+
+The two calls share `call`, and that is the point: the GraphQL envelope, the `errors` array and the decode live in one place. A source that fails returns a message in `errors` with HTTP 200, so a client that checks only the status code reports success and then reads empty data.
 
 ## Run this
 
@@ -208,44 +191,56 @@ go run main.go
 ## See this
 
 ```text
-search: example:blue Blue Hour
+hit: Blue Hour (id 12)
 chapters: 2
+Arrival 1, 3 pages
+Departure 2, 4 pages
 ```
 
 ## How it works
 
-### Step 1: the prefix and the endpoint stay inside the source
+### Step 1: one envelope for every call
 
-Results carry `example:42`, and `remote` strips the prefix before a request and rejects an ID from another source. The prefix names the source that owns the record, because two sources can both have a chapter called `42`. A wrong ID fails before any request leaves the app. Without the prefix the series screen opens a chapter from the first source that answers, and the reader shows pages from a different series. The prefix is added once, at the edge, so the rest of the app treats every ID as opaque text.
+`call` marshals `{"query": ..., "variables": ...}` and posts it as JSON. GraphQL has one endpoint and one method, so the app does not build a URL per operation. A client that sends a GET with the document in a query string loses the variables on a long search, and the engine answers with a parse error that points at the URL, not at the code. The app then shows a failed search for every source, and the message names the endpoint while the fault sits in the request builder.
 
-`endpoint` trims a trailing slash from the base URL, replaces each `{key}` with its escaped value, and parses the result. `url.QueryEscape` makes a search term safe inside a query string, and `url.PathEscape` makes one value safe as a path segment. A URL with no host is an error, so a manifest cannot send a request into nowhere. A term with a space that is not escaped returns a 404, and the app reports a missing source instead of a bad query. The same builder serves all four endpoints, so one escaping rule covers search, series, chapters and pages.
+### Step 2: a GraphQL error is an error
 
-### Step 2: a failed fetch is an error
+The reply has `data` or `errors`, and `len(reply.Errors) > 0` returns the first message. The engine reports a source failure this way with HTTP 200, so a status check alone passes and the decode then fails on an empty `data`. The user sees "no hits" for a source that is down, and the log says nothing.
 
-`getJSON` returns the fetch error and the decode error unchanged, and both callers pass them up. The screen then shows an error state instead of an empty list, and a user can tell a server failure from a source with no results. A decoder that ignores the status code turns a 500 page into an empty list, and the user retries a search that will never work. Both callers return the error unchanged, so the screen shows the reason the source gave, not a message invented by the UI.
+### Step 3: the hit carries an integer ID
 
-### Step 3: the adapter stays small because the manifest is data
+`Series.ID` is `int`, because `fetchSourceManga` returns the engine's manga row number, and `Chapters` needs that same number. The app's own IDs are text with a source prefix, so `internal/domain/domain.go` turns `(source, 12)` into one stable string. Passing the title or the URL to `Chapters` fails at the engine, because the input field is `Int!`. A string that looks numeric, such as the prefixed ID, still fails the type check, so the app converts once and keeps the number.
 
-The app owns the names of the JSON fields, and the extension supplies only URLs. That is why a manifest cannot run code, and why this adapter is one file. `Search` and `Chapters` each have one fetch and one decode, and the shape of the answer lives in `SeriesPage` and `ChapterPage`. A new source means a new manifest, not a new Go file, which is the whole reason for Lesson 71. When an endpoint changes, one string in the manifest moves and no Go code needs a review.
+### Step 4: search page one is a choice
+
+`vars` sets `page: 1`, and the schema requires a page, so the client always sends one. The reply also has `hasNextPage`, which the app reads when the user scrolls. Sending `page: 0` fails the `Int!` range check in some engines, and sending no page fails the request before the source runs. A search that always asks for page one also loses the second page of a large catalogue, so keep the number in one variable and pass it on.
+
+### Step 5: a row without an ID or a title is dropped
+
+The loop in `Search` skips `m.ID == 0` and an empty title. A blank card cannot be opened, and a tap sends ID `0` to `Chapters`. The filter keeps the list tappable, and the count on the screen matches the rows the user can see. A row that survives this check but has no cover still draws, because a card can live without an image.
 
 ## Your turn
 
-1. Implement `Search`, `Series` and `Chapters` on the extension source. **Check:** one happy-path `httptest` server returns the expected series title and chapter numbers.
-2. Prefix every remote ID with the extension ID. Reject an ID that belongs to another source. **Check:** the returned ID is `example:42`, and a foreign ID returns an error.
-3. Add a 500-response test for each endpoint. **Check:** each call returns an error and no partial result.
-4. Register every installed extension at startup, and keep writes in the app. **Check:** an installed source appears once, and the adapter returns only data and URLs.
+The engine's field names are fixed, so a wrong tag is a bug that no test catches until a real source answers.
+
+1. Add `Search` to `internal/engine/queries.go` with the real field names. **Check:** a fixture with `thumbnailUrl` fills the cover, and a fixture without it leaves the field empty.
+2. Add `Chapters` with the `fetchMangaAndChapters` document. **Check:** two chapters in the reply produce two rows in order.
+3. Return the GraphQL `errors` message as the error. **Check:** an HTTP 200 reply with one error is not treated as success.
+4. Skip a hit with ID zero or an empty title. **Check:** a two-hit fixture with one bad row returns one card.
 
 ## Check your work
 
-- [ ] Search results use prefixed IDs.
-- [ ] A foreign ID is rejected.
-- [ ] A 500 returns an error, not an empty success.
+- [ ] One `call` method posts every document.
+- [ ] A GraphQL error reaches the caller as an error.
+- [ ] The search hit keeps the engine's integer ID.
+- [ ] A hit without an ID or a title is not shown.
 
 ## If it fails
 
-- **An ID has two prefixes:** strip the source prefix once, then add it back in one place.
-- **A query with a space returns 404:** URL-escape the query before you place it in the endpoint.
-- **A 500 is decoded as data:** check the response status before `json.Decoder`.
+- **Every title is empty:** the JSON tag is `title`, and the field is nested under `mangas`; check the outer key too.
+- **`Chapters` fails with a type error:** the input is `Int!`; send the number, not the prefixed text ID.
+- **A failed source looks like no results:** read `errors` before `data`, and return the first message.
+- **The chapter order is reversed:** the engine returns the source order; sort in the app if the screen needs another.
 
 ## Next
 
