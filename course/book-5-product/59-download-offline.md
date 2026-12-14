@@ -15,6 +15,14 @@ The lab compares a page list against a set of files already on disk, prints the 
 
 A killed download leaves some pages. The next run skips them. The chapter is complete only when every page is there. A **folder source** reads pages from the download folder; it is the offline path, not a network request.
 
+One page has three states, and they must not be confused. It is on disk and whole, it is missing, or it is there and half written. A resume that trusts the file name alone opens a page of zero bytes and shows a blank screen.
+
+`os.Stat` answers both parts: the file exists and its size is known. A page counts as present only when the call succeeds and `Size()` is greater than zero.
+
+The lab keeps that answer in a set. `map[string]bool` answers `is this name here?` with one lookup, and a chapter of two hundred pages makes that difference visible.
+
+The same set answers two questions. Which pages are missing, and is the whole chapter here? One rule for both, or a resume and the offline check start to disagree.
+
 In the app, this is `internal/downloads/manager.go`.
 
 ```go

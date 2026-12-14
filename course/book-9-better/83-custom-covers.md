@@ -21,6 +21,10 @@ The second half is replacement. A new cover is written to a temporary file and r
 
 ## Type this
 
+The lab uses a small in-memory filesystem, `memFS`, so the order of the file operations is visible. `Cover.Validate` reads the first bytes and not the extension. `Cover.Key` hashes the bytes, so the same picture gets the same cache name. `SaveCover` writes a temporary file and then renames it. You have the cover path from Lesson 35 and the card that shows a cover from Lesson 22.
+
+The last printed lines are the point. A saved cover keeps its cache entry, a changed cover makes a new key, and a file named `.png` that holds something else is rejected. Read the `ops` line to see the write and the rename in order.
+
 ```go
 package main
 

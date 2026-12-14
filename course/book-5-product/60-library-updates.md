@@ -15,6 +15,14 @@ The lab compares an old chapter list with a fresh one and splits the new names i
 
 Compare the chapters you have with the chapters the source returns. Ask for the new ones in small batches.
 
+A remote series gets chapters after you add it. The library has to notice a new chapter without asking every source about every series in one burst.
+
+Compare IDs, not positions. A source can reorder its list for its own reasons, and a positional compare reports a change on every reorder. A set built from the old IDs answers `is this chapter new?` in one lookup.
+
+The other half is traffic. Three hundred series checked at once is three hundred requests in one second, and the rate limit from Lesson 38 answers that with `429`. `batches` cuts the new names into fixed groups, so the check can wait between groups.
+
+The lab compares two chapter lists and splits the result into groups of two.
+
 In the app, this is `internal/updates/updates.go`.
 
 ```go

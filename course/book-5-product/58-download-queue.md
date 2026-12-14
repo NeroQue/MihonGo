@@ -15,6 +15,12 @@ The lab queues two jobs, lets two workers drain them, and prints the counts in a
 
 A download is a queue. Two workers take jobs. Each job counts its pages. The queue, not the button, decides when a job runs.
 
+A chapter has twenty pages, and each page is one request. Fetching them one after another leaves the window waiting on the network. Fetching all twenty at once opens twenty connections to a server that asked you to slow down.
+
+`Job` is one chapter being downloaded. It holds the page count and how many pages are done. `Manager` holds the queue and a fixed number of workers. A worker takes one job and finishes it before it takes the next, so the number of open requests never goes above the worker count.
+
+`WaitGroup` counts jobs that are still running. That is what lets `Wait` return after the last page instead of after a sleep.
+
 In the app, this is `internal/downloads/manager.go`.
 
 ```go

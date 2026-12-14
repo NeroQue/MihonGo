@@ -23,6 +23,10 @@ The app files are `internal/config/config.go` for the saved mode and `internal/u
 
 ## Type this
 
+The lab sorts five series and groups them by status. `less` is the one comparison the sort uses, so every mode shares a single order. `ParseSort` turns stored text into a known mode, and an unknown value falls back to `status` instead of failing. You have `Series` and its status field from Lesson 28, and the sorted library from Lesson 48.
+
+Read `titles` to see what is printed: a joined list in sorted order. The last line shows the fallback, which is what keeps a save file with an old sort value safe to load.
+
 ```go
 package main
 

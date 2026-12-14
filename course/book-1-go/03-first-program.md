@@ -13,6 +13,12 @@ You write the smallest program that prints a word. Then you build a binary you c
 
 ## Type this
 
+Three parts make this program work, and each part has one job. `package main` tells Go that this file builds a program you can run. The `import` line asks for `fmt`, the formatting package that holds `Println`. `func main` is the function Go calls first, and its body holds the one action.
+
+Type every character, including the braces. Go is strict about the shape of a file. A missing brace is a compile error, and the compiler names the line where the expectation broke.
+
+Mind the tab before `fmt.Println`. `gofmt`, the formatter that ships with Go, indents with tabs, so an editor that inserts spaces will not match what the lesson shows.
+
 Open your editor and make a new file called `main.go` inside `~/code/yomu`. Type exactly this, including the tab before `fmt`:
 
 ```go
@@ -44,7 +50,7 @@ Yomu
 
 ### Step 1: the package name
 
-```go
+```text
 package main
 ```
 
@@ -52,7 +58,7 @@ A **package** is a group of files that compile together. The name `main` is spec
 
 ### Step 2: the import
 
-```go
+```text
 import "fmt"
 ```
 

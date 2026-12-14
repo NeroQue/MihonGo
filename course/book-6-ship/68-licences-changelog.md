@@ -17,6 +17,12 @@ The lab writes the module list to `notes/modules.txt` and counts it. The deliver
 
 ## Type this
 
+Three files answer three different questions. `LICENSE` says what other people may do with your code. `THIRD_PARTY_NOTICES.md` says whose code you ship and under what terms. `CHANGELOG.md` says what changed for a user between two versions.
+
+The commands gather the facts before you write a word. `go list -m all` reads `go.mod` and the build graph, so the list includes modules that your dependencies brought in. Writing that answer to a file and counting the lines turns a memory into evidence you can check later.
+
+A notice written from memory invents packages that are not there and misses ones that are. The generated list cannot do either.
+
 Run these in the app root.
 
 ```bash

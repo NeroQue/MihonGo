@@ -17,6 +17,12 @@ The output will show a total near 70 ms, not 180 ms. That number is the proof th
 
 `time.Sleep` stands in for a network call. It pauses one goroutine and does not stop the others. Each source returns a small `result`, and `searchAll` owns the channel and the collection.
 
+The keyword `go` starts a function and returns at once, so `main` keeps going while the three searches sleep. A channel has a type, here `chan result`.
+
+The arrow moves a value. `results <- r` sends into the channel. `<-results` receives one value from it. A function that takes `ch chan result` can send, because the channel is shared by every goroutine that holds it.
+
+The receive loop runs three times, once for each start. Skip one receive and the last goroutine has nowhere to send, so it waits for ever. Go then stops the program with `all goroutines are asleep`, which means no work is left that can make progress.
+
 Replace `main.go` with this:
 
 ```go

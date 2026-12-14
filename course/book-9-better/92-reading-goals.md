@@ -19,6 +19,10 @@ The app files are `internal/config/config.go` for the two numbers and `internal/
 
 ## Type this
 
+The lab counts entries against a fixed clock and a fixed zone. `Goal` holds a daily number, a weekly number and a location. `dayKey` turns a timestamp into a local date string, and that string is the bucket. `startOfWeek` finds Monday. `report` returns today's count, this week's count, and whether the day is partial. You have the page events from Lesson 76 and the report from Lesson 77.
+
+The clock in `main` reads 10:00, so the day is partial. A partial day reports `14/20` without calling the goal failed. Read `dayKey` last and check the zone argument: the date moves when the zone changes, and that is the bug this lesson prevents.
+
 ```go
 package main
 

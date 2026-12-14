@@ -17,6 +17,14 @@ The second half is a headless Fyne test. A window cannot open on a build machine
 
 ## Type this
 
+A table test tries the inputs you thought of. A fuzzer starts from a few seed inputs, changes bytes, and calls the function thousands of times looking for a panic.
+
+The lab parser adds digits by hand: `n = n*10 + int(r-'0')`. That line is right for `12` and wrong for a long string of nines, because an `int` has a maximum value. A fuzzer finds that input without you guessing it.
+
+The second half checks paging state with no window. `test.NewApp()` builds a virtual app, so the model runs on a machine with no display. Pixels are not checked. State is.
+
+The lab prints the seed count, the generated count and one line per state check.
+
 This is a complete program. In the app, the fuzz target goes in a `_test.go` file; the state checks go in `internal/reader/state_test.go`.
 
 ```go

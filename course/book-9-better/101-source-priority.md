@@ -19,7 +19,11 @@ The app file is `internal/sources/source.go`, beside the interface from Lesson 3
 
 ## Type this
 
-This program searches three sources in priority order. It normalizes each title, keeps the first copy, and reports the duplicate and the timeout. In the app, this belongs in `internal/sources/source.go`.
+Three sources sit in one slice, in priority order. `search` walks the slice and calls each one through `bounded`, which gives that call its own deadline. A slow source returns `context deadline exceeded` and the loop moves on. The failure is printed, because a fallback that hides errors looks like a working search.
+
+`normalize` lower-cases a title and collapses spaces, so `Blue  Hour` and `blue hour` share one key. The map holds the source that kept each key, and the duplicate line names both sides.
+
+The output follows the slice order, not map order, so two runs print the same lines.
 
 ```go
 package main

@@ -3,8 +3,6 @@
 **Time:** 75 min
 **Builds on:** [Lesson 71 — The extension manifest](71-extension-manifest.md). You need: the manifest fields and the validation rules.
 
-A repository is an index file. The index lists the extensions it offers. Each entry points to one manifest. The app fetches the index, shows the names, and installs the manifest the user picks.
-
 An index is not a plugin loader. It lists offers. The app checks each manifest and decides what to trust. The exact index and manifest fields are in [the extension format reference](../reference/extensions.md).
 
 ## What you build
@@ -12,6 +10,12 @@ An index is not a plugin loader. It lists offers. The app checks each manifest a
 An **index** is a JSON file with a version and a list of entries. Each entry names an extension and the URL of its manifest. The app fetches the index, validates it, and shows the entries. Installing one fetches the manifest and checks that its ID and version match.
 
 ## Type this
+
+The program reads an index, installs one entry, and prints what it got. `indexJSON` and `manifestJSON` are fixed strings, and `FetcherFunc` answers by URL, so the program runs with no network. `Repository.Index` decodes the list. `Repository.Install` fetches one manifest by ID and returns it.
+
+Read the two `Validate` methods. The index checks its version and rejects a repeated ID. The manifest checks its own fields. Both run before the app trusts the data, so a bad file fails at the boundary instead of inside a screen.
+
+`Entry` and `Manifest` are separate types for a reason. The index lists offers; a manifest describes one source. Keeping them apart means a change to the list does not change the installed record.
 
 ```go
 package main
@@ -198,8 +202,6 @@ func main() {
 }
 ```
 
-The index carries the manifest URL, not the source URL. The manifest carries the source URL. That separation lets the repository move a manifest without changing the extension ID.
-
 ## Run this
 
 ```bash
@@ -226,13 +228,11 @@ source: Example Source
 
 ### Step 3: the fetcher and the store stay small
 
-`FetcherFunc` lets a test pass a closure, and the real fetcher caps the body at two MiB. `Add`, `Remove`, `List` and `Save` use the temp file and rename from Lesson 32.
+`FetcherFunc` lets a test pass a closure, and the real fetcher caps the body at two MiB. `Add`, `Remove`, `List` and `Save` use the temp file and rename from Lesson 32. The index carries the manifest URL; the manifest carries the source URL, so a repository can move a manifest without changing the extension ID.
 
 ## Your turn
 
-One layer, one test.
-
-`httptest` is a Go package that starts a small local HTTP server for a test. The server returns the body you choose, and `defer srv.Close()` stops it. An **atomic** save writes a temporary file in the same folder, flushes it, then renames it over the old file; a reader never sees a half-written store.
+One layer, one test. `httptest` is a Go package that starts a small local HTTP server for a test. The server returns the body you choose, and `defer srv.Close()` stops it. An **atomic** save writes a temporary file in the same folder, flushes it, then renames it over the old file; a reader never sees a half-written store.
 
 1. Add a fetcher with a 2 MiB body cap and a non-200 error. Test both with `httptest`. **Check:** the oversized and failed responses return errors before JSON decoding.
 2. Fetch and validate the index: version 1, unique IDs, names, three-part versions and http/https manifest URLs. **Check:** a repeated ID, a missing version part and a `file:` URL all fail.

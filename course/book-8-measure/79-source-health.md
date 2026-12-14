@@ -17,6 +17,12 @@ The lab builds three records: one never checked, one healthy, one failed. The ap
 
 ## Type this
 
+The program builds three health records and prints one row for each. `probe` makes a record from a name, a version and an error. `Health.Row` turns that record into the line the settings screen shows.
+
+A zero time means never checked, and that is a state of its own. It is not a failure and it is not a success, so the row says `not checked`. `State` and `CheckedLabel` are separate methods because the state is a word and the label is a time.
+
+The check is one request. It does not download a chapter and it does not touch the library. The time is printed in UTC with a fixed format, so a test compares text and not a machine's clock. Lesson 72 gave the app its installed source.
+
 ```go
 package main
 

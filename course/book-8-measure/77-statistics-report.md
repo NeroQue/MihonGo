@@ -17,6 +17,12 @@ The lab computes the report from three events with a fixed clock. The app file i
 
 ## Type this
 
+The program turns a list of events into four numbers: pages, minutes, active days and the current streak. The window is the last 30 days and it ends today. `compute` is a plain function over `events` and `now`, so the same input always gives the same `Report`.
+
+The day is the hard part. `day` cuts a timestamp to midnight in UTC, so an event at 23:50 and one at 00:10 land in different buckets, and no daylight-saving jump moves an event to another date.
+
+Then read the streak walk. It starts at today, or at yesterday when today is empty. It stops at the first day with no events. A single empty day ends the streak, and every active day adds one.
+
 ```go
 package main
 

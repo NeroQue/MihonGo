@@ -9,11 +9,15 @@ A page of 1000×2000 pixels almost never matches the window. Something has to sc
 
 A spread puts two pages side by side. For a left-to-right book the pairs run `(0,1)`, `(2,3)`, and so on. A cover usually sits alone, so the pairs shift by one and the story still opens as `(2,3)`. A webtoon is one tall strip, so there are no pairs at all.
 
-The lab scales one page in four modes and prints the pair list for a five-page chapter. The app files are `internal/reader/fit.go` and `internal/reader/fit.go`.
+The lab scales one page in four modes and prints the pair list for a five-page chapter. The app file is `internal/reader/fit.go`.
 
 ## Type this
 
 The page has a size. The window has a size. One function gives the scale. A second gives the page pairs. A **spread** is two pages shown together. A **cover alone** puts page 0 in its own pair. **Fit** means how the page scales to the window: contain, width, height or original size.
+
+The result is a scale factor, not a new image size, so one number works for a cover, a page or a spread. `contain` takes the smaller factor, `width` the width factor, `height` the height factor, and `original` is 1.00. A page of 1000 by 2000 in a window of 500 by 1500 gives 0.50 wide and 0.75 high, so `contain` picks 0.50 and `height` picks 0.75.
+
+Pairs come from the index, not from the images. Page 0 alone shifts every later pair by one, so the story still opens on pages 1 and 2.
 
 In the app, this is `internal/reader/fit.go`.
 

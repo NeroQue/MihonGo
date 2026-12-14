@@ -9,11 +9,13 @@ The reader shows one page at a time. The page number is the only state that matt
 
 If each control changes the page number itself, four controls means four edge cases. A tap past the last page must stop. A swipe back at page zero must stop. A progress bar dragged to the end must not produce page 200 of 20.
 
-So the page lives in one `State`, and one function per movement returns the next state plus a `bool` that says whether the move happened. The screen decides what to do when the answer is `false`. The app files are `internal/reader/state.go` and `internal/reader/state.go`.
+So the page lives in one `State`, and one function per movement returns the next state plus a `bool` that says whether the move happened. The screen decides what to do when the answer is `false`. The app file is `internal/reader/state.go`.
 
 ## Type this
 
-The reader is a state. `Next` and `Prev` change only the index. They do not draw, load or save.
+Three constants give the reading direction: `LTR`, `RTL` and `Webtoon`. The index is zero based, so page 1 is index 0, and `Total` is a count, not an index. Keep those two ideas apart and the guard writes itself: the last valid index is `Total - 1`.
+
+`Next` and `Prev` return two values, the new state and a `bool`. The bool answers one question: did the page change? A tap past the last page returns the same state and `false`, so the screen can ignore it without a second check at the edge.
 
 In the app, this is `internal/reader/state.go`.
 

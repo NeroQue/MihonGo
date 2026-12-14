@@ -23,6 +23,10 @@ The app file is `internal/ui/series.go`. The lab edits a title, an author and a 
 
 ## Type this
 
+The lab is the draft, not the window. `Draft` holds `saved`, `current` and `errors`. Every `Set` method changes `current` and clears the error for that field. `Validate` returns a map, so the printed list shows two problems at once. You have the draft pattern from Lesson 53 and the validated `SeriesMeta` from Lesson 81.
+
+Watch three moments in `main`. After one edit, `Dirty` turns true. A save with an empty title and no status returns two errors and writes nothing. Cancel restores `saved` and clears the dirty flag. Read `Save` last: it validates, writes once, and copies the value only when the map is empty.
+
 ```go
 package main
 

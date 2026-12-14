@@ -17,7 +17,11 @@ The app file is `internal/progress/store.go`. The lab applies one operation, the
 
 ## Type this
 
-The server starts at version 1. Operation `a` applies and moves the value to version 2. Operation `b` still has base 1, so it conflicts. The program retries `b` with base 2, then replays `a` and shows that the duplicate is skipped.
+`Server` keeps a value, a version and the set of keys it has applied. `Apply` reads the key first, then `Base`. Operation `a` has base 1 and applies, so the value moves to version 2. Operation `b` also has base 1, so it conflicts and the answer names the current version. The program rebuilds `b` with base 2, and that one applies.
+
+The last call replays `a`. The key `finish-blue-1` is already in the set, so nothing changes and the answer says `duplicate`. That is what makes a retry safe after a dropped response: the second delivery cannot apply one change twice.
+
+Watch the order of those two checks. A duplicate key must win over a version check, or a replay would report a conflict that is not real.
 
 ```go
 package main

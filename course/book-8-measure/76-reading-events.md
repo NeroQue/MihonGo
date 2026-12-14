@@ -17,6 +17,12 @@ The lab creates three events, encodes them, and decodes them back with a fixed c
 
 ## Type this
 
+The program writes three reading events, encodes them, and decodes them back with a fixed clock. `Event` is the record that answers a question progress cannot: how many pages, how many seconds, and when. `now` is a fixed date, so the output does not change between machines.
+
+Read the JSON tags first. Each tag is a stable name for the file, so a Go field can be renamed later without breaking a saved event. Then read the loop at the end. It sums `Pages` over the decoded list, which is the first small report in the book.
+
+Lesson 31 saved the library file. These events travel in that same file, so one save path covers both. There is no `time.Now()` anywhere, and that is what makes the count exact.
+
 ```go
 package main
 

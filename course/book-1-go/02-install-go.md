@@ -13,6 +13,10 @@ You end this lesson with `go version` printing 1.23 or newer, and with one file,
 
 ## Type this
 
+An installer puts two things on your disk: the `go` program and the standard library. A **package** is a folder of Go code with a name, and the standard library is the set that ships with Go. You do not download a package to print a line.
+
+The installer also edits `PATH`, the list of folders the terminal searches when you type a command. That edit is why `go version` works in a new terminal and fails in one that was already open. Close the old terminal, open a new one, and type the command again.
+
 Download Go from [go.dev/dl](https://go.dev/dl/). Pick the file for your system:
 
 | System | File | What to do |

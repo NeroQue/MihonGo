@@ -17,6 +17,14 @@ The app's `Validate` methods in `internal/domain/domain.go` return errors in thi
 
 The result of this function is written as `(string, error)`. Two values, in one pair of brackets. The error comes last. That order is a Go convention, and every library you meet follows it.
 
+`if` runs a block only when a condition is true. Each condition in this program checks one rule before the text is built, so a bad chapter never reaches the code that formats it.
+
+`errors.New` makes a value that carries a message. The message is lowercase and has no full stop, because a caller often wraps it inside a longer sentence.
+
+The caller gets both results and checks `err != nil` first. Swap that order and a failed call hands you an empty string that looks like a real chapter title.
+
+Notice the two signs. `=` puts a value into a name. `==` compares two values and answers true or false. Mixing them up is the most common typo in a beginner's first week.
+
 ```go
 package main
 

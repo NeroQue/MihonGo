@@ -17,6 +17,14 @@ The lab prints the three defaults. The app shows the same values in About and in
 
 ## Type this
 
+A bug report that says `latest version` cannot be checked. The binary has to say which build it is, and that answer must come from the build, not from a hand edit.
+
+Three variables carry the answer. `Version` is the release name, `Commit` is the short hash of the code, and `Date` is the day the build was made. They start as `dev`, `none` and `unknown`, so a build straight from source still says something true.
+
+`-X` writes a string into a package variable while the linker runs. A `const` is folded into the code before that step, so `-X` cannot touch it. This is one of the few places where `var` is required rather than chosen.
+
+The lab prints the three defaults.
+
 This is a complete program. In the app, the same variables go in `internal/buildinfo/buildinfo.go`.
 
 ```go

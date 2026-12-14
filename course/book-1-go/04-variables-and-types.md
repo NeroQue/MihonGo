@@ -13,6 +13,12 @@ You replace the one-line program with five variables, print them in two ways, an
 
 ## Type this
 
+Five names appear here, and each holds one kind of value. The short form `:=` declares a variable and takes its type from the value on the right, so `title := "Arrival"` makes a `string`. The word `var` declares a name before you have something to put in it, and Go fills the zero value for that type.
+
+Two printing styles are in the program. `Println` puts a space between values and a newline at the end. `Printf` uses a **verb**, a letter with a percent sign that says how to print one value: `%s` for text, `%d` for a whole number, `%t` for true or false, and `%.1f` for a decimal with one place.
+
+The last line of output comes from a variable that the program never sets. Find it before you run the program.
+
 Replace the contents of `main.go` with this program:
 
 ```go

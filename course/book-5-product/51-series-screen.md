@@ -13,9 +13,11 @@ The lab builds one local series and one remote series and prints both screens. `
 
 ## Type this
 
-One screen shows a local series and an online series. The state is the same. Only the actions differ. An **action** is one thing the reader can choose, such as Read or Download.
+Two methods do the work. `Rows` turns the chapter list into strings, one per chapter. `Actions` reads `Series.Remote` and returns the choices for that origin. Neither method draws anything, so the output is the same on every run and the screen code has little to test.
 
-In the app, this is `internal/ui/series.go`.
+Read the last line of each block. `actions: [Read]` prints with brackets and no commas, because `fmt.Println` shows a `[]string` that way. `[Read Download]` is two entries in one slice, not two lines.
+
+An **action** is one thing the reader can choose, such as Read or Download. In the app, this is `internal/ui/series.go`.
 
 ```go
 package main

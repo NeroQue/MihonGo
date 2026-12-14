@@ -19,7 +19,11 @@ The app files are `internal/httpclient/client.go` and the client from Lesson 37.
 
 ## Type this
 
-This program runs one cache through a miss, a fresh hit, a 304, a failed refresh and a real update. Nothing touches the network. In the app, the cache belongs in `internal/httpclient/client.go`.
+`Cache` keeps one entry per URL: the body, the ETag, the stored time and the TTL. `Load` receives a clock value and a fetch function, so the test controls both and no request leaves the process.
+
+The first call misses and fetches. The second call is inside the TTL, so it returns the stored body and never calls `fetch`. At 12:01 the copy is stale, the fetch receives the saved ETag and answers `304`, so the body stays and the clock restarts. At 12:02 `fetch` returns an error, and the stale body comes back with a warning. At 12:03 the server sends a new body.
+
+Count the output lines against the last line. Five loads, four fetches. The difference is the cache at work.
 
 ```go
 package main

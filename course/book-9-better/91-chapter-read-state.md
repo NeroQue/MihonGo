@@ -25,6 +25,10 @@ The app file is `internal/progress/store.go`. The lab prints the state of four c
 
 ## Type this
 
+The lab prints the state of five chapters. `Chapter` carries `LastPage`, `Mark` and `FinishedAt`. `Mark` is the reader's manual decision, and `Unset` is its zero value, so an old record means no decision rather than unread. `State` returns the reason as text. You have progress saving from Lesson 57 and page counts from Lesson 27.
+
+Read `Complete` first: a manual mark wins over the page count. Then read the five lines. Chapter 3 is finished by page count, chapter 5 is still being read, and the last line shows that a saved finish time survives an automatic update.
+
 ```go
 package main
 

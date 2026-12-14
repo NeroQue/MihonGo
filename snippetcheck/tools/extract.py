@@ -15,7 +15,10 @@ def blocks():
         rel = os.path.relpath(path, ROOT)
         lines = open(path, encoding='utf-8').read().splitlines()
         i = 0
+        section = ''
         while i < len(lines):
+            if lines[i].startswith('## '):
+                section = lines[i][3:].strip()
             if lines[i].startswith('```go'):
                 start = i + 2
                 i += 1
@@ -23,7 +26,7 @@ def blocks():
                 while i < len(lines) and not lines[i].startswith('```'):
                     body.append(lines[i]); i += 1
                 text = '\n'.join(body).strip('\n')
-                yield rel, start, text
+                yield rel, start, text, section
             i += 1
 
 def first_code(text):
@@ -38,7 +41,15 @@ def gofmt_ok(src):
     p = subprocess.run(['gofmt'], input=src.encode(), capture_output=True)
     return p.returncode == 0, p.stderr.decode()
 
-def classify(text):
+def classify(text, section=''):
+    # A lesson explains its program in `## How it works` with small pieces of
+    # the program: a signature, one method, an interface. Those are teaching
+    # fragments, not files. They are counted and skipped, never scaffolded.
+    if section.startswith('How it works'):
+        whole = text.lstrip().startswith('package ') and 'func main(' in text
+        if not whole:
+            return 'fragment'
+
     if any(k in text for k in FYNE):
         return 'fyne'
     stripped = re.sub(r'^package \w+$', '', text, count=1, flags=re.M).strip()
@@ -54,8 +65,8 @@ def classify(text):
     return 'unparsed'
 
 manifest = []
-for n, (rel, line, text) in enumerate(blocks()):
-    kind = classify(text)
+for n, (rel, line, text, section) in enumerate(blocks()):
+    kind = classify(text, section)
     first = first_code(text)
     entry = {'id': n, 'file': rel, 'line': line, 'kind': kind, 'first': first, 'lines': len(text.splitlines())}
     manifest.append(entry)

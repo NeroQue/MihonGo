@@ -21,6 +21,12 @@ The lab creates the four documents. The work is the demo, the person who watches
 
 ## Type this
 
+The scorecard has four columns, and the second one carries the weight. `Principle` names a promise the app makes. `How I measured it` names the command or the action that tests the promise. `Target` is the number you chose before you ran it. `Result` is what happened.
+
+A row with an empty method is a wish. `Fast` cannot be checked by another person. `0.84 s cold start with 500 series` can. Write the machine in the heading, because a time from one laptop means nothing on another.
+
+The other three documents answer questions the demo cannot. The scope says what version 1 refuses to do, the QA file holds what a stranger asked, and the design notes say why a choice was made.
+
 Create the folder first with `mkdir -p docs`. Write this scorecard in `docs/SCORECARD.md`. Fill every result with a number and the machine you used.
 
 ```markdown

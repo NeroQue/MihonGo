@@ -21,6 +21,10 @@ The app file is `internal/progress/store.go`. The lab adds three IDs, moves one 
 
 The lab adds three series, rejects a duplicate, moves the last item to the front, reads the next item, removes it, and restores a saved order.
 
+`Queue` has a maximum size. `Add` refuses a duplicate and refuses a full queue. `Move` reorders by index and returns an error for a bad index. `Next` returns the head and a boolean, so an empty queue cannot panic. You have the continue-reading row from Lesson 50.
+
+Read the printed order after each step. `moved` and `next` show that the front of the queue is the one that reads next. The last line is the order the app loads after a restart.
+
 ```go
 package main
 

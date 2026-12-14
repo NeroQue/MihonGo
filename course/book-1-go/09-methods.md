@@ -15,6 +15,12 @@ The app does this in `internal/ui/card.go`. `Card` holds one series in the grid,
 
 ## Type this
 
+A **method** looks like a function with one extra part before the name: `(c Chapter)`. That part is the **receiver**, and it names the value the method works on. Inside the body you read the fields through the receiver, as `c.Title`.
+
+`Label` returns a string, so it changes nothing. `IsLong` returns a bool and answers a question about the same value. At the call site the dot carries the value: `first.Label()`.
+
+The receiver is a copy of the value, so a method cannot change the caller's chapter through it. A change that must stick needs a pointer receiver, and that arrives with the store in Book 3.
+
 Replace `main.go` with this program. The struct is the same as Lesson 8. The two new blocks are the methods.
 
 ```go

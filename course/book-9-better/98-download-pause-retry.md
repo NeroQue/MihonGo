@@ -19,7 +19,11 @@ The app file is `internal/downloads/manager.go`. The lab moves a job through fiv
 
 ## Type this
 
-The job starts with 100 bytes. It writes 40, pauses, resumes, writes 20 and fails. The failure asks for a 2-second backoff. The next retry resumes at 60 and finishes at 100. No sleep is needed; the program prints the decision.
+The job has 100 bytes to write and starts in `queued`. `Start` moves it to `running`. `Advance(40)` writes 40 bytes and stops there, because `Advance` refuses to write unless the state is `running`. `Pause` moves to `paused` and keeps the offset, so the work already done is not lost.
+
+`Fail` returns 2 seconds the first time and 4 the next. It returns a number instead of sleeping, which keeps the test fast and puts the timer in one place. `Retry` moves a `retrying` job back to `running` and leaves the offset alone, so the next attempt starts at 60 instead of zero.
+
+The app file is `internal/downloads/manager.go`. The offset is the reason a retry is cheap.
 
 ```go
 package main

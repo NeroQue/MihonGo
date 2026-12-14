@@ -19,7 +19,11 @@ The app file is `internal/downloads/manager.go`. The lab evicts from three files
 
 ## Type this
 
-The library uses 900 bytes with a quota of 500. One item is protected. The eviction pass removes the two older unprotected items and leaves the protected item. The output also shows that 700 bytes were freed.
+Three items sit in the list: `blue-hour` at 200 bytes, `paper-moon` at 300 and `night-post` at 400. The quota is 500, and `blue-hour` is protected because the reader is in that chapter now.
+
+`usage` adds the bytes. `evict` sorts the unprotected items by last-used time, removes the oldest, then computes `usage` again. It stops as soon as the total fits. Here it removes `night-post` and `paper-moon`, which frees 700 bytes and leaves 200.
+
+Recomputing after each removal is slower than subtracting the removed size. It is easier to check, and the total cannot drift when a size was counted wrongly. The tie-break on `ID` keeps the order stable when two items share a time.
 
 ```go
 package main

@@ -13,6 +13,14 @@ Go can turn a struct into JSON and JSON back into a struct. The app keeps its bo
 
 ## Type this
 
+A **struct tag** is the text in backticks after a field. `json:"number"` tells the encoder which key to write. Without a tag the key would be the field name `Number`, with a capital letter, and the file would not match the one in Book 3.
+
+Only exported fields travel. A lowercase field stays out of the JSON with no error and no warning, which is a silent way to lose data.
+
+`json.MarshalIndent` returns bytes and an error. You print those bytes with `%s`, because they are text already. `json.Marshal` gives the same value on one line, which is smaller but hard to read.
+
+`json.Unmarshal` needs a pointer, `&loaded`, so that it can write into your variable. Pass the value itself and it fills a copy you never see: the call compiles, returns no error, and leaves your struct empty.
+
 Replace `main.go` with this program:
 
 ```go

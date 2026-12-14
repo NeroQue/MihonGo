@@ -1,23 +1,21 @@
 # 30. The store schema and load
 
 **Time:** 75 min
-**Builds on:** [Lesson 28 — IDs, validation and dates](28-ids-and-validation.md). You need: `SeriesID`, `Series`, `Chapter`, and the rule that a save must survive a crash.
+**Builds on:** [Lesson 28 — IDs, validation and dates](28-ids-and-validation.md). You need: `SeriesID`, `Series`, `Chapter`, and an in-memory store you can query.
 
 ## What you build
 
 Lesson 28 gave you real types: `SeriesID` is a string with rules, `Series` carries an `AddedAt` time, and nothing invalid gets past a constructor. Lesson 29 gave you the ports, so the app can ask for data without knowing where it comes from.
 
-One piece is missing. The data lives in memory and dies with the process. A reader who adds ten series and closes the window loses all ten.
+The data lives in memory, so it dies with the process. A reader who adds ten series and closes the window loses all ten.
 
-Saving looks easy until the file outlives the app. The file you write today must still load after three more versions of the code. Field names change, new fields arrive, old files stay on disk. That promise is the reason this lesson separates two shapes: the shape in memory, and the shape in the file.
+A file fixes that, but the file outlives the code. The file you write today must still load after the code changes three more times. Field names change, new fields arrive, old files stay on disk. That is why this lesson keeps two shapes: the shape in memory, and the shape in the file.
 
 The file shape is the **schema**. It has a version number, and it holds only the fields a file may carry. Version 1 is `fileV1`.
 
-The code goes in `internal/library/store.go`.
+Type the lab in a new folder, as `main.go`. The app file that keeps this code is `internal/library/store.go`.
 
 ## Type this
-
-Two ideas arrive here. Take them one at a time.
 
 **A map is a lookup table.** You give it a key, it gives you a value. `map[SeriesID]Series` means the key is a `SeriesID` and the value is a `Series`.
 
@@ -27,11 +25,14 @@ Two ideas arrive here. Take them one at a time.
 | `v, ok := s.series[id]` | Reads a value and says whether the key was there. |
 | `s.series[id] = v` | Writes a value. An existing key is replaced. |
 | `delete(s.series, id)` | Removes a key. |
+| `make(map[SeriesID]Series)` | Creates an empty map you can write to. |
 | `for _, v := range s.series` | Visits every value. The order is not stable. |
 
-A nil map can be read. A write to a nil map panics. That is why every store is built by a function that creates its maps first.
+A nil map can be read. A write to a nil map panics. The empty literal `map[SeriesID]Series{}` does the same job as `make`; both give you a map that accepts writes. That is why every store is built by a function that creates its maps first.
 
-**JSON has no time type.** A `time.Time` in memory is a struct with fields inside. In a file it becomes a string like `2026-01-02T00:00:00Z`. The loader parses the string back into a `time.Time` once, at the edge, so the rest of the app only ever sees real times.
+**A file keeps the date as text.** A `time.Time` holds a year, a month, a day and a zone. The file keeps one string, `2026-01-02T00:00:00Z`, so the format is visible when you open the file, and a bad date fails with the record ID in the message. `time.Parse(time.RFC3339, v.AddedAt)` turns that string back into a `time.Time`.
+
+The program also sorts with `sort.Slice`. It takes the slice and a function that answers one question: does item `i` come before item `j`? Sorting is what makes the printed order the same on every run.
 
 ```go
 package main
@@ -174,7 +175,7 @@ The error is wrapped with `fmt.Errorf("decode library: %w", err)`. The reader th
 
 `if f.Version != 1` refuses a file this code does not understand. Without that check, a version 2 file would load its series and silently drop every field that version 2 added. The user would lose data and see no error.
 
-### Step 6: parse once, at the boundary
+### Step 6: parse once, when the file is read
 
 `time.Parse(time.RFC3339, v.AddedAt)` reads the string and returns a `time.Time` or an error. `time.RFC3339` is the layout `2026-01-02T00:00:00Z`. A wrong date in one record fails the whole load, and the error names the record ID.
 
@@ -186,11 +187,11 @@ The error is wrapped with `fmt.Errorf("decode library: %w", err)`. The reader th
 
 ## Your turn
 
-1. Add `chapterV1` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a lower camel case JSON tag. **Check:** the struct compiles, and a fixture with those keys decodes with no error.
+1. Add `chapterV1` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a lower camel case JSON tag. **Check:** this record decodes with no error: `{"id":"ch-1","seriesId":"local:blue-hour","number":1,"pageCount":20}`.
 2. Add `Chapters map[string][]chapterV1` to `fileV1`. Put two chapters under one series key in the fixture. **Check:** the decoded map has two entries under that key.
 3. Add `chapters map[SeriesID][]Chapter` to `Store` and create it in `NewStore`. Convert each `chapterV1` and append it under its `SeriesID`. **Check:** the printed chapter count is `2`.
-4. Load the same bytes twice into one store. **Check:** the counts stay `1` and `2`; a second load must not duplicate records.
-5. Move the schema and `Load` into `internal/library/store.go`. **Check:** that file holds types and decoding only, with no mutex, no file write and no Fyne import.
+4. Load the same bytes twice into one store. **Check:** the counts stay `1` and `2`. Appending chapters a second time doubles them, so `Load` must start from empty maps or replace each chapter slice instead of appending to it.
+5. Move the schema and `Load` into `internal/library/store.go`. **Check:** that file holds types and decoding only, with no file write and no Fyne import.
 
 ## Check your work
 

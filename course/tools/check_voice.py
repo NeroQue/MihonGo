@@ -106,9 +106,9 @@ def word_count(text):
 
 items = []
 for n, book, title, rel, time, builds, milestone in CORE:
-    items.append((n, rel, FLOOR))
+    items.append((n, rel, FLOOR, title))
 for item in EXTRA:
-    items.append((item["n"], item["file"], FLOOR_BOOK9))
+    items.append((item["n"], item["file"], FLOOR_BOOK9, item["title"]))
 
 want = set(int(a) for a in sys.argv[1:] if a.isdigit())
 if want:
@@ -117,7 +117,9 @@ if want:
 shape_ok = 0
 voice_ok = 0
 growth_ok = 0
-for n, rel, floor in sorted(items):
+step_ok = 0
+lead_ok = 0
+for n, rel, floor, want_title in sorted(items):
     path = os.path.join(COURSE, rel)
     if not os.path.exists(path):
         fail("missing lesson: course/%s" % rel)
@@ -127,6 +129,25 @@ for n, rel, floor in sorted(items):
     prose, code = split_code(body)
 
     # ---- shape ----
+    title = re.search(r"(?m)^# (\d+)\. (.+)$", body)
+    if not title or int(title.group(1)) != n or title.group(2).strip() != want_title:
+        fail("title does not match the manifest (%r): course/%s" % (want_title, rel))
+    how = re.search(r"(?ms)^## How it works\n(.*?)^## ", body)
+    if not how:
+        fail("no How it works body: course/%s" % rel)
+    else:
+        steps = re.findall(r"(?m)^### ", how.group(1))
+        if len(steps) < 3:
+            fail("How it works needs 3+ named steps, has %d: course/%s" % (len(steps), rel))
+        else:
+            step_ok += 1
+    # The idea is explained before the reader sees the code, not after.
+    lead = re.search(r"(?ms)^## Type this\n(.*?)^```", body)
+    lead_words = word_count(prose_for_scan(lead.group(1))) if lead else 0
+    if lead_words < 60:
+        fail("only %d words before the code in Type this: course/%s" % (lead_words, rel))
+    else:
+        lead_ok += 1
     pos = [body.find(h) for h in SECTIONS]
     if all(p >= 0 for p in pos) and pos == sorted(pos):
         if body.count("## What you build") != 1 or body.count("## How it works") != 1:
@@ -193,6 +214,8 @@ for n, rel, floor in sorted(items):
 
 counts["lessons checked"] = checked
 counts["nine sections"] = "%d/%d" % (shape_ok, checked)
+counts["named steps"] = "%d/%d" % (step_ok, checked)
+counts["explained first"] = "%d/%d" % (lead_ok, checked)
 counts["voice"] = "%d/%d" % (voice_ok, checked)
 counts["code growth"] = "%d/%d" % (growth_ok, checked)
 counts["average words"] = int(words_total / checked) if checked else 0

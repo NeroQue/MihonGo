@@ -13,7 +13,9 @@ The app file is `internal/ui/settings.go`, and the saved value is the `config.Co
 
 ## Type this
 
-The settings screen edits a copy. Nothing is saved until Apply.
+Read the two fields in `Settings`. `current` is the copy the app runs with, and `draft` is the copy the controls change. `New` starts them equal, so a screen with no edits would save exactly what it loaded. Each setter writes only `draft`. `main` writes `s.draft.PageSize` by hand, because no setter exists for that field yet.
+
+`Apply` copies `draft` into `current`, and the caller saves `current` once. `Cancel` copies `current` back into `draft`. The four printed lines show the two copies drift apart, meet at Apply, and separate again before Cancel.
 
 In the app, this is `internal/ui/settings.go`.
 

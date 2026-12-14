@@ -21,6 +21,10 @@ The app files are `internal/domain/domain.go` for normalization and `internal/ui
 
 ## Type this
 
+The lab normalizes a tiny library, then runs three saved queries over it. `NormalizeTags` trims, lower-cases, drops a leading `#`, removes duplicates and sorts. `Rule.Matches` takes the mode `and` or `or` and answers a yes or no question. You have the library rows from Lesson 36 and the filter from Lesson 48.
+
+The first line is the tag set after normalization, so ` Mystery ` and `#Drama` collapse into `mystery` and `drama`. Each shelf prints its matches in title order. The empty shelf prints `none`, because an empty rule must not match the whole library.
+
 ```go
 package main
 

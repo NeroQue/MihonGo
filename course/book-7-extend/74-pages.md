@@ -17,6 +17,12 @@ The rule that matters: `Pages` returns references, not bytes. A chapter with 40 
 
 ## Type this
 
+The program turns one chapter into a list of page URLs. `Source.Pages` calls the pages endpoint, decodes the response, and returns one `PageRef` for each page. `main` prints the count with the first and last URL, which shows the order without printing forty lines.
+
+Three rules shape the result. `{id}` is the only template the path may use. The host check runs after `url.Parse`, so a bad URL fails before any request. An empty list is an error, because a chapter with no pages cannot be read.
+
+Lesson 73 built the adapter, and Lesson 58 built the download queue that takes these references. `PageRef` carries the URL and the index, not the image bytes.
+
 ```go
 package main
 

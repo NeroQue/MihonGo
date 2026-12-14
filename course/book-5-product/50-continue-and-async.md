@@ -13,7 +13,9 @@ The continue row is the second half of the lesson. The library can answer "what 
 
 ## Type this
 
-The library loads on a goroutine. The UI gets one ready message on a channel. A **buffered channel** holds a result until the receiver is ready, so the worker does not wait forever. The continue row is built from progress, not from the grid.
+Read `load` as a promise. It starts the slow work and returns a channel at once, so the caller can draw the window while the work runs. The result is one `Result` value: the series, the continue rows, or an error. `Err` is a field on that value, not a second return value, because a channel carries one type.
+
+The lab sleeps for 10 milliseconds to stand in for a folder read. That wait is the slow part in the app, so the printed order matters: `status: loading` comes before `status: ready`. Move the sleep out of the goroutine and the order stays the same, but the window would freeze for those 10 milliseconds.
 
 In the app, this is `internal/ui/library.go`.
 

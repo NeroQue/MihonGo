@@ -17,6 +17,14 @@ Go calls a package private when its folder is under `internal`. Code outside the
 
 ## Type this
 
+The same type now lives in a folder called `library`, and that folder has its own package name. Go treats every file in one folder as one package, so the folder name and the package name usually match.
+
+`main.go` imports the folder by module path plus folder: `example.com/yomu/library`. The last part of that path is the name you type before a dot, so the call reads `library.NewChapter(...)`.
+
+Only names that start with a capital letter cross a package border. `Chapter` and `Label` are exported, so `main` can use them. A lowercase name stays inside its package.
+
+Imports point one way. `main` imports `library`, and `library` never imports `main`. A circle between two packages is a compile error, not a warning.
+
 Two files this time. Make the folder first:
 
 ```bash

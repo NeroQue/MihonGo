@@ -15,6 +15,12 @@ At the end you have a 1200 by 800 window titled `Yomu` with one label in the mid
 
 ## Type this
 
+The program has four objects and one call that ties them together. `app.New` creates the application, the value that owns the event loop and the clipboard. `NewWindow` creates a window with a title.
+
+A **widget** is a ready-made piece of interface. `widget.NewLabel` makes one line of text you can place. A **container** holds other objects and decides where they sit. `container.NewCenter` keeps its one child in the middle of the space it is given.
+
+`w.SetContent` says what fills the window. `w.ShowAndRun` draws the window and starts the loop that handles clicks and keys until you close it. The `defer a.Quit()` line runs after the loop ends.
+
 Three setup commands come first, then one short program. Check the answer of each command before you start the next.
 
 ### Setup: check that CGO is on

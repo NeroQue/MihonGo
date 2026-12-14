@@ -21,6 +21,10 @@ The app files are `internal/ui/library.go` and the store method that applies the
 
 The lab applies a mark-read action to three series. The backend rejects one ID. Notice that the failed ID stays selected and the success IDs are cleared.
 
+`Bulk` holds the selection. `Backend.Apply` is the one call the real store will provide, and here it returns an error for the locked id. `Report` counts what worked. `Undo` records the action and the ids that changed. You have the library state from Lesson 48 and the saved metadata from Lesson 81.
+
+Read the `undo` and `still-selected` lines together. Undo holds only the two writes that worked, so pressing undo can never claim a write that failed.
+
 ```go
 package main
 

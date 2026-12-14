@@ -21,6 +21,12 @@ The lab decodes and validates one manifest. A **regular expression** is a text p
 
 ## Type this
 
+The program below decodes and checks one manifest. `good` and `bad` are two JSON strings in `main`, so the file needs no disk access. `Manifest` matches the JSON, and `Validate` decides whether the values are legal.
+
+Watch three details. The struct tags name the JSON keys, so `json.Unmarshal` can fill a field whose Go name differs. `regexp.MustCompile` runs before any user input, so a broken pattern stops the program at startup instead of a user's click. `Validate` returns an error that names the field and the value. The second output line is that error for the ID `Example Source`.
+
+Lesson 33 gave the app its config folder. Lesson 39 fixed the source contract. Nothing here touches the network.
+
 ```go
 package main
 

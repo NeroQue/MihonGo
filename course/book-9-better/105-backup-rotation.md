@@ -21,7 +21,11 @@ The app files are `internal/backup/backup.go`. The lab verifies two backups, cor
 
 ## Type this
 
-This program verifies the newest backup, then keeps two of three in-memory backups and shows that a changed byte fails both verification and restore. It uses no real files; the app writes the same bytes to disk. In the app, this belongs in `internal/backup/backup.go`.
+Three backups exist, named by their creation time. `Verify` recomputes the SHA-256 of the bytes and compares it with the stored checksum. The newest copy passes, so rotation may run.
+
+`Rotate` copies the slice, sorts it by time, keeps the newest two and returns the third in a removal list. It returns the list instead of deleting, so the caller decides when bytes leave the disk. That order matters: verify first, delete later.
+
+The program then changes one byte in a copy and asks `Restore` for it. The checksum fails and the error names the reason. The last line restores a good copy and prints `<nil>`, which is how Go prints a missing error.
 
 ```go
 package main

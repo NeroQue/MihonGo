@@ -17,11 +17,15 @@ One health check tells you a source worked five minutes ago. A **scheduler** dec
 
 Each source gets three values: `Last`, `Next` and `Failures`. A healthy source waits the normal interval. A failing source waits longer after each failure, up to a cap. A jitter term spreads the checks, and the jitter is a function of the source ID so a test can predict it.
 
-The app files are `internal/extensions/health.go` and `internal/extensions/health.go`. The lab adds three sources, marks one as failing and prints the next check time for each.
+The app file is `internal/extensions/health.go`, beside the probe from Lesson 79. The lab adds three sources, marks one as failing and prints the next check time for each.
 
 ## Type this
 
-This program creates two schedules, records one success and one failure, and asks which source is due next. Times are UTC and fixed. In the app, this state belongs beside `internal/extensions/health.go`.
+`NewScheduler` takes the normal interval, the cap and a jitter function. `Add` makes each source due at once, so the first probe is not delayed. `Due` takes a list of IDs, copies the ones whose `Next` has passed and sorts them. The sort is the reason a map cannot reorder the output.
+
+`Record` writes `Last` and `Next` together. A failure doubles the wait: one minute becomes two, then four, until the cap. Jitter is added after the cap, so a capped source still lands off the exact minute. The lab asks for the due list at two fixed times, so every timestamp is checkable.
+
+The jitter here is a function of the source ID, which makes it predictable in a test and still uneven in the app.
 
 ```go
 package main

@@ -15,9 +15,13 @@ The statistics need seconds. A reading session is a length of time, not a pair o
 
 So the timer accumulates. `Start` records a mark, `Tick` adds the time since the last mark, and an idle gap is capped. The total is a `time.Duration` built from additions, and a long pause adds the cap and ends the session instead of adding an hour.
 
-The app file is `internal/progress/store.go` for the record and `internal/progress/store.go` for the timer. The lab runs a session with one long pause and prints the total.
+The app file is `internal/progress/store.go`, where the timer sits beside the saved record. The lab runs a session with one long pause and prints the total.
 
 ## Type this
+
+Lesson 91 stores which chapters are read. Time spent needs its own record. `Session` holds three values: the active total, the mark of the last activity and an idle limit. `Start` and `Touch` move the mark forward. `Tick` takes the time since the mark, adds it to the total and moves the mark.
+
+The program drives that with fixed times, so no line depends on the machine. Read the fourth line. The tick at forty minutes finds a gap of thirty, which is longer than the idle limit. It adds the limit and stops. The touch at forty-five begins a new active stretch without adding the idle time.
 
 ```go
 package main

@@ -13,6 +13,12 @@ This lesson writes one line of text to a file and reads it back. Book 3 stores t
 
 ## Type this
 
+`os.WriteFile` takes three arguments: the path, the bytes and the permission. The bytes come from `[]byte(text)`, a conversion from text to the raw bytes a file holds. `0o644` gives the owner read and write, and everyone else read.
+
+A bare name like `chapter.txt` means the folder you ran the command from, so the file appears next to `main.go`. Change directory and the same program writes somewhere else.
+
+Every file call can fail, and each one returns an error you must check. `os.ReadFile` on a missing file hands back the error instead of crashing, so the program can print a message and keep going.
+
 Replace `main.go` with this program:
 
 ```go

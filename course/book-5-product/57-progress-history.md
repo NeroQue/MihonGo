@@ -15,6 +15,14 @@ The lab uses a fixed clock, so the order is the same on every run. The app files
 
 One record per series. Continue reading and history are two views of the same records.
 
+A record holds the series ID, the chapter ID, the page you stopped on, the page count, a finished flag and the time of the last change. `Total` lets the app print `4/20` without opening the chapter again.
+
+One record per series is enough for Continue. The question there is which series to open next, not which chapter. Saving chapter two of a series replaces the record for chapter one, and the newest save wins.
+
+History asks a different question: everything you read, finished chapters included. Both screens read the same records, so they cannot disagree about a page number.
+
+The store keeps the clock in a field. A test passes a fixed time, so three saves have three known timestamps and the printed order is the same on every run.
+
 In the app, this is `internal/progress/store.go`.
 
 ```go

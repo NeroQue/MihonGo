@@ -15,7 +15,9 @@ The lab shows two series with different states: one half read, one finished. The
 
 ## Type this
 
-The library view is one pure function: series in, rows out. The row has a title, a chapter count and the percent read. Keep it out of Fyne so you can run and test it.
+The library view is one pure function: series in, rows out. Pure means the function reads the store and returns strings, and it changes nothing on the way. Run it twice and the rows are the same both times. That is what lets `internal/ui/cards_test.go` test the view without a window, and it keeps the grid in `internal/ui/library.go` a thin layer.
+
+Watch three things in the output. `Blue Hour` is half read, because page 10 of 20 gives 50 percent. `Green Road` is finished, and its percent is 0, because a finished series has no page total to divide by. The word is `chapter` for one and `chapters` for more than one.
 
 This is a complete lab program. In the app, the same query goes in `internal/ui/library.go`; the Fyne widgets call it.
 

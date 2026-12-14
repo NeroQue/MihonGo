@@ -17,6 +17,12 @@ The app's `internal/library/store.go` returns slices of series, chapters and rea
 
 The square brackets come before the type: `[]string` is a slice of strings, `[]int` a slice of numbers.
 
+`len` answers how many items a slice holds, so it is the number you see first in the output. `range` walks the slice from the first item to the last and gives two values on each pass: the index and the item. Indexes start at zero, so the program prints `i+1` to number chapters the way a reader counts them.
+
+`append` adds an item at the end and returns the result. Assign that result back to the same name. Drop the assignment and the new item is gone, often without a warning from the compiler.
+
+The last slice starts empty and grows by two appends. An empty slice is a normal value in Go, not a broken one, and the program still prints it.
+
 ```go
 package main
 

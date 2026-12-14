@@ -19,7 +19,11 @@ The app files are `internal/ui/settings.go` for the table and `internal/ui/route
 
 ## Type this
 
-The query `set` finds the settings command. The query `down` finds a disabled download command and shows why it cannot run. The disabled command stays visible because the reader may need to select a series first.
+The program builds four commands and searches twice. The first query is `set`, and it matches the settings command on a title prefix, which scores highest. The second query is `down`, and it matches a download command that is disabled. That row still appears, with its reason.
+
+`matches` returns a score and a boolean, so one command can be compared against one query. `search` collects the matches, sorts them by score and then by title, and returns a new slice. The sort is what makes the same query produce the same order.
+
+`Enabled` and `Reason` are separate fields. When `Enabled` is false, `Reason` must say what to fix, as in `select a series`. A message like `not available` tells the reader nothing.
 
 ```go
 package main

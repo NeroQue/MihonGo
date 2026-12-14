@@ -21,6 +21,10 @@ The app file is `internal/ui/search.go`. The lab adds four queries, one of them 
 
 The lab keeps three entries. It adds a duplicate with different spacing and case, then removes one entry and clears the rest. Watch the order: the newest query is first.
 
+`New(max)` sets the size limit. `Add` normalizes the text, drops a repeat and pushes the new query to the front. `Remove` returns a boolean, and `Clear` returns the number it removed. You have the search box and its debounce from Lesson 52.
+
+Read `List` at the end. It returns a copy, so a caller cannot change the history by editing the slice it got back.
+
 ```go
 package main
 

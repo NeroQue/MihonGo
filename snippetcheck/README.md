@@ -20,14 +20,14 @@ that the Go in `course/` builds.
    the small `domain`, `errs`, `natural`, `httpclient`, `sources` and `mangadex`
    packages used by the snippets.
 4. `course/tools/check_lessons.py` is the core course check: 56 main-path
-   lessons, the four teaching sections plus the task and help sections, the 260-line limit, prerequisites,
+   lessons, the nine teaching sections, the 260-line limit, prerequisites,
    three or more numbered tasks per lesson with a non-empty `**Check:**` after
    every task, a `## Check your work` section with at least three boxes, and a
    `## If it fails` section with at least three lesson-specific bullets. It also
    rejects a repeated help section, checks 47 typed Go programs built and run
    with output match, checks 9 command/config lessons for shell syntax and workflow structure (the check prints `workflow YAML 2/2 structure only, not a full parse`), checks 80 core rows in
    each document, and resolves every local link. It builds and tests the 58-file
-   reference app in `course/app`, resolves its 70 lesson file references and
+   reference app in `course/app`, resolves its 172 lesson file references and
    compares the app demo output. Book 9 adds 25 rows; the separate feature check
    verifies them.
 5. `course/tools/check_improvements.py` checks the optional Book 9 track: 25

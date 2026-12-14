@@ -15,6 +15,14 @@ This lab starts a small HTTP server inside the program, so it needs no network a
 
 ## Type this
 
+`http.NewRequestWithContext` builds a request and ties it to a **context**. A context carries a deadline and a stop signal through every function that takes it as the first parameter.
+
+`context.WithTimeout` returns two values: the context and a cancel function. Call cancel when the work ends, even after success, so the timer stops and the memory is freed.
+
+The status line is `resp.Status`, text such as `200 OK`. The number alone is `resp.StatusCode`, and code compares numbers, because the text can change.
+
+`defer resp.Body.Close()` runs when `fetchStatus` returns. Without that line the connection stays open until the program exits, and a loop of requests runs out of connections.
+
 Read the program in two halves. The top half is a function that fetches one URL. The bottom half builds a test server and calls that function with a five second deadline.
 
 Replace `main.go` with this:

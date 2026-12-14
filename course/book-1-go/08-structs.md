@@ -17,6 +17,14 @@ The app's `Series` and `Chapter` structs live in `internal/domain/domain.go`. Ev
 
 The `type` line creates a new type. It is not a variable and it holds no data. It is a shape that later values follow.
 
+`Chapter` is the name of that shape, and the three lines inside the braces are its **fields**. Each field has a name and a type. The names start with a capital letter so that other packages can read them in Book 3.
+
+A **composite literal** fills the shape: `Chapter{Number: 1, Title: "Arrival", Pages: 20}`. Name every field you set, because an unnamed literal breaks when a field is added later.
+
+The slice holds the records in order, and `range` visits them one at a time. The dot reaches inside a record: `c.Title` reads that field, and `c.Pages` reads the other one.
+
+One field holds a slice of strings. A record can own a list, and that list belongs to that record alone.
+
 ```go
 package main
 

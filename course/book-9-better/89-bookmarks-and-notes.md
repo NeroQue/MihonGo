@@ -21,6 +21,10 @@ The app files are `internal/domain/domain.go` and `internal/reader/state.go`. Th
 
 The lab saves two bookmarks, updates the note on one, rejects page zero, then removes the bookmark whose chapter no longer exists.
 
+`Ref` names one page: series, chapter and page number. `Bookmark` pairs that reference with a note. `Cleanup` removes the bookmarks whose chapter is gone and returns their keys. You have the reader position from Lesson 54 and the progress store from Lesson 57.
+
+The counts show the rules. An update keeps the total at two. The invalid page is refused with its message. The cleanup removes exactly one bookmark and reports `s1/c2/1`, so the caller can say what it deleted.
+
 ```go
 package main
 

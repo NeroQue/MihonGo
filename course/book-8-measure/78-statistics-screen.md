@@ -19,6 +19,12 @@ The lab prints the summary, five daily rows and one series row from a fixed repo
 
 ## Type this
 
+The program prints the summary, five daily rows and one series row from a fixed report. `Screen` holds a `Report` and a theme name, and `Summary`, `DailyRows` and `SeriesRows` return strings. Lesson 77 computed the numbers. This program turns them into sentences.
+
+The split is the point. No method here imports Fyne, so the whole screen can be tested with `go test` and no window. `minutes` and `chapterWord` keep the two fiddly rules in one place.
+
+Watch the rounding. Minutes round up, and zero seconds stay zero. A singular gets its own branch, so one page does not print as `1 pages`. Daily rows come newest first, because that is the order a reader scans.
+
 ```go
 package main
 

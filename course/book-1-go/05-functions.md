@@ -17,6 +17,12 @@ The app's `New` function in `internal/library/store.go` has the same job: it tak
 
 ## Type this
 
+The line `func label(title string, pages int) string` has four parts. The name is `label`. The brackets hold two **parameters**, each with a name and a type. The word after the closing bracket is the **return type**, the kind of value the function hands back to the caller.
+
+Inside the body, `return` ends the function and sends a value out. `fmt.Sprintf` builds that text and returns it without printing. `fmt.Println` does the printing, in `main`.
+
+`main` calls `label` twice with different arguments. On the first call `title` holds `"Arrival"` and on the second it holds `"The Long Road"`. Each call gets its own copy, so the two values never mix.
+
 Read the first line of the program before you type the rest:
 
 `func label(title string, pages int) string`

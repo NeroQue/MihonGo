@@ -17,6 +17,12 @@ The lab builds a small `Screen` with a manager interface, a repository URL, a th
 
 ## Type this
 
+The program wires four finished models into one screen and prints the line that shows all four. `Screen` holds a `Manager` interface, a repository URL, a theme name and a list of `Card`. `Install` asks the manager for one source. `View` renders the screen as one string.
+
+This is the only lesson where a model and a widget meet, and the rule does not change. The screen owns the state and a method changes one field. The widget never owns state.
+
+Read `Install` first, then `View`. `View` names what is missing when a field is empty, so a blank screen says why. That method is also the test surface: the lab checks it without a window. Lesson 78 built the stats screen the same way.
+
 ```go
 package main
 

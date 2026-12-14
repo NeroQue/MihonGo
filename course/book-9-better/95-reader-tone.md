@@ -17,9 +17,13 @@ A reader at night wants a dimmer page and a warmer colour, and neither should ch
 
 The values survive a restart, so they live in the config like the theme. The layer is computed from two numbers, so the model is a small struct and one method. Nothing in the model touches pixels on disk.
 
-The app files are `internal/config/config.go` and `internal/config/config.go`. The lab clamps an out-of-range tone and prints the overlay colour it produces.
+The app file is `internal/config/config.go`, beside the theme values from Lesson 53. The lab clamps an out-of-range tone and prints the overlay colour it produces.
 
 ## Type this
+
+A tone is two numbers, so the model stays small. `Clamp` brings a value back into range: brightness from 20 to 100, warmth from 0 to 100. It works on a copy and returns that copy, so the caller decides what to keep. `Overlay` turns the two numbers into a colour and an alpha, which is how transparent the layer is.
+
+The program clamps a tone of 10 and 150, and the result is 20 and 100. It then prints the overlay for that tone and for two more cases. A brightness of 100 gives alpha 0, so nothing is drawn over the page.
 
 ```go
 package main

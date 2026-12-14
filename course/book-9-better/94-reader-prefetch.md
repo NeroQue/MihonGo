@@ -17,9 +17,15 @@ A page turn shows a blank frame while the next image loads. Loading every page w
 
 **Prefetch** loads a few pages around the current one. The plan is a pure function: given the current page, the total and a look-ahead count, it returns the pages worth loading. A separate loader does the work, and a call budget stops it when the reader turns pages faster than the images arrive.
 
-The app file is `internal/reader/state.go` for the plan and `internal/reader/state.go` for the cache. The lab plans pages for the first, a middle, and the last page of a ten-page chapter.
+The plan and the cache live in `internal/reader/state.go`. The lab plans pages for a middle page and for the last page of a ten-page chapter.
 
 ## Type this
+
+`Plan` holds the whole policy. It takes three integers and returns page numbers, so you can test it without a network. Page 3 with two pages ahead gives 4 and 5. The current page is left out because the reader loads that page now. The last page gives an empty plan.
+
+`Prefetcher.Run` walks the plan. Before each page it checks `ctx`, and when the context is done it returns the error and keeps what is already cached. `Max` counts calls, so a reader who turns pages faster than images arrive cannot grow the queue.
+
+The cache is a map from `Key` to a name. `Key` carries the series, the chapter and the page, because page 4 exists in every chapter. The loader in the lab is a fake, and it cancels the context on its second call.
 
 ```go
 package main

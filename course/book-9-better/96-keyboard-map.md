@@ -19,7 +19,11 @@ The app file is `internal/reader/input.go`. The lab binds four keys, tries a dup
 
 ## Type this
 
-This program registers three actions and then tries to bind a fourth action to a key that is already taken. The failed bind is the important output. It names both actions, so the reader knows what to change.
+Three actions are registered: `previous`, `next` and `page-down`. A fourth tries to take `Space`, which `page-down` already owns. `Bind` returns an error that names both actions and leaves the map unchanged, so the old shortcut keeps working.
+
+`Help` builds rows from the map and sorts them by key. Without the sort the rows would follow map order and change between runs. `Action` and `Label` come from one entry, so a row cannot show one without the other.
+
+The app file is `internal/reader/input.go`. Keep the help rows in the same table as the bindings. A separate help list drifts from the real keys within a week.
 
 ```go
 package main

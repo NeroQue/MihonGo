@@ -17,6 +17,14 @@ The lab runs six parser cases and two checks against a fake repository. `git` ha
 
 ## Type this
 
+A test function with one case tells you one thing. A table test runs six cases in one loop, and each case carries the name that will appear in the output.
+
+Each case is a value: a name, the input and the wanted result. The loop compares the result with the wanted value and prints the name when the two differ. A new rule costs one line, and a failure names the rule without a debugger.
+
+The second half uses a fake. `Repo` is the interface the store satisfies. `fakeRepo` satisfies it with a map and a planted error, so the error path runs with no disk and no delay. A fake with a database, a clock and a logger is a second implementation, and it brings its own bugs.
+
+The lab prints one line per case and exits non-zero when any case fails.
+
 This is a complete program. In the app, the parser cases go in `internal/domain/domain_test.go`; the fake goes in the test file of the package that needs it.
 
 ```go

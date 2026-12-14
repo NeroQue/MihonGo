@@ -21,6 +21,12 @@ The card is the second half. A card shows a title, one line of metadata, one bad
 
 ## Type this
 
+The program prints the two palettes and one card. `Light` and `Dark` return a `Theme` with the same field names, so every screen asks for the same names and gets the right colour. `Card.Lines` turns one series into the lines a card shows.
+
+A token is a named value. The view asks for `Ink` or `Accent`, so one change here reaches every screen. Lesson 49 built the library screen and Lesson 53 built the theme setting. This program gives both a single source of colour.
+
+The card is the second half. It shows one title, one line of metadata, one badge and one progress bar. The bar is text in the model, `[#####-----]`, so its width is data the reader can test without opening a window.
+
 ```go
 package main
 

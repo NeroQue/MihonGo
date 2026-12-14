@@ -21,7 +21,11 @@ The app file is `internal/updates/updates.go` and the library screen that shows 
 
 ## Type this
 
-This program adds chapters in three passes, ignores repeated IDs, marks one item read and limits the notification list. In the app, the event model belongs in `internal/updates/updates.go`.
+Three passes add chapters. The first adds two. The second brings one new chapter and one copy of an old one. The third repeats all three, so the duplicate count reaches four. The feed compares IDs, so a chapter that already exists is skipped. An ID is the identity of a chapter, not its title.
+
+Marking `blue/c2` read lowers the unread count without touching the chapter list. The notice list takes the newest unread chapters and drops the oldest when another arrives. That is a display rule, not a delete rule: the chapter stays in the store and in the library.
+
+The app file is `internal/updates/updates.go`. The duplicate count lives beside the feed, so the screen can say how many rows a refresh ignored.
 
 ```go
 package main

@@ -17,6 +17,14 @@ The file is `.github/workflows/release.yml`. The lab block is the workflow, and 
 
 ## Type this
 
+The workflow has two jobs, and the second waits for the first. `build` runs once per system in its matrix, compiles one binary, and uploads it as an artifact. `release` downloads all three artifacts into one folder, writes the checksum file, and creates a draft release.
+
+An artifact is a file that a workflow keeps after the run. The two jobs pass files through artifacts, not through the disk of one machine, because every job starts on a fresh runner.
+
+`needs: build` sets the order. Without it the checksum job starts beside the builds and finds an empty folder.
+
+A checksum is a fingerprint of the bytes. A user hashes the download and compares the result with the line in `SHA256SUMS.txt`.
+
 Save this as `.github/workflows/release.yml`.
 
 ```yaml

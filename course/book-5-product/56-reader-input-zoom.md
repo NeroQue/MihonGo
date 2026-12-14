@@ -15,6 +15,12 @@ The lab applies four actions to one state and clamps a pan that goes too far. Th
 
 Every input becomes one action. One function applies the action and clamps the result. **Clamp** means keep a value inside a minimum and a maximum.
 
+A key press, a mouse wheel and a drag arrive as three different events. If each event changes the page itself, the window holds three copies of the page-turn rule, and the copies drift apart. A touch screen then turns the page twice.
+
+`Action` is one named thing the reading screen can do. `State` is what it shows right now: the page index, the zoom factor and the sideways offset. `Apply` takes both and returns the new state, so the rule lives in one function and a test can call it without a window.
+
+Every action also has a legal range. Zoom stops at four times the page size, the page index stops at the last page, and the offset stops at the right edge. `clamp` keeps a number inside its range, so the bound is written once.
+
 In the app, this is `internal/reader/input.go`.
 
 ```go

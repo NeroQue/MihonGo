@@ -17,6 +17,11 @@ who has to guess stops reading.
 
 ## The voice
 
+The rules below come from the observable AI-like prose patterns list: empty
+metadiscourse, stock transitions, preview-and-summary sentences, repeated
+openings and content-free symmetry. Judge a page by how many of these appear
+close together, not by one phrase alone.
+
 - Talk to one person. Use "you". Never "we", never "let us", never "the reader".
 - One idea per sentence. Most sentences under 20 words. A long sentence is a
   sign that two ideas are fighting for one line.

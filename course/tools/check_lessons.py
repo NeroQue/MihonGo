@@ -140,12 +140,7 @@ for n, book, title, rel, time, builds, milestone in main:
         fail("missing lesson file: course/%s" % rel)
         continue
     body = read(path)
-    # The step limit is about how much the reader must read and do. The lab
-    # program itself is typed once and run; counting it line by line would
-    # force either a truncated program or no explanation. Count the teaching
-    # text and every other block, and leave the `## Type this` program out.
-    prose = re.sub(r"(?ms)^```go\n.*?^```$", "", body, count=1)
-    lines = prose.count("\n") + (0 if prose.endswith("\n") else 1)
+    lines = body.count("\n") + (0 if body.endswith("\n") else 1)
     if lines > max_lines[0]:
         max_lines = (lines, rel)
     if lines <= STEP_LIMIT:

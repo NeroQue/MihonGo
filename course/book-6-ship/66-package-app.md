@@ -19,6 +19,12 @@ The lab builds the binary, packs it into `yomu-linux-amd64.tar.gz`, and lists th
 
 ## Type this
 
+A user who wants the app does not have Go. You ship one file that they can download and run, and the name of that file must say which system it was built for.
+
+The commands run in order. `mkdir -p` creates the output folder and leaves an existing one alone. `go build` compiles the command and writes one binary. `tar` packs that binary into an archive. `tar -tzf` reads the archive back and lists what is inside, which is the check.
+
+An archive is a single file that holds other files with their names and permissions. A user extracts it and gets the binary with the executable bit still set.
+
 Run these commands in the app root.
 
 ```bash

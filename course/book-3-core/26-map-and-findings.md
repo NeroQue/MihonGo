@@ -15,7 +15,9 @@ The work happens in `~/code/mihongo-original`. Nothing in `course/app` changes. 
 
 ## Type this
 
-Run this in the clone from Lesson 25. The commands need no network after the clone.
+Two commands answer two questions. `go list ./...` asks the Go tool for the import path of every package under the current folder. The three dots mean this folder and every folder below it, so you do not name each one by hand. `find internal pkg -name '*.go'` lists the files instead, which shows how much code each folder holds.
+
+Run both from `~/code/mihongo-original`, the clone from Lesson 25. They read the disk and nothing else, so they work with the network off. Copy the output into `notes/build.md` before you start the next step. That list becomes your map for the rest of Book 3.
 
 ```bash
 cd ~/code/mihongo-original

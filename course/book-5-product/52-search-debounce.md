@@ -13,7 +13,9 @@ The app file is `internal/ui/search.go`. The lab is a simulation with fixed time
 
 ## Type this
 
-A user types a burst. Only the last query in the burst should reach the sources. The wait is 300 ms.
+The lab replaces the text field with a list of events. Each `Event` has the query text and the time it arrived, in milliseconds. A list like that makes the timing checkable: the same six events always produce the same two searches, on any machine, with no window and no network.
+
+`debounce` walks the list once. It holds the pending query and the time of the last event. It appends the pending query only when 300 milliseconds pass with no new key press. It appends the last query after the loop, because the end of a burst has no event after it to trigger the wait.
 
 In the app, this is `internal/ui/search.go`.
 

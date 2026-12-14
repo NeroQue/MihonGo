@@ -21,6 +21,10 @@ The app files are `internal/domain/domain.go` and `internal/library/store.go`. T
 
 ## Type this
 
+The lab is the record on its own, with no window and no file. `SeriesMeta` holds the personal facts. `Migrate` fills the fields that an old record does not have. `Validate` is the gate before a save. You have `Series` and its chapter list from Lesson 27, and the store from Lesson 30.
+
+Read `main` last. It writes a record with no version, migrates it, marshals it to JSON, unmarshals it back, and compares the fields you care about. Then it gives `Validate` a finish date that comes before the start date. The two printed lines are the whole contract: a valid record survives the round trip, and a broken one is named.
+
 ```go
 package main
 

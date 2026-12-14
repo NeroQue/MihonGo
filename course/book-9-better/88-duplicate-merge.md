@@ -21,6 +21,10 @@ The app file is `internal/library/store.go`. The lab builds a plan for two rows 
 
 The lab finds three rows with the same normalized title and author. It keeps the row with the most chapters, unions the tags, counts the chapters, and applies the plan twice to show that the second apply changes nothing.
 
+`key` is the normalized title plus the author, so two records that differ only in case fall into one group. `BuildPlan` chooses the primary record and names the rest for removal. `Apply` moves the chapters and tags onto the primary. You have `Series`, chapters and the store from Book 3.
+
+The `again=0` line is the test that matters. A merge must do the same thing when it is repeated. A merge that is not repeatable loses chapters when the reader presses the button twice.
+
 ```go
 package main
 

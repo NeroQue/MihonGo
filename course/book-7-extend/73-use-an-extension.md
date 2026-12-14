@@ -5,11 +5,13 @@
 
 ## What you build
 
-Lesson 72 installed a manifest and stored it. An installed manifest is a source, and the app already has one contract for sources from Lesson 39. The extension does not get a new type. It gets an adapter that satisfies that contract.
-
-The adapter turns four endpoint paths into `Search`, `Series` and `Chapters`, and prefixes every ID with the extension ID, so `example:42` names one record in one source. The app files are `internal/extensions/source.go` and the registry.
+Lesson 72 installed a manifest and stored it. An installed manifest is a source, and the app has one contract for sources from Lesson 39. The extension gets no new type. It gets an adapter that satisfies that contract, and the adapter turns four endpoint paths into `Search`, `Series` and `Chapters`. Every ID it returns carries the extension ID as a prefix, so `example:42` names one record in one source. The app files are `internal/extensions/source.go` and the registry.
 
 ## Type this
+
+The adapter is the piece that makes a manifest behave like a source. It turns the four endpoint paths into `Search` and `Chapters` calls, and it keeps each ID inside its own source by adding the extension ID as a prefix. Lesson 39 fixed the shape of a source, so this type has to match MangaDex without copying its code.
+
+Two functions carry that rule. `Search` and `Chapters` add `example:` to every ID they return. `remote` removes the prefix again and rejects an ID that carries a different one. The stub fetcher in `main` answers by URL, so the program runs without a network and prints the first result and the chapter count.
 
 ```go
 package main
@@ -168,8 +170,7 @@ func (s Source) remote(id string) (string, error) {
 }
 
 const searchJSON = `{"items":[{"id":"blue","title":"Blue Hour","author":["A. Writer"]}],"total":1,"hasNext":false}`
-const chaptersJSON = `{"items":[{"id":"c1","number":"1","title":"Arrival","pages":3},
-  {"id":"c2","number":"2","title":"Signal","pages":2}],"total":2,"hasNext":false}`
+const chaptersJSON = `{"items":[{"id":"c1","number":"1","title":"Arrival","pages":3},{"id":"c2","number":"2","title":"Signal","pages":2}],"total":2,"hasNext":false}`
 
 func main() {
 	ctx := context.Background()
@@ -184,16 +185,10 @@ func main() {
 		}
 	})
 	src := Source{
-		Manifest: Manifest{
-			ID:      "example",
-			BaseURL: "https://example.test",
-			Endpoints: Endpoints{
-				Search:   "/search?q={query}&page={page}",
-				Series:   "/series/{id}",
-				Chapters: "/series/{id}/chapters",
-				Pages:    "/chapters/{id}/pages",
-			},
-		},
+		Manifest: Manifest{ID: "example", BaseURL: "https://example.test", Endpoints: Endpoints{
+			Search: "/search?q={query}&page={page}", Series: "/series/{id}",
+			Chapters: "/series/{id}/chapters", Pages: "/chapters/{id}/pages",
+		}},
 		Fetch: fetch,
 	}
 
@@ -214,8 +209,6 @@ func main() {
 }
 ```
 
-The manifest uses `{query}`, `{page}` and `{id}`. The source fills them. `url.QueryEscape` makes a search value safe for a query string; `url.PathEscape` makes one value safe as a path segment. The app owns the names of the JSON fields; the extension only supplies the URLs. That is why a manifest is safe to install from a repository: it cannot run code.
-
 ## Run this
 
 ```bash
@@ -235,9 +228,13 @@ chapters: 2
 
 Results carry `example:42`, and `remote` strips the prefix and rejects an ID from another source. A wrong ID fails before a request.
 
-### Step 2: a failure is an error, and registration happens once
+### Step 2: the endpoint fills the placeholders
 
-A `500` or a bad body returns an error, so the screen shows its error state. Every installed extension is registered at startup, not on every search.
+`endpoint` trims a trailing slash from the base URL, replaces each `{key}` with its escaped value, and parses the result. `url.QueryEscape` makes a search term safe in a query string. `url.PathEscape` makes one value safe as a path segment. A URL with no host is an error, so a manifest cannot send a request into nowhere.
+
+### Step 3: a failed fetch is an error
+
+`getJSON` returns the fetch error and the decode error unchanged, and both callers pass it up. The screen shows an error state instead of an empty list. The app owns the names of the JSON fields, and the extension supplies only URLs. That is why a manifest cannot run code.
 
 ## Your turn
 

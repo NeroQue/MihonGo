@@ -15,6 +15,12 @@ You add `library/store.go` with one interface and one type that answers it. Then
 
 `Store` promises two things: it can save a chapter and it can load one. A type satisfies `Store` when it has both methods. Go checks this while it compiles, so a missing method is a build error, not a crash at run time.
 
+An interface declares method names and their signatures. It holds no code and no data. `MemoryStore` has the two methods with the right names and the right parameter types, so it fits.
+
+The line `var s Store = &MemoryStore{}` is the whole idea in one place. After it, `main` calls `s.Save` and `s.Load` without knowing which type sits behind the name.
+
+Delete one method from `MemoryStore` and the build fails on that line. The message names the method that is missing. That early report is the value of the interface: the compiler checks the promise before anything runs.
+
 Make `library/store.go`:
 
 ```go
