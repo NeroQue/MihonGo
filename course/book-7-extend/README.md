@@ -44,7 +44,7 @@ Do these steps once. Every command below was run against Suwayomi-Server v2.4.23
    java -jar Suwayomi-Server.jar
    ```
 
-   Wait for `Running Suwayomi-Server`. It listens on `http://127.0.0.1:4567`. A message about the system tray or the browser is normal when the machine has no desktop; the server still runs.
+   Wait for `Running Suwayomi-Server`. Open a second terminal for the next steps; the server holds this one. It listens on `http://127.0.0.1:4567`. A message about the system tray or the browser is normal when the machine has no desktop; the server still runs.
 
 4. Add the keiyoushi repository and install MangaDex. The app sends these three calls, so you can send them now to check the server:
 
@@ -56,14 +56,14 @@ Do these steps once. Every command below was run against Suwayomi-Server v2.4.23
 
    `addExtensionStore` returns when the address is saved, not when the index is read. `fetchExtensions` reads the index; a new store stays empty until it runs. `updateExtensions` takes package names and a patch.
 
-5. Check the app's own client against the running server:
+5. In the second terminal, go to the reference app and run the live tests:
 
    ```bash
-   cd course/app
-   YOMU_ENGINE_URL=http://127.0.0.1:4567 go test ./internal/engine -run TestLiveEngine -v
+   cd path/to/MihonGo/course/app
+   YOMU_ENGINE_URL=http://127.0.0.1:4567 go test ./internal/engine ./internal/app -run TestLiveEngine -v
    ```
 
-   The test passes when the engine lists an English MangaDex, a search returns at least one row and that row has chapters. It prints counts such as `sources=63 search=20 chapters=11`.
+   `path/to/MihonGo` is the folder you cloned in [Start here](../START-HERE.md). The tests pass when the engine lists an English MangaDex, a search returns a row, that row has chapters and its first chapter has pages. They print counts such as `sources=63 search=20 chapters=11 pages=14`.
 
 Suwayomi keeps its data in `~/.local/share/Tachidesk` on Linux. Stop it with Ctrl+C. The rest of the labs run offline against a fake engine with `httptest`, so you can do them without Java; Lesson 74 adds the live test.
 

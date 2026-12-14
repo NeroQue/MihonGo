@@ -13,6 +13,7 @@ at `/api/graphql` on that port.
 | `Sources` | `sources` | The catalogues of installed extensions. |
 | `Extensions` | `extensions` | Installed and available rows. |
 | `AddStore` | `addExtensionStore` | Register one repository index. |
+| `FetchExtensions` | `fetchExtensions` | Read the store indexes after the add. |
 | `Install` | `updateExtensions` | `patch: {install: true}`. |
 | `Uninstall` | `updateExtensions` | `patch: {uninstall: true}`. |
 | `Search` | `fetchSourceManga` | Types `SEARCH`, page starts at 1. |

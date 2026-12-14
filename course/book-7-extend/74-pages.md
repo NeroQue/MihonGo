@@ -180,7 +180,7 @@ Pages are addresses, not bytes, and the app keeps that boundary.
 3. Reject a scheme that is not HTTP or HTTPS. **Check:** a `file:` entry returns an error and no list.
 4. Return an error for an empty list. **Check:** the caller gets a message with the chapter ID, not an empty slice.
 5. Run `cd course/app && go test ./internal/ui -run EngineReadEndToEnd`. That folder is the course's reference copy, not your app; your work stays in `~/code/yomu`. Read the test to see the order it proves: store, install, source list, search, chapters, pages. Then write the same check in your app with your own fake engine. **Check:** the reference test passes, and your test passes against your client.
-6. Run the live test against your running engine: `cd course/app && YOMU_ENGINE_URL=http://127.0.0.1:4567 go test ./internal/engine -run TestLiveEngine -v`. **Check:** it prints source, search and chapter counts, all above zero. Then write the same check in your app.
+6. Run the live tests against your running engine: `cd course/app && YOMU_ENGINE_URL=http://127.0.0.1:4567 go test ./internal/engine ./internal/app -run TestLiveEngine -v`. **Check:** they print source, search, chapter and page counts, all above zero. Then write the same check in your app.
 
 ## Check your work
 

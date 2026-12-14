@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/url"
-	"strconv"
 	"strings"
 )
 
@@ -45,29 +44,10 @@ type Series struct {
 // Chapter is one chapter row. Pages is the count the source reported, and it
 // can be zero until the source is asked for the page list.
 type Chapter struct {
-	ID       int
-	Name     string
-	Number   float64
-	Pages    int
-	Uploaded int64
-}
-
-// longString reads a number that the engine sends as a JSON string, which is
-// how Suwayomi sends uploadDate. A plain number is accepted too.
-type longString int64
-
-func (l *longString) UnmarshalJSON(b []byte) error {
-	s := strings.Trim(string(b), `"`)
-	if s == "" || s == "null" {
-		*l = 0
-		return nil
-	}
-	n, err := strconv.ParseInt(s, 10, 64)
-	if err != nil {
-		return fmt.Errorf("engine: long string %q: %w", s, err)
-	}
-	*l = longString(n)
-	return nil
+	ID     int
+	Name   string
+	Number float64
+	Pages  int
 }
 
 // Page is one page URL in reading order.
@@ -245,7 +225,7 @@ func (c *Client) Search(ctx context.Context, sourceID, query string, page int) (
 
 const chaptersMutation = `mutation Chapters($id: Int!) {
   fetchMangaAndChapters(input: {id: $id, fetchManga: false, fetchChapters: true}) {
-    chapters { id name chapterNumber pageCount uploadDate }
+    chapters { id name chapterNumber pageCount }
   }
 }`
 
@@ -258,11 +238,10 @@ func (c *Client) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 	var out struct {
 		FetchMangaAndChapters struct {
 			Chapters []struct {
-				ID       int        `json:"id"`
-				Name     string     `json:"name"`
-				Number   float64    `json:"chapterNumber"`
-				Pages    int        `json:"pageCount"`
-				Uploaded longString `json:"uploadDate"`
+				ID     int     `json:"id"`
+				Name   string  `json:"name"`
+				Number float64 `json:"chapterNumber"`
+				Pages  int     `json:"pageCount"`
 			} `json:"chapters"`
 		} `json:"fetchMangaAndChapters"`
 	}
@@ -275,7 +254,7 @@ func (c *Client) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 			continue
 		}
 		list = append(list, Chapter{ID: ch.ID, Name: ch.Name, Number: ch.Number,
-			Pages: ch.Pages, Uploaded: int64(ch.Uploaded)})
+			Pages: ch.Pages})
 	}
 	return list, nil
 }
