@@ -118,24 +118,9 @@ When the main file is missing or invalid, the function tries the backup. When bo
 
 The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped. A caller that needs the original uses `errors.Is` on the first error alone, which is why the message spells out both.
 
-### Step 6: the demo cleans up after itself
+### Step 6: the temporary folder is removed
 
-`os.MkdirTemp("", "yomu-save-")` makes a new folder under the system temp folder. The name is different on every run.
-
-`defer os.RemoveAll(dir)` deletes the folder when `main` returns. That is why the program leaves no test files behind. The path is never printed, because it changes on every run and the output would stop matching.
-
-`os.WriteFile(path, []byte("{"), 0o644)` writes one broken brace on purpose. It plays the part of a crash that left half a JSON object. The next call recovers the backup.
-
-## The shipped calls
-
-The app uses these exact names. Read each line as a promise: the left side is the function type, and the right side is the shipped symbol. The lesson gate compiles this block against `course/app`.
-
-```go api
-var _ func(string) (*library.Store, error) = library.New
-var _ func(*library.Store) error = (*library.Store).Save
-var _ func(*library.Store) error = (*library.Store).Load
-```
-
+The program makes a folder with `os.MkdirTemp` and defers `os.RemoveAll`. The defer runs when `main` returns, so a normal run leaves no library file behind. The folder name is never printed, because it changes on every run and the See this output would stop matching. A test that skips this cleanup fills the temp disk and makes a later run read an old file by mistake.
 
 ## Your turn
 

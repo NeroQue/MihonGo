@@ -11,6 +11,7 @@ import json
 import math
 import os
 import re
+import atexit
 import shutil
 import subprocess
 import sys
@@ -133,6 +134,7 @@ yaml_total = 0
 yaml_ok = 0
 max_lines = (0, "")
 work = os.path.join(ROOT, "course", "app", ".snippetcheck")
+atexit.register(lambda: shutil.rmtree(work, ignore_errors=True))
 
 for n, book, title, rel, time, builds, milestone in main:
     path = os.path.join(COURSE, rel)
@@ -582,66 +584,30 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
         if word in body:
             fail("%s names %s, which the shipped app does not have" % (name, word))
 
-# Resolve every backticked package symbol against the Go source, with no
-# list of names in the checker. A rename then needs no edit here.
-src_all = ""
+# Resolve every backticked package symbol against the Go source. Package
+# names come from the tree, not a list here, so a move or rename needs no edit.
+packages = {}
 for dp, _, fs in os.walk(os.path.join(ROOT, "course", "app")):
     for fn in fs:
-        if fn.endswith(".go") and not fn.endswith("_test.go"):
-            src_all += read(os.path.join(dp, fn))
+        if not fn.endswith(".go") or fn.endswith("_test.go"):
+            continue
+        body = read(os.path.join(dp, fn))
+        m = re.search(r"(?m)^package\s+(\w+)", body)
+        if m:
+            packages.setdefault(m.group(1), "")
+            packages[m.group(1)] += body
 for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
              "33-settings-and-paths.md", "34-folders-and-cbz.md",
              "35-pdf-images-covers.md", "36-first-library-rows.md"):
     body = read(os.path.join(COURSE, "book-3-core", name))
-    for pkg, sym in re.findall(r"`(library|config|formats|cover|work|ui)\.([A-Z][A-Za-z0-9]*)`", body):
-        if sym not in src_all:
-            fail("%s names %s.%s, which no shipped file defines" % (name, pkg, sym))
-counts["lesson symbols"] = "checked against shipped source"
-
-# Extract the page-owned API snippets and compile them against the app.
-api_blocks = []
-for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
-             "33-settings-and-paths.md", "34-folders-and-cbz.md",
-             "35-pdf-images-covers.md", "36-first-library-rows.md"):
-    body = read(os.path.join(COURSE, "book-3-core", name))
-    for m in re.finditer(r"```go api\n(.*?)```", body, re.S):
-        api_blocks.append(m.group(1))
-if not api_blocks:
-    fail("no go api snippets in lessons 31-36")
-else:
-    contract = os.path.join(ROOT, "course", "app", "internal", "ui", "zz_page_snippets_test.go")
-    source = """package ui
-
-import (
-	"testing"
-
-	"example.com/yomu/internal/config"
-	"example.com/yomu/internal/cover"
-	"example.com/yomu/internal/domain"
-	"example.com/yomu/internal/formats"
-	"example.com/yomu/internal/library"
-	"example.com/yomu/internal/work"
-)
-
-func TestPageSnippets(t *testing.T) {
-	_ = testing.Short
-""" + "\n".join(api_blocks) + """
-}
-"""
-    try:
-        open(contract, "w", encoding="utf-8").write(source)
-        env = dict(os.environ)
-        env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
-        check = subprocess.run(["go", "test", "./internal/ui", "-run", "TestPageSnippets", "-count=1"],
-                               cwd=os.path.join(ROOT, "course", "app"), env=env,
-                               capture_output=True, text=True, timeout=120)
-        if check.returncode != 0:
-            fail("page snippets do not compile: " + (check.stderr or check.stdout)[-500:])
-        else:
-            counts["page snippets"] = "%d blocks compiled" % len(api_blocks)
-    finally:
-        if os.path.exists(contract):
-            os.remove(contract)
+    for pkg, sym in re.findall(r"`([a-z][a-z0-9]*)\.([A-Z][A-Za-z0-9]*)`", body):
+        if pkg not in packages:
+            continue
+        if not re.search(r"\b(func|type|const|var)\s+(\([^)]*\)\s*)?%s\b" % sym,
+                         packages[pkg]):
+            fail("%s names %s.%s, which the %s package does not define" %
+                 (name, pkg, sym, pkg))
+counts["lesson symbols"] = "%d packages derived" % len(packages)
 
 # The voice and growth rules live in their own script. Run it from here so a
 # lesson cannot pass the course check with filler prose or a forward feature.

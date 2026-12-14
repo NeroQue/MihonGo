@@ -5,7 +5,7 @@
 
 ## What you build
 
-A series folder can hold chapters as loose images or as `.cbz` files. Both must give one ordered page list. `os.ReadDir` sorts names as text, so `10.jpg` comes before `2.jpg`; the reader would show page ten second.
+A series folder can hold chapters as loose images or as `.cbz` files. Both must give one ordered page list. `os.ReadDir` sorts names as text, so page ten would come second; the reader would show it there.
 
 The shipped `internal/formats` package has three entry points. `Detect(path)` reads the first bytes and returns a `Kind`: folder, CBZ, PDF or image. `Pages(path)` returns `[]domain.PageRef` with `Index` from zero. `ScanSeries(root)` returns one `domain.Series` and its `[]domain.Chapter`, with a page count for each chapter.
 
@@ -15,7 +15,7 @@ The lab builds a series folder with one chapter, scans it, and prints the kind, 
 
 `Detect` opens the path and reads the first bytes. A folder returns `KindFolder`. A ZIP header returns `KindCBZ`, a PDF header returns `KindPDF`, and an image name returns `KindImage`. The extension alone is not trusted.
 
-`Pages` takes one chapter path. For a folder it lists image files; for a CBZ it opens the archive and lists its image entries. Both lists go through the same natural sort, so `2.jpg` comes before `10.jpg`. `Index` is set after the sort, starting at `0`.
+`Pages` takes one chapter path. For a folder it lists image files; for a CBZ it opens the archive and lists its image entries. Both lists go through the same natural sort, so page two appears first. `Index` is set after the sort, starting at `0`.
 
 `ScanSeries` takes the series root. It creates a `domain.Series` with `domain.LocalSeriesID`, then walks the child folders or files. Each chapter gets `domain.ParseChapterNumber`, its page count and its local path. The result is the value the library store saves.
 
@@ -66,44 +66,25 @@ pages: 3 first index: 0 error: <nil>
 
 ## How it works
 
-### Step 1: filter first, then order
+### Step 1: Detect reads bytes before names
 
-`isImage` looks at the extension in lower case, so `.JPG` and `.jpg` both pass. `scanFolder` keeps only files, never folders, and only names that pass the filter. Sorting a short list of real pages is cheaper than sorting every entry and removing some later.
+`formats.Detect(dir)` stats the path first. A folder returns `KindFolder` without opening a file. A regular file is opened, and the first bytes choose `KindCBZ` for a ZIP header, `KindPDF` for `%PDF-`, or `KindImage` for an image name. The program prints `folder` and a `nil` error. A missing path returns the error, so the caller does not scan a folder that is not there.
 
-The `e.IsDir()` check runs before the extension test. Remove it and a folder called `pages.jpg` enters the list, then fails when the reader tries to open it as an image.
+### Step 2: ScanSeries builds the saved shape
 
-### Step 2: a natural comparison needs two numbers
+`formats.ScanSeries(dir)` makes one `domain.Series` and a slice of chapters. It gives the series a local ID from its absolute path, uses the folder name as the title, and walks each child folder or CBZ. Each chapter gets a number from `domain.ParseChapterNumber`, a page count and a local path. The program checks the series is non-empty, gets one chapter and prints a `nil` error.
 
-`lessNatural` takes the base name, drops the extension, and tries `strconv.Atoi`. When both names are numbers, it compares the numbers, so `2.jpg` comes first. When either name has no number, it compares the text, so an extra page called `cover.jpg` lands somewhere stable instead of jumping between runs.
+### Step 3: Pages lists one chapter
 
-Numbers with leading zeros compare equal after `Atoi`, so `007.jpg` and `7.jpg` keep the order the folder gave them. That is stable, which is what the reader needs.
+`formats.Pages(path)` lists the images in that one chapter. For a folder it reads the directory; for a CBZ it opens the archive and reads its central directory. Both paths use the same image-name filter, so `._001.jpg` and other hidden files do not enter the list. The program prints three pages. A bad archive returns an error instead of a short list, and the screen can show that error.
 
-### Step 3: the zip directory is enough to list pages
+### Step 4: sorting happens before indexes
 
-`zip.OpenReader` reads the central directory at the end of the archive and gives one entry per file. No page bytes are read. `f.FileInfo().IsDir()` skips folder entries, which some archivers add. `filepath.Base(f.Name)` drops a folder inside the archive, so `chapter/002.jpg` becomes `002.jpg` and matches what a loose folder would give.
+`Pages` sorts names with a natural comparison, so `2.jpg` comes before `10.jpg`. It sets `Index` after the sort, starting at `0`. The program prints `first index: 0`. If indexes were set during the directory read, the reader would ask for page two and get page ten. Sorting first and numbering second keeps the page number and the list position the same thing. Reverse that order and the failure is silent: every page opens, but page two shows the wrong image.
 
-Without `filepath.Base`, the name keeps `chapter/` in front and the reader's image loader looks for the file in the wrong folder. The archive opens, the list has three names, and every page is blank.
+### Step 5: no files are unpacked
 
-### Step 4: a limit protects memory
-
-An archive is a file from the internet. It can claim a million entries while being a few kilobytes. Task 1 adds a `maxEntries` check before the loop, which keeps the app from building a slice it cannot hold, and it fails with a clear message instead of an out-of-memory kill. The limit is a product decision, so pick a number a real chapter cannot reach. The app then refuses a hostile archive before it opens a single page, which is the cheapest place to say no.
-
-### Step 5: indexes are assigned after the sort
-
-The page number in a file name is not the index. `Index: i` in the sorted loop gives `0, 1, 2` even when the names are `1.jpg, 2.jpg, 10.jpg`. The reader uses the index to move one page forward, so a gap or a repeated value turns into a page that never appears.
-
-Counting from one is the easy mistake. The first Left press then shows a page that does not exist, and the reader thinks the chapter is broken.
-
-## The shipped calls
-
-These are the three format calls this lesson builds. The gate compiles each type against the shipped package.
-
-```go api
-var _ func(string) (formats.Kind, error) = formats.Detect
-var _ func(string) ([]domain.PageRef, error) = formats.Pages
-var _ func(string) (domain.Series, []domain.Chapter, error) = formats.ScanSeries
-```
-
+The folder scan reads names and sizes only. The CBZ scan reads the ZIP directory and does not write page files to disk. The program removes its temporary folder with `defer os.RemoveAll`, so a second run starts clean. In the app the same lazy rule matters: opening a series with a 200-page archive must not copy 200 images before the first page appears. A scan that unpacks first makes the library wait on work the reader did not ask for.
 
 ## Your turn
 

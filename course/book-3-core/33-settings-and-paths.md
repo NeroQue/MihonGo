@@ -70,46 +70,25 @@ loaded theme: light error: <nil>
 
 ## How it works
 
-### Step 1: `$HOME` is one folder, not a guess
+### Step 1: Path joins a real folder
 
-`$HOME` expands to your real home folder before `mkdir` runs. That matters because the path must be absolute. A relative path such as `Books` points at a different folder for every working directory, which is the bug this lesson removes.
+`config.Path()` calls `os.UserConfigDir` and then `filepath.Join`. The call returns two values because the OS lookup can fail. The program prints `true` only when the path is absolute. A failed call returns an empty path; using it would put the config in whatever folder the user started from, and the next run would not find it.
 
-Start the app from two places and the library appears to vanish. The data is still on disk, in the folder you happened to start from.
+### Step 2: Default returns values, not an error
 
-### Step 2: Path asks the OS for the folder
+`config.Default()` builds a full `Config` with `LibraryDir` under the home folder, a downloads folder, theme `dark`, three workers and the local engine URL. No file is read, so no error is possible. The program reads a missing file next; the returned theme is still `dark`, and the error is `nil`. That pair is the first-run contract: defaults are success, not failure. A `Default` that returned an error would make every caller handle a failure that cannot happen and would tempt them to skip the check that matters.
 
-`config.Path()` calls `os.UserConfigDir` and joins `yomu/config.json`. If that call fails, the app must show the error; joining an empty string would write the config into the working folder and lose it on the next start. Only `Path` can fail this way, so check its error before you call `Load` or use a store path. A fallback to the working folder looks harmless on one machine, then scatters settings across every folder the user starts the app from. Report the error and stop while the fix is small.
+### Step 3: Load layers the file over defaults
 
-### Step 3: Load starts from defaults
+`config.Load(path)` starts with `Default()` and then reads the JSON file. A missing file keeps every default. A present file replaces only the fields it names. The program changes the theme to `light`, saves, loads again and prints `light`. If the file held bad JSON, `Load` would return the defaults plus an error, and the caller would report it. Ignore that error and the app silently resets the user's theme, folder and worker count.
 
-`config.Load(path)` starts with `Default()` and then reads the file. Missing fields keep their default values, so a short file written by an older version still loads. The `Config.Save` method writes the same shape for the next run. A nil error and a `dark` theme from a missing file prove the defaults ran, not that a file was found. The program must not create the file just to read it again.
+### Step 4: Save writes the shape that Load reads
 
-### Step 4: the OS owns the config root
+`Config.Save` marshals the same struct that `Load` decodes. The program writes to a temporary folder so it can run twice with the same output. In the app the path comes from `Path()`, not from the working folder. Config and library stay apart: copying settings to a new machine must not copy the images, and a library on a large disk must not move when settings change. Write a different shape here and the next Load fails on a file the app wrote itself.
 
-`os.UserConfigDir()` returns `~/.config` on Linux, `~/Library/Application Support` on macOS and `%AppData%` on Windows. Hard-coding `~/.config` works on one system and fails on the other two. Every call that can fail returns an error, and the check asks you to return it rather than drop it.
+### Step 5: the temporary folder is removed
 
-`os.UserConfigDir` reads the environment. A user with `XDG_CONFIG_HOME` set gets that folder, and the app must follow it, or two config files appear and the app reads the wrong one.
-
-### Step 5: join, do not concatenate
-
-The app builds three paths from one root: the config file, the cache folder and the library folder. If any of them is joined by hand, the app works on your machine and fails on the next system it reaches. A path that cannot be found must stop setup before the store opens.
-
-`filepath.Join(configDir, "yomu", "config.json")` adds the separator the OS expects and cleans the result. `configDir + "/yomu/config.json"` looks the same on Linux and breaks the day a Windows path arrives with a backslash: the path is then half backslash, half slash, and the file is never found.
-
-### Step 6: a first run is not a failure
-
-`os.ReadFile` returns an error when the file is missing, and that error wraps `os.ErrNotExist`. `errors.Is(err, os.ErrNotExist)` tells two cases apart: no file yet means "use the defaults", while a corrupt file means "tell the user". A first run that treats a missing file as a crash teaches the reader to distrust the app on day one.
-
-## The shipped calls
-
-This block names the three config calls. The gate compiles each type against the shipped package.
-
-```go api
-var _ func() (string, error) = config.Path
-var _ func() config.Config = config.Default
-var _ func(string) (config.Config, error) = config.Load
-```
-
+`os.MkdirTemp` makes a fresh folder, and `defer os.RemoveAll` deletes it when `main` returns. The program never prints the folder name, because it changes on every run and the See this output would stop matching. The same rule applies to the real store: a test that leaves files behind fills the disk and hides which file a later failure used.
 
 ## Your turn
 

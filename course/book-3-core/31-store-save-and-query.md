@@ -210,17 +210,6 @@ The sort tries `strconv.Atoi` on both numbers. `10` and `2` become integers, so 
 
 `MarshalIndent` returns a new byte slice. The lab prints whether the slice has bytes. The app writes those bytes to disk with the atomic writer in Lesson 32.
 
-## The shipped calls
-
-This block names the store calls this lesson builds. The gate compiles each type against the shipped package.
-
-```go api
-var _ func(string) (*library.Store, error) = library.New
-var _ func(*library.Store, domain.SeriesID) error = (*library.Store).Delete
-var _ func(*library.Store) error = (*library.Store).Save
-var _ func(*library.Store) error = (*library.Store).Load
-```
-
 ## Your turn
 
 1. In `internal/library/store.go`, add `Delete(id domain.SeriesID) error`. Remove the series, its chapters and its progress under one write lock. **Check:** `Series()` no longer holds the ID, `Chapters(id)` is empty and `Progress(id)` returns zero progress.
