@@ -45,3 +45,5 @@ snippetcheck/lessons/
 snippetcheck/improvement-labs/
 snippetcheck/manifest.json
 
+__pycache__/
+*.pyc
