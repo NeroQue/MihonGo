@@ -96,7 +96,7 @@ The app builds three paths from one root: the config file, the cache folder and 
 
 ## Your turn
 
-1. Add `ConfigDir()`, `DataDir()` and `LibraryDir()` to `internal/config/config.go`. Each returns `(string, error)`. **Check:** each path is absolute and starts with your home or config root.
+1. In `~/code/yomu`, create the `internal/config` folder when it is missing, and put a `config.go` in it that starts with `package config`. Copy the path helpers from your lab into it, then add `ConfigDir()`, `DataDir()` and `LibraryDir()`, each returning `(string, error)`. **Check:** `go build ./...` compiles, and each path is absolute and starts with your home or config root.
 2. Add `Config{Version, Theme, LibraryDir}` and `Load(path)`. **Check:** a missing file returns the default config and `nil`; it is not an error.
 3. Print the three paths and the loaded theme from `main`. **Check:** the theme is `dark` from the file you wrote, not a hard-coded value.
 4. Keep the library outside the config folder. **Check:** `LibraryDir()` does not sit below `ConfigDir()`.

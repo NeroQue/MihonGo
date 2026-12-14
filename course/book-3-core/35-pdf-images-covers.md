@@ -149,7 +149,7 @@ A missing file and a file that is not an image both end here. The caller cannot 
 1. Add WebP detection to `detect`: bytes 0 to 3 are `RIFF` and bytes 8 to 11 are `WEBP`. **Check:** a small WebP header prints `image`; a text slice prints `unknown`.
 2. Make the cover search ignore case, so `Cover.JPG` is found. **Check:** a list with only `Cover.JPG` returns that name.
 3. Make `chooseCover` return `(string, error)`. Return a clear error when no image is found. **Check:** `[]string{"notes.txt"}` prints an error and no empty name.
-4. In the app, resize a cover to 320 px wide before caching it. Use the series ID and file modification time as the cache key. **Check:** the grid never decodes a 4000 px image at full size.
+4. In `~/code/yomu`, make `internal/work` and `cache.go` with `package work` if they are new, and copy your cover cache from the lab into it. Resize a cover to 320 px wide before caching it, and use the series ID and file modification time as the cache key. **Check:** `go build ./...` compiles, and a 4000 px file is scaled before the grid draws it.
 
 ## Check your work
 

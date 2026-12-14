@@ -176,7 +176,7 @@ The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped
 
 ## Your turn
 
-1. Add `Store.SaveTo(path string) error` that encodes the store and calls `writeAtomic`. **Check:** after a save, `library.json` exists and no `library.json.tmp` remains.
+1. In `~/code/yomu`, make `internal/library/save.go` with `package library` if it is new. Copy `writeAtomic` from your lab into it, then add `Store.SaveTo(path string) error` that encodes the store and calls `writeAtomic`. **Check:** `go build ./...` compiles, and after a save `library.json` exists with no `library.json.tmp` left.
 2. Add `Store.LoadFrom(path string) error` that reads through `load` and decodes the result. **Check:** a normal save loads back, and a truncated main file loads the backup.
 3. Make `LoadFrom` return an error that names both files when the main file and the backup are unusable. **Check:** the message contains `main:` and `backup:`, and the app does not panic.
 4. Write a test with a good backup and a main file cut to one byte. **Check:** `go test ./internal/library` passes, and the same test fails when you remove the backup read.

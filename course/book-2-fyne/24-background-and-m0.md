@@ -9,7 +9,7 @@ A window that freezes is worse than a slow window. A folder scan or a download t
 
 Fyne draws and handles events on one goroutine. A button callback already runs on it, so it may touch widgets. A goroutine you start with `go` does not run there. It must hand its result back before it touches a widget.
 
-This lesson adds a status bar and a background load to the shell from Lessons 19 to 23. The shell then becomes **M0**: a window with a sidebar, a scrolling cover grid, one accent colour and work that does not block the screen. The helper for that work lives in `internal/work/pool.go`, and the screens live in `internal/ui/`.
+This lesson adds a status bar and a background load to the shell from Lessons 19 to 23. The shell then becomes **M0**: a window with a sidebar, a scrolling cover grid, one accent colour and work that does not block the screen. In Book 2 every screen lives in `main.go`. Book 3 moves the screens into `internal/ui/` and the work helper into `internal/work/`, so keep this file whole for now.
 
 ## Type this
 
@@ -21,11 +21,11 @@ The rule is short. Slow work goes in a goroutine. Every widget update goes back 
 
 `fyne.Do` takes a function and sends it to the app goroutine. It returns at once, so the caller keeps going. `fyne.DoAndWait` sends too, but waits for the function to finish; you need it only when the next line reads the result.
 
-Do not paste a finished file. Start from the file you had at the end of Lesson 23 and add M0 in four passes. After each pass, run the app and check the one thing the pass names. If the window does not show it, stop and fix that pass before you add the next.
+Do not paste a finished file. Start from the file you had at the end of Lesson 23 and add M0 in three build passes, then check it. After each pass, run the app and check the one thing the pass names. If the window does not show it, stop and fix that pass before you add the next.
 
 ### Pass 1: the data and the cards
 
-Add `image/color`, `time`, `fyne.io/fyne/v2/canvas`, `container`, `theme` and `widget` to your import block.
+Add `fyne.io/fyne/v2/canvas`, `container` and `widget` to the imports. Theme 23 already added `image/color`; add it only if your block is missing it. Do not add `theme` or `time` yet: pass 2 and pass 3 use them, and Go rejects an import that nothing uses.
 
 Below your theme, add a `cover` struct with three fields: `title string`, `author string` and `colour color.Color`. Add a package-level `covers` slice with six entries. Use the six titles and authors from Lesson 21 and the same colours if you kept them; each colour is a `color.NRGBA` with red, green, blue and alpha bytes.
 
@@ -43,7 +43,7 @@ Add `placeholder(title, text string) fyne.CanvasObject`: a centred vertical box 
 
 Add `nav := container.NewVBox(...)` with three buttons. **Library** calls `show(libraryScreen())`. **Search** calls `show(placeholder("Search", "Sources arrive in Book 4."))`. **Settings** calls `show(placeholder("Settings", "Settings arrive in Book 5."))`.
 
-Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
+Add `theme` to the imports now; this pass uses it. Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
 
 Add `status := widget.NewLabel("Ready")`. This lives outside `show`, so it keeps its text when the screen changes.
 
@@ -57,11 +57,11 @@ Call `show(libraryScreen())`, then set the window content to `container.NewBorde
 
 ### Pass 3: slow work, then the hand-back
 
-Inside the Load covers callback, after `load.Disable()`, add `status.SetText("Loading...")`. Then start a goroutine with `go func() { ... }()`. Inside it, call `time.Sleep(800 * time.Millisecond)`, then call `fyne.Do` with a function that sets the status to `6 covers ready` and calls `load.Enable()`. The goroutine touches no widget itself; every widget line is inside `fyne.Do`.
+Add `time` to the imports now. Inside the Load covers callback, after `load.Disable()`, add `status.SetText("Loading...")`. Then start a goroutine with `go func() { ... }()`. Inside it, call `time.Sleep(800 * time.Millisecond)`, then call `fyne.Do` with a function that sets the status to `6 covers ready` and calls `load.Enable()`. The goroutine touches no widget itself; every widget line is inside `fyne.Do`.
 
 **Run:** `go run .`. **See:** Loading... appears, the button greys out, and after about a second the status reads 6 covers ready and the button works again. Click Search during the wait: the centre changes at once, then the status updates. That proves the window never blocked.
 
-### Pass 4: compare and check
+### Final check: the whole shell
 
 Compare your file against the checks below and against the four passes. If a line is missing, add it; if your version differs but passes every check, keep yours.
 

@@ -232,7 +232,7 @@ The sort tries `strconv.Atoi` on both numbers. `10` and `2` become integers, so 
 2. Print the chapter count for the deleted ID. **Check:** the count is `0`, not a leftover chapter.
 3. Add a second series and two chapters for it before the delete. **Check:** the second series and its two chapters are still there after the delete.
 4. Add `Rename(id SeriesID, title string)` that refuses an empty title and keeps the added date. **Check:** an empty title returns an error and the old title is unchanged.
-5. Put all of this in `internal/library/store.go`. **Check:** `go test ./internal/library` passes, and the test covers a missing ID and a delete with chapters.
+5. Put all of this in `internal/library/store.go`, and put the tests in `internal/library/store_test.go` with `package library`. Cover a missing ID and a delete with chapters. **Check:** `cd ~/code/yomu && go test ./internal/library` passes; remove one covered branch and the test fails.
 
 ## Check your work
 
