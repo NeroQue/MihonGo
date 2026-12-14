@@ -43,7 +43,7 @@ Add `placeholder(title, text string) fyne.CanvasObject`: a centred vertical box 
 
 Add `nav := container.NewVBox(...)` with three buttons. **Library** calls `show(libraryScreen())`. **Search** calls `show(placeholder("Search", "Sources arrive in Book 4."))`. **Settings** calls `show(placeholder("Settings", "Settings arrive in Book 5."))`.
 
-The `theme` package joins the import list now; this pass uses it. Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
+The `theme` package is already in the imports from Lesson 23; this pass uses it, so do not add it a second time. Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
 
 Add `status := widget.NewLabel("Ready")`. This lives outside `show`, so it keeps its text when the screen changes.
 
