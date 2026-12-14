@@ -1,116 +1,67 @@
 # 32. Atomic writes and backup
 
 **Time:** 60 min
-**Builds on:** [Lesson 31 — The store save and queries](31-store-save-and-query.md). You need: `Store.Save`, the JSON file, and the rule that a crash must not erase the library.
+**Builds on:** [Lesson 31 — The store save and queries](31-store-save-and-query.md). You need: `New`, `fileV1`, `Save`, `Load`.
 
 ## What you build
 
-Lesson 31's lab gave the store a path in `NewStore(path)` and a `Save() error` that writes `fileV1` to that path. The shipped store now binds the path once in `New(path)` and `Save()` writes the file. The obvious write is wrong.
+The store has a path and a `Save()` method. A plain `os.WriteFile` opens the target and cuts it to zero bytes before the new bytes arrive. A crash in that window leaves an empty library.
 
-The lab below keeps free functions `save(path, data)` and `load(path)` so you can see each byte move. The app binds the path once in `New(path)`. Its `Save()` takes no argument, returns `error`, and writes to that bound path. Its `Load()` also takes no argument, returns `error`, and reads the path plus the backup.
+The shipped `Save()` avoids that window. It marshals `s.data`, copies the old file to `<path>.bak`, writes `<path>.tmp`, syncs it, closes it and renames it over the target. `Load()` reads the main file. If the main file is missing or invalid, it decodes the backup. Both methods use the path stored by `New(path)`, so neither takes a path argument.
 
-`os.WriteFile(path, data, 0o644)` opens the target and cuts it to zero length before it writes anything. For a few milliseconds the file on disk is empty. If the power goes off, the app crashes or the user kills the process in that window, the library is gone. The old contents are already destroyed, and the new contents never arrived.
-
-An **atomic write** removes that window. The program writes a temporary file next to the target, asks the operating system to put the bytes on disk, closes the file, and then renames the temporary file over the target. A rename inside one folder either has happened or has not. A reader sees the old file or the new one, never half of each.
-
-A second copy covers the other failure: a file that is complete but wrong, because a bug wrote bad JSON. The backup is the previous good version, kept as `<path>.bak`.
-
-The writer goes in `internal/library/store.go`. The paths come from Lesson 33.
+The lab below uses the shipped `internal/library` package. It saves one series, loads the file with a second store and prints what survived. Read each step as the reason for the next one: the temp name protects the target, `Sync` protects against a power cut, and the rename makes the swap visible all at once.
 
 ## Type this
 
-Keep the crash window in view. The unsafe sequence is:
+`New(path)` stores the path once. Every later save and load uses it. A method that takes a path again lets two callers write different files through one store, and the backup then belongs to a different file than the main copy.
 
-1. Open the target and cut it to zero bytes.
-2. Write the new bytes.
-3. Close the file.
+`Save()` marshals `s.data` under the read lock, releases the lock, then copies the old file to `.bak`. The copy is the previous good version. If the process stops after the temp write but before the rename, `Load()` still sees the old main file or the backup.
 
-A crash between step 1 and step 2 leaves an empty file. A crash inside step 2 leaves a file that ends in the middle of a JSON object.
+The temp file sits in the same folder as the target. A rename across two disks fails, and a temp file in another folder wastes the rename. `Sync` runs before the close because a rename of cached bytes is not durable.
 
-The safe sequence writes to a name nobody reads, then swaps names:
+`Load()` tries the main file first. A decode error moves to `.bak`. When both fail, the error names both attempts, so a reader knows which file to inspect. The app does not panic and does not replace the bad file.
 
-1. Create `library.json.tmp`.
-2. Write all the bytes.
-3. Call `Sync` so the bytes reach the disk, not only the cache.
-4. Close the file.
-5. Rename `library.json.tmp` to `library.json`.
-
-Three details make the swap work. The temporary file sits in the same folder as the target, because a rename across two filesystems can fail with `invalid cross-device link`. The file is closed before the rename, because Windows refuses to rename an open file. And `Sync` runs before the rename, because a rename that points at bytes still in a cache is not durable.
+Notice that saving belongs to the store. A beginner who keeps a free save helper ends up with two ways to save, and only one of them knows the backup rule.
 
 ```go
 package main
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"example.com/yomu/internal/domain"
+	"example.com/yomu/internal/library"
 )
 
-func writeAtomic(path string, data []byte) error {
-	tmp := path + ".tmp"
-	f, err := os.Create(tmp)
-	if err != nil {
-		return err
-	}
-	if _, err := f.Write(data); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Sync(); err != nil {
-		f.Close()
-		return err
-	}
-	if err := f.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tmp, path)
-}
-
-func save(path string, data []byte) error {
-	if old, err := os.ReadFile(path); err == nil {
-		if err := writeAtomic(path+".bak", old); err != nil {
-			return err
-		}
-	}
-	return writeAtomic(path, data)
-}
-
-func load(path string) ([]byte, error) {
-	data, err := os.ReadFile(path)
-	if err == nil && json.Valid(data) {
-		return data, nil
-	}
-	mainErr := err
-	if mainErr == nil {
-		mainErr = fmt.Errorf("invalid JSON")
-	}
-	backup, bakErr := os.ReadFile(path + ".bak")
-	if bakErr == nil && json.Valid(backup) {
-		return backup, nil
-	}
-	if bakErr == nil {
-		bakErr = fmt.Errorf("invalid JSON")
-	}
-	return nil, fmt.Errorf("main: %v; backup: %v", mainErr, bakErr)
-}
-
 func main() {
-	dir, _ := os.MkdirTemp("", "yomu-atomic-")
+	dir, _ := os.MkdirTemp("", "yomu-save-")
 	defer os.RemoveAll(dir)
 	path := filepath.Join(dir, "library.json")
 
-	_ = save(path, []byte(`{"version":1}`))
-	_ = save(path, []byte(`{"version":2}`))
+	store, err := library.New(path)
+	if err != nil {
+		fmt.Println("new:", err)
+		return
+	}
+	if err := store.PutSeries(domain.Series{ID: "local:blue", Title: "Blue Hour", Origin: domain.OriginLocal}); err != nil {
+		fmt.Println("put:", err)
+		return
+	}
+	if err := store.Save(); err != nil {
+		fmt.Println("save:", err)
+		return
+	}
+	info, _ := os.Stat(path)
+	fmt.Println("saved:", info != nil && info.Size() > 0)
 
-	mainData, _ := os.ReadFile(path)
-	backupData, _ := os.ReadFile(path + ".bak")
-	fmt.Println("main:", string(mainData))
-	fmt.Println("backup:", string(backupData))
-
-	_ = os.WriteFile(path, []byte(`{`), 0o644)
-	recovered, err := load(path)
-	fmt.Println("after corrupt:", string(recovered), "error:", err)
+	again, err := library.New(path)
+	if err != nil {
+		fmt.Println("load:", err)
+		return
+	}
+	fmt.Println("series:", len(again.Series()))
 }
 ```
 
@@ -123,9 +74,8 @@ go run main.go
 ## See this
 
 ```text
-main: {"version":2}
-backup: {"version":1}
-after corrupt: {"version":1} error: <nil>
+saved: true
+series: 1
 ```
 
 ## How it works
@@ -154,7 +104,7 @@ On Windows the rename fails if the target is open by another process. A retry lo
 
 ### Step 4: keep the old file as a backup
 
-`save` reads the current file before it writes. If a file exists, its bytes go to `<path>.bak` through the same atomic writer. Then the new bytes go to the main path.
+`Save` reads the current file before it writes. If a file exists, its bytes go to `<path>.bak` through the same atomic writer. Then the new bytes go to the main path.
 
 The order matters. The backup is written first, so a crash during the backup leaves the main file untouched. A crash during the main write leaves a good backup and a temporary file.
 
@@ -170,7 +120,7 @@ The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped
 
 ### Step 6: the demo cleans up after itself
 
-`os.MkdirTemp("", "yomu-atomic-")` makes a new folder under the system temp folder. The name is different on every run.
+`os.MkdirTemp("", "yomu-save-")` makes a new folder under the system temp folder. The name is different on every run.
 
 `defer os.RemoveAll(dir)` deletes the folder when `main` returns. That is why the program leaves no test files behind. The path is never printed, because it changes on every run and the output would stop matching.
 
@@ -186,9 +136,10 @@ var _ func(*library.Store) error = (*library.Store).Save
 var _ func(*library.Store) error = (*library.Store).Load
 ```
 
+
 ## Your turn
 
-1. The store already takes its path in `New(path)`. Add `Save() error` with no path argument. Marshal `s.data` under the read lock, make the parent folder, copy the old file to `.bak`, then write a temp file, sync it and rename it. **Check:** after a save, `library.json` exists and no `library.json.tmp` is left.
+1. The store already takes its path in `New(path)`. Add `Save() error` with no path argument. Marshal `s.data` under the read lock, make the parent folder, keep the previous file as `.bak`, then write a temp file, sync it and rename it. **Check:** after a save, `library.json` exists and no `library.json.tmp` is left.
 2. Extend `Load()` to read the `.bak` file when the main file cannot be decoded. Keep `New(path)` calling `Load()`. **Check:** a normal save loads back, and a truncated main file loads the backup.
 3. Make the error name both files when the main file and the backup are unusable. **Check:** the message mentions `main` and `backup`, and the app does not panic.
 4. Write a test with a good backup and a main file cut to one byte. **Check:** `go test ./internal/library` passes, and the test fails when you remove the backup read.

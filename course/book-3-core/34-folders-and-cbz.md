@@ -1,126 +1,54 @@
 # 34. Folders and CBZ
 
 **Time:** 90 min
-**Builds on:** [Lesson 29 — Ports: Repository and Scanner](29-ports.md). You need: `Series`, `Chapter`, `PageRef`, and the scanner port.
+**Builds on:** [Lesson 33 — Settings and paths](33-settings-and-paths.md). You need: a library folder and a config.
 
 ## What you build
 
-The store has a library folder. A folder on disk can hold one series in two shapes: loose images, or a `.cbz` file, which is a ZIP archive with a different name. Both must give the reader one ordered list of pages.
+A series folder can hold chapters as loose images or as `.cbz` files. Both must give one ordered page list. `os.ReadDir` sorts names as text, so `10.jpg` comes before `2.jpg`; the reader would show page ten second.
 
-Order is the whole problem. `os.ReadDir` returns names sorted by text, so `10.jpg` comes before `2.jpg`. A reader that trusts that order shows page ten second. You sort by the number inside the name instead, and fall back to text when a name has no number.
+The shipped `internal/formats` package has three entry points. `Detect(path)` reads the first bytes and returns a `Kind`: folder, CBZ, PDF or image. `Pages(path)` returns `[]domain.PageRef` with `Index` from zero. `ScanSeries(root)` returns one `domain.Series` and its `[]domain.Chapter`, with a page count for each chapter.
 
-The lab builds its own folder and its own CBZ in a temporary directory, scans both, and prints the page lists. Nothing depends on files you happen to own, and one `go run main.go` is enough. The app version returns `domain.PageRef` values with a zero-based index, and the scan stays lazy so a 200-page archive does not unpack on the library screen.
-
-The shipped package `internal/formats` uses three functions. `Detect(path)` reads the first bytes and returns a `Kind`. `Pages(path)` returns `[]domain.PageRef` with indexes from zero. `ScanSeries(root)` returns one `domain.Series` and its `[]domain.Chapter`. Each takes a path and returns an error beside its result, and none unpacks an archive on disk.
+The lab builds a series folder with one chapter, scans it, and prints the kind, the chapter count and the page indexes. No files of your own are needed.
 
 ## Type this
 
-A local chapter has two shapes: a folder of images, or a ZIP file with a `.cbz` name. Both must give the same ordered list of page names, because the reader does not care which shape it opened.
+`Detect` opens the path and reads the first bytes. A folder returns `KindFolder`. A ZIP header returns `KindCBZ`, a PDF header returns `KindPDF`, and an image name returns `KindImage`. The extension alone is not trusted.
 
-The order is natural, not alphabetical. `2.jpg` comes before `10.jpg`. Sort the names as plain text and page 2 lands after page 10, so the reader moves backwards at the start of every chapter.
+`Pages` takes one chapter path. For a folder it lists image files; for a CBZ it opens the archive and lists its image entries. Both lists go through the same natural sort, so `2.jpg` comes before `10.jpg`. `Index` is set after the sort, starting at `0`.
 
-`scanFolder` lists a folder with `os.ReadDir`. `scanCBZ` reads the archive directory with `zip.OpenReader`. `isImage` decides what counts as a page. `lessNatural` orders two names. The program builds its own folder and CBZ under a temporary path, so one `go run main.go` needs no setup.
+`ScanSeries` takes the series root. It creates a `domain.Series` with `domain.LocalSeriesID`, then walks the child folders or files. Each chapter gets `domain.ParseChapterNumber`, its page count and its local path. The result is the value the library store saves.
 
-In the app, the code goes in `internal/formats/formats.go`. The `PageRef` it returns is in `internal/domain/domain.go`.
+Each function returns its result and an error. The caller checks the error before it uses the slice or the series. A missing folder, a bad ZIP, or an unreadable image is a failure the screen can show, not a panic.
 
 ```go
 package main
 
 import (
-	"archive/zip"
-	"bytes"
 	"fmt"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
-	"strings"
+
+	"example.com/yomu/internal/formats"
 )
 
-func isImage(name string) bool {
-	switch strings.ToLower(filepath.Ext(name)) {
-	case ".jpg", ".jpeg", ".png", ".webp", ".gif":
-		return true
-	}
-	return false
-}
-
-func lessNatural(a, b string) bool {
-	na, ea := strconv.Atoi(strings.TrimSuffix(filepath.Base(a), filepath.Ext(a)))
-	nb, eb := strconv.Atoi(strings.TrimSuffix(filepath.Base(b), filepath.Ext(b)))
-	if ea == nil && eb == nil {
-		return na < nb
-	}
-	return a < b
-}
-
-func scanFolder(dir string) ([]string, error) {
-	entries, err := os.ReadDir(dir)
-	if err != nil {
-		return nil, err
-	}
-	var out []string
-	for _, e := range entries {
-		if !e.IsDir() && isImage(e.Name()) {
-			out = append(out, e.Name())
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return lessNatural(out[i], out[j]) })
-	return out, nil
-}
-
-func scanCBZ(path string) ([]string, error) {
-	r, err := zip.OpenReader(path)
-	if err != nil {
-		return nil, err
-	}
-	defer r.Close()
-	var out []string
-	for _, f := range r.File {
-		if !f.FileInfo().IsDir() && isImage(f.Name) {
-			out = append(out, filepath.Base(f.Name))
-		}
-	}
-	sort.Slice(out, func(i, j int) bool { return lessNatural(out[i], out[j]) })
-	return out, nil
-}
-
-func makeCBZ(path string, names []string) error {
-	var buf bytes.Buffer
-	w := zip.NewWriter(&buf)
-	for _, name := range names {
-		f, err := w.Create(name)
-		if err != nil {
-			return err
-		}
-		if _, err := f.Write([]byte("image")); err != nil {
-			return err
-		}
-	}
-	if err := w.Close(); err != nil {
-		return err
-	}
-	return os.WriteFile(path, buf.Bytes(), 0o644)
-}
-
 func main() {
-	dir, _ := os.MkdirTemp("", "yomu-pages-")
+	dir, _ := os.MkdirTemp("", "yomu-scan-")
 	defer os.RemoveAll(dir)
-
-	for _, name := range []string{"10.jpg", "2.jpg", "1.jpg"} {
-		_ = os.WriteFile(filepath.Join(dir, name), []byte("image"), 0o644)
+	ch := filepath.Join(dir, "Chapter 1")
+	os.MkdirAll(ch, 0o755)
+	for _, name := range []string{"1.jpg", "2.jpg", "10.jpg"} {
+		os.WriteFile(filepath.Join(ch, name), []byte("image"), 0o644)
 	}
-	folderPages, _ := scanFolder(dir)
-	fmt.Println("folder:", strings.Join(folderPages, " "))
 
-	cbzPath := filepath.Join(dir, "chapter.cbz")
-	_ = makeCBZ(cbzPath, []string{"10.jpg", "2.jpg", "1.jpg"})
-	cbzPages, _ := scanCBZ(cbzPath)
-	fmt.Println("cbz:", strings.Join(cbzPages, " "))
+	kind, err := formats.Detect(dir)
+	fmt.Println("kind:", kind, "error:", err)
+	series, chapters, err := formats.ScanSeries(dir)
+	fmt.Println("series:", series.Title != "", "chapters:", len(chapters), "error:", err)
+	pages, err := formats.Pages(ch)
+	fmt.Println("pages:", len(pages), "first index:", pages[0].Index, "error:", err)
 }
 ```
-
-`ReadDir` returns names in text order, not page order, so `10.jpg` lands before `2.jpg`. `scanFolder` filters images and sorts by the number in the name. `zip.OpenReader` reads the central directory without extracting every file. `filepath.Base` removes any folder inside the archive. Files that start with `._` are macOS metadata, not pages; the next task filters them.
 
 ## Run this
 
@@ -131,8 +59,9 @@ go run main.go
 ## See this
 
 ```text
-folder: 1.jpg 2.jpg 10.jpg
-cbz: 1.jpg 2.jpg 10.jpg
+kind: folder error: <nil>
+series: true chapters: 1 error: <nil>
+pages: 3 first index: 0 error: <nil>
 ```
 
 ## How it works
@@ -174,6 +103,7 @@ var _ func(string) (formats.Kind, error) = formats.Detect
 var _ func(string) ([]domain.PageRef, error) = formats.Pages
 var _ func(string) (domain.Series, []domain.Chapter, error) = formats.ScanSeries
 ```
+
 
 ## Your turn
 

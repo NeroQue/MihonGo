@@ -1,64 +1,72 @@
 # 33. Settings and paths
 
 **Time:** 60 min
-**Builds on:** [Lesson 32 — Atomic writes and backup](32-atomic-and-backup.md). You need: JSON, a version field, a save that survives a crash, and the idea that the app owns config and library folders.
+**Builds on:** [Lesson 32 — Atomic writes and backup](32-atomic-and-backup.md). You need: a store that saves and loads one file.
 
 ## What you build
 
-Lesson 32 left you with a store that saves and loads one JSON file without losing it to a crash. The store is ready. It has nowhere to live.
+The store is ready and has nowhere to live. If the app writes `library.json` in the folder you start it from, the same command from another folder opens an empty library. The data did not change; the working directory did.
 
-If the app writes `library.json` into the folder you started it from, that file moves when you start the app somewhere else. Run it from your home folder and the library is there. Run it from `Downloads` and the library is empty. The data did not change. The working directory did. The **working directory** is the folder the terminal is in when a program starts.
+The shipped `internal/config` package fixes that. `Path()` asks the OS for the user config folder and returns `.../yomu/config.json`. It is the only call that returns an error by itself. `Default()` fills the fields a missing file needs and cannot fail. `Load(path)` reads the file at the path you give it, keeps defaults for missing fields, and returns the config plus an error.
 
-So the app asks the operating system for two fixed places. One holds settings, which are small and personal. The other holds the library, which can grow to gigabytes. They stay separate because a user who copies their config to a new machine does not want to copy every image with it.
-
-Three calls cover this in `internal/config`. `Path() (string, error)` asks the OS and returns the config file name. `Default() Config` fills the fields a missing file needs, and it cannot fail. `Load(path string) (Config, error)` reads the file at the path you give it. Only `Path` returns an error on its own; `Load` reports a read or JSON error and falls back to default values when the file is absent.
-
-You write the config file from a shell first, so you can see the shape with your own eyes. Then you move the same work into `internal/config/config.go`. The check is simple: delete the config file, start the app, and it must come up with defaults instead of an error.
+The lab reads a missing file, then reads a real file with the theme changed. That is the exact path the app takes on a first run and on later runs.
 
 ## Type this
 
-Config and data do not belong in the folder where you started the program. On Linux, config goes under `~/.config/yomu`. The library is a folder you choose; this example uses `~/Books`, and downloads live below it. macOS and Windows use different config roots, but the rule is the same: ask the OS, then join a name.
+`Path()` returns two values because the OS call can fail. A missing `$XDG_CONFIG_HOME`, a broken home folder or a denied folder is a real error. The app must report it, not join an empty string.
 
-The command below creates the config folder and the library folder, then writes one config file. Run it in a terminal. It is one line of work today, and the first thing to break tomorrow, when the file has a `version` field and an older copy does not.
+`Default()` returns a `Config` value, not an error. It fills `LibraryDir` with `$HOME/Yomu`, `DownloadsDir` below that, theme `dark`, workers `3` and the local engine URL. Defaults are values, and a missing file is not a failure.
 
-In the app, `config.Path` returns the config file path, `config.Default` sets the library folder, and `config.Load(path)` reads the file. A wrong path there is not a visible error: the app opens a store in a folder the user never chose.
+`Load(path)` starts from `Default()`, then reads the file at `path`. A missing file returns the defaults with `nil`; that is the first-run case. A present file overrides fields. An empty `LibraryDir` after decoding is filled again, so an old file cannot leave the app with no library.
 
-```bash
-libraryDir="$HOME/Books"
-mkdir -p "$libraryDir" ~/.config/yomu
-printf '{"version":1,"theme":"dark","libraryDir":"%s"}\n' "$libraryDir" > ~/.config/yomu/config.json
+Only `Path()` returns an error on its own. `Default()` has no failure path. `Load` returns `(Config, error)` because a read or a JSON error is possible, and the caller must decide whether to continue with defaults.
+
+The config file stays separate from the library. A user who copies settings to another machine does not copy gigabytes of images. `Default().LibraryDir` sits under the home folder, not under the config folder returned by `Path()`.
+
+```go
+package main
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"example.com/yomu/internal/config"
+)
+
+func main() {
+	p, err := config.Path()
+	fmt.Println("path:", err == nil && filepath.IsAbs(p))
+
+	dir, _ := os.MkdirTemp("", "yomu-config-")
+	defer os.RemoveAll(dir)
+	missing := filepath.Join(dir, "config.json")
+	cfg, err := config.Load(missing)
+	fmt.Println("missing theme:", cfg.Theme, "error:", err)
+
+	cfg.Theme = "light"
+	if err := cfg.Save(missing); err != nil {
+		fmt.Println("save:", err)
+		return
+	}
+	loaded, err := config.Load(missing)
+	fmt.Println("loaded theme:", loaded.Theme, "error:", err)
+}
 ```
-
-`$HOME` is your real home folder. `mkdir -p` makes the folders and does nothing if they already exist. `printf` writes one line. The JSON has a `version`, so a later change can migrate the file instead of guessing at it. Skip the version and the first migration has to guess which old files exist and which never carried the field. On the first run the folder does not exist yet, and every later run depends on the file this command writes.
 
 ## Run this
 
 ```bash
-cat ~/.config/yomu/config.json   # Linux
-# macOS: cat "$HOME/Library/Application Support/yomu/config.json"
-# Windows PowerShell: Get-Content $env:AppData\yomu\config.json
+go run main.go
 ```
 
 ## See this
 
-This is a sample. Your command prints your real home path in place of `<your-home>`.
-
 ```text
-{"version":1,"theme":"dark","libraryDir":"<your-home>/Books"}
+path: true
+missing theme: dark error: <nil>
+loaded theme: light error: <nil>
 ```
-
-The angle brackets are a placeholder. Do not copy them into Go code.
-
-In the app, compute the same locations with Go:
-
-```text
-configDir, _ := os.UserConfigDir()
-dataDir, _ := os.UserHomeDir()
-configPath := filepath.Join(configDir, "yomu", "config.json")
-libraryPath := filepath.Join(dataDir, "Books")
-```
-
-`os.UserConfigDir` returns the right config root for the OS. `os.UserHomeDir` returns the data root used in this example; the library is its `Books` child. `filepath.Join` adds the separator the OS expects. Do not hard-code `<your-home>`; use `$HOME` in the shell and `os.UserHomeDir` in Go.
 
 ## How it works
 
@@ -68,17 +76,13 @@ libraryPath := filepath.Join(dataDir, "Books")
 
 Start the app from two places and the library appears to vanish. The data is still on disk, in the folder you happened to start from.
 
-### Step 2: `mkdir -p` is safe to repeat
+### Step 2: Path asks the OS for the folder
 
-`-p` means "make the parents, and do nothing if the folder is already there". Setup code that runs on every start must be safe to repeat. Without `-p`, the second start fails with `File exists` and the app stops before it draws anything.
+`config.Path()` calls `os.UserConfigDir` and joins `yomu/config.json`. If that call fails, the app must show the error; joining an empty string would write the config into the working folder and lose it on the next start. Only `Path` can fail this way, so check its error before you call `Load` or use a store path.
 
-Write setup that only works on a fresh machine and the second launch is the one that breaks.
+### Step 3: Load starts from defaults
 
-### Step 3: `printf` writes the JSON with a real path inside
-
-`printf` takes a format string and fills `%s` with `$libraryDir`. The single quotes stop the shell from touching the braces, so the file gets valid JSON. Drop them and the shell tries to expand `{...}`, the file loses its braces and `json.Unmarshal` fails on the first load.
-
-The `version` field is the same idea as the store schema: a file written today can be read by a later version that knows how to migrate it.
+`config.Load(path)` starts with `Default()` and then reads the file. Missing fields keep their default values, so a short file written by an older version still loads. The `Config.Save` method writes the same shape for the next run.
 
 ### Step 4: the OS owns the config root
 
@@ -105,6 +109,7 @@ var _ func() (string, error) = config.Path
 var _ func() config.Config = config.Default
 var _ func(string) (config.Config, error) = config.Load
 ```
+
 
 ## Your turn
 

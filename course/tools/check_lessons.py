@@ -132,7 +132,7 @@ syntax_ok = 0
 yaml_total = 0
 yaml_ok = 0
 max_lines = (0, "")
-work = os.path.join(ROOT, "snippetcheck", "lessons")
+work = os.path.join(ROOT, "course", "app", ".snippetcheck")
 
 for n, book, title, rel, time, builds, milestone in main:
     path = os.path.join(COURSE, rel)
@@ -652,6 +652,10 @@ if voice.returncode != 0:
     fail("voice check failed: " + " | ".join(tail[-4:]))
 else:
     counts["voice and growth"] = "pass"
+
+# Remove every temporary Type-this program, including one left by a failure.
+if os.path.isdir(work):
+    shutil.rmtree(work, ignore_errors=True)
 
 # ---- print -------------------------------------------------------------
 print("Course check")

@@ -13,13 +13,13 @@ A file fixes that, but the file outlives the code. The file you write today must
 
 The file shape is the **schema**. It has a version number, and it holds only the fields a file may carry. Version 1 is `fileV1`.
 
-`Store` holds one map of `Series`. `Load` reads the bytes and fills that map. One row in that file is a `seriesV1`: plain strings, no strong types. Without the separate file type, a change to `Series` changes the file, and last week's library fails to load.
+`Store` holds one map of `Series`. `Load` reads the bytes and fills that map. One row in that file is a `fileSeries`: plain strings, no strong types. Without the separate file type, a change to `Series` changes the file, and last week's library fails to load.
 
 Type the lab in a new folder, as `main.go`. The app file that keeps this code is `internal/library/store.go`.
 
 ## Type this
 
-The lab defines `Store`, `fileV1`, `seriesV1` and `Load`. `Store` holds one map of `Series`. The file shape is `fileV1`, one row in it is a `seriesV1`, and `Load` reads bytes into the map.
+The lab defines `Store`, `fileV1`, `fileSeries` and `Load`. `Store` holds one map of `Series`. The file shape is `fileV1`, one row in it is a `fileSeries`, and `Load` reads bytes into the map.
 
 Without the separate file type, a change to `Series` rewrites the file, and an old library fails to load.
 
@@ -58,15 +58,15 @@ type Series struct {
 	AddedAt time.Time
 }
 
-type seriesV1 struct {
+type fileSeries struct {
 	ID      string `json:"id"`
 	Title   string `json:"title"`
 	AddedAt string `json:"addedAt"`
 }
 
 type fileV1 struct {
-	Version int        `json:"version"`
-	Series  []seriesV1 `json:"series"`
+	Version int          `json:"version"`
+	Series  []fileSeries `json:"series"`
 }
 
 type Store struct {
@@ -151,7 +151,7 @@ v2 load: library version 2: want 1
 
 `Series` is the runtime type. `ID` is a `SeriesID`, and `AddedAt` is a `time.Time`. Every other package gets these strong types.
 
-Inside the file, each row is a `seriesV1`. Its fields are plain strings. It exists so the file format can stay still while the runtime type moves.
+Inside the file, each row is a `fileSeries`. Its fields are plain strings. It exists so the file format can stay still while the runtime type moves.
 
 If you tagged `Series` with JSON names and decoded into it directly, the file would change every time the runtime type changed. An old library file would stop loading. Two types cost you a copy loop and save you that failure.
 
@@ -205,15 +205,15 @@ Sort the copy, never the map. A map has no order to sort, and a screen that sort
 
 ## Your turn
 
-1. Add `chapterV1` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a lower camel case JSON tag. **Check:** this record decodes with no error: `{"id":"ch-1","seriesId":"local:blue-hour","number":1,"pageCount":20}`.
-2. Add `Chapters map[string][]chapterV1` to `fileV1`. Put two chapters under one series key in the fixture. **Check:** the decoded map has two entries under that key.
-3. Add a lab `Chapter` type for one chapter record, with an ID, a series ID, a number and a page count; the lab has no chapter record yet, so the next line cannot compile without it. Add `chapters map[SeriesID][]Chapter` to `Store` and create it in `NewStore`. Convert each `chapterV1` and append it under its `SeriesID`; the fixture number is a JSON number, so make it text with `strconv.Itoa`. **Check:** the printed chapter count is `2`.
+1. Add `fileChapter` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a lower camel case JSON tag. **Check:** this record decodes with no error: `{"id":"ch-1","seriesId":"local:blue-hour","number":1,"pageCount":20}`.
+2. Add `Chapters map[string][]fileChapter` to `fileV1`. Put two chapters under one series key in the fixture. **Check:** the decoded map has two entries under that key.
+3. Add a lab `Chapter` type for one chapter record, with an ID, a series ID, a number and a page count; the lab has no chapter record yet, so the next line cannot compile without it. Add `chapters map[SeriesID][]Chapter` to `Store` and create it in `NewStore`. Convert each `fileChapter` and append it under its `SeriesID`; the fixture number is a JSON number, so make it text with `strconv.Itoa`. **Check:** the printed chapter count is `2`.
 4. Load one fixture with one series and two chapters, then load those same bytes again. **Check:** after each load the series count is `1` and the chapter count is `2`. Appending a second time doubles the chapters, so `Load` must start from empty maps or replace each chapter slice instead of appending to it.
 5. In `~/code/yomu`, make `internal/library` and `store.go` with `package library` if they are new. Copy the JSON schema types, the store type, its constructor and `Load` from your lab into it. Change the lab's `fileV1.Series` field to `[]domain.Series` and import `internal/domain`; the store keeps its map and fills it in `Load`. The file holds types and decoding only. Add `PutProgress(domain.Progress)` to the store type now; the other port methods arrive in lessons 31 and 32, and the store imports `internal/domain` only, never `internal/app`. **Check:** `cd ~/code/yomu && go build ./...` compiles, and `store.go` has no write call and no Fyne import.
 
 ## Check your work
 
-- [ ] `chapterV1` has four fields and four lower camel case tags.
+- [ ] `fileChapter` has four fields and four lower camel case tags.
 - [ ] `fileV1` holds chapters, and the loader reads them.
 - [ ] A store built by `NewStore` can be written to without a panic.
 - [ ] Loading the same data twice leaves the counts unchanged.
@@ -225,7 +225,7 @@ Sort the copy, never the map. A map has no order to sort, and a screen that sort
 - **`json: cannot unmarshal string into Go struct field ... of type int`:** the file has `"pageCount": "20"`. Change the tag target to a string, or the file to a number. Pick one and keep it stable.
 - **The chapter count is zero:** the JSON key is `chapters` and the tag says something else. Compare the tag text with the file character by character.
 - **`parsing time "" as ...`:** a record has no `addedAt`, or the key is spelled `added_at`. Every record needs the field, or the loader must skip a missing date on purpose.
-- **A chapter appears under the wrong series:** copy `SeriesID` from `chapterV1`, not from the series record in the loop.
+- **A chapter appears under the wrong series:** copy `SeriesID` from `fileChapter`, not from the series record in the loop.
 
 ## Next
 
