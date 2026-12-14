@@ -111,7 +111,7 @@ first: MangaDex 1.4.207 (all)
 
 ### Step 4: the store comes before the install
 
-`AddStore` posts `addExtensionStore` with the index address, and only then does `Install` post `updateExtensions`. The engine resolves the package name against its stores. An install sent first returns "extension not found", and the message points at the package, not at the missing repository, so the user retries a step that cannot work. The app calls the two in this order for that reason.
+`AddStore` posts `addExtensionStore` with the index address, then `FetchExtensions` posts `fetchExtensions`, and only then does `Install` post `updateExtensions`. The engine resolves the package name against its stores. An install sent first returns "extension not found", and the message points at the package, not at the missing repository, so the user retries a step that cannot work. A new store is empty until the engine reads its index, and the add returns before that read finishes, so the refresh is the step that makes the next call possible.
 
 ### Step 5: the install is one mutation with a patch
 
@@ -123,7 +123,7 @@ The index is public data, so the app treats every row as untrusted.
 
 1. Add `Index` and `Installable` to `internal/engine/queries.go`. **Check:** a three-row fixture returns two rows and keeps the order.
 2. Show the total and the usable count in the settings screen. **Check:** the two numbers differ for a fixture with one broken row.
-3. Call `AddStore` once when the user saves a repository address. **Check:** a second save does not add a duplicate row.
+3. Call `AddStore` and then `FetchExtensions` once when the user saves a repository address. **Check:** a second save does not add a duplicate row, and the list is not empty after the first save on a fresh engine.
 4. Call `Install` with the package from the selected row. **Check:** the request body carries that package and `install: true`.
 
 ## Check your work

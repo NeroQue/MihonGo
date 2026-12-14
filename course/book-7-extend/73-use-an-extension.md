@@ -219,6 +219,11 @@ The reply has `data` or `errors`, and `len(reply.Errors) > 0` returns the first 
 
 The loop in `Search` skips `m.ID == 0` and an empty title. A blank card cannot be opened, and a tap sends ID `0` to `Chapters`. The filter keeps the list tappable, and the count on the screen matches the rows the user can see. A row that survives this check but has no cover still draws, because a card can live without an image.
 
+### Step 6: one field arrives as text
+
+The app's `Chapter` also carries `Uploaded`, the upload time. Suwayomi sends `uploadDate` as a quoted string of digits, while the lab's fake engine sends a number, so a plain `int64` field fails the decode with `json: cannot unmarshal string into ... int64`. A small named type with `UnmarshalJSON` reads the quotes and parses the digits, and the same type accepts a plain number. Keep the field on `Chapter` as `int64`, decode through the helper, and convert once.
+
+
 ## Your turn
 
 The engine's field names are fixed, so a wrong tag is a bug that no test catches until a real source answers.

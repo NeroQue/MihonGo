@@ -62,12 +62,17 @@ The engine answers GraphQL at `/api/graphql`. One POST holds `query` and `variab
 | `sources` | query | `nodes { id name lang iconUrl contentWarning }` |
 | `extensions` | query | `nodes { pkgName name versionName lang isInstalled apkName }` |
 | `addExtensionStore` | mutation | The store row for one index address. |
+| `fetchExtensions` | mutation | Reads every store index and refreshes the extension list. |
 | `updateExtensions` | mutation | Installs, updates or removes by package name. |
 | `fetchSourceManga` | mutation | `mangas { id title thumbnailUrl author }` and `hasNextPage`. |
 | `fetchMangaAndChapters` | mutation | The chapter rows for one series ID. |
 | `fetchChapterPages` | mutation | `pages`, a list of URL strings. |
 
-`updateExtensions` takes `ids: [pkg]` and a patch. The patch is `{install: true}`, `{update: true}` or `{uninstall: true}`. Install the store before the package, or the engine answers "extension not found".
+`updateExtensions` takes `ids: [pkg]` and a patch. The patch is `{install: true}`, `{update: true}` or `{uninstall: true}`. Install the store before the package, and call `fetchExtensions` after `addExtensionStore`, or the list is still empty and the engine answers "extension not found". Suwayomi returns from the add before it finishes reading the index.
+
+A chapter row sends `uploadDate` as a quoted string of digits, not a number. Decode it into an `int64` through a type that accepts both shapes; a plain `int64` field fails with `json: cannot unmarshal string into ... int64`.
+
+The exact Suwayomi setup used to test these calls is in [Book 7](../book-7-extend/README.md#set-up-suwayomi).
 
 ## IDs
 

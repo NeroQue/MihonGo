@@ -105,7 +105,7 @@ func TestEngineReadEndToEnd(t *testing.T) {
 	}
 
 	docs := fake.docs()
-	want := []string{"addExtensionStore", "updateExtensions", "extensions", "sources", "extensions", "sources", "fetchSourceManga", "fetchMangaAndChapters", "fetchChapterPages"}
+	want := []string{"addExtensionStore", "fetchExtensions", "updateExtensions", "extensions", "sources", "extensions", "sources", "fetchSourceManga", "fetchMangaAndChapters", "fetchChapterPages"}
 	if len(docs) < len(want) {
 		t.Fatalf("calls = %v", docs)
 	}

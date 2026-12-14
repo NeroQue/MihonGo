@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 )
 
@@ -49,6 +50,24 @@ type Chapter struct {
 	Number   float64
 	Pages    int
 	Uploaded int64
+}
+
+// longString reads a number that the engine sends as a JSON string, which is
+// how Suwayomi sends uploadDate. A plain number is accepted too.
+type longString int64
+
+func (l *longString) UnmarshalJSON(b []byte) error {
+	s := strings.Trim(string(b), `"`)
+	if s == "" || s == "null" {
+		*l = 0
+		return nil
+	}
+	n, err := strconv.ParseInt(s, 10, 64)
+	if err != nil {
+		return fmt.Errorf("engine: long string %q: %w", s, err)
+	}
+	*l = longString(n)
+	return nil
 }
 
 // Page is one page URL in reading order.
@@ -142,6 +161,17 @@ func (c *Client) AddStore(ctx context.Context, indexURL string) error {
 	return c.do(ctx, addStoreMutation, map[string]any{"indexUrl": u.String()}, &struct{}{})
 }
 
+const fetchExtensionsMutation = `mutation FetchExtensions {
+  fetchExtensions(input: {}) { clientMutationId }
+}`
+
+// FetchExtensions refreshes the store list. A newly added store is empty until
+// the engine reads its index, and a real engine often answers the add before
+// the index is parsed.
+func (c *Client) FetchExtensions(ctx context.Context) error {
+	return c.do(ctx, fetchExtensionsMutation, nil, &struct{}{})
+}
+
 const installMutation = `mutation Install($ids: [String!]!) {
   updateExtensions(input: {ids: $ids, patch: {install: true}}) {
     extensions { pkgName name versionName isInstalled }
@@ -228,11 +258,11 @@ func (c *Client) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 	var out struct {
 		FetchMangaAndChapters struct {
 			Chapters []struct {
-				ID       int     `json:"id"`
-				Name     string  `json:"name"`
-				Number   float64 `json:"chapterNumber"`
-				Pages    int     `json:"pageCount"`
-				Uploaded int64   `json:"uploadDate"`
+				ID       int        `json:"id"`
+				Name     string     `json:"name"`
+				Number   float64    `json:"chapterNumber"`
+				Pages    int        `json:"pageCount"`
+				Uploaded longString `json:"uploadDate"`
 			} `json:"chapters"`
 		} `json:"fetchMangaAndChapters"`
 	}
@@ -245,7 +275,7 @@ func (c *Client) Chapters(ctx context.Context, mangaID int) ([]Chapter, error) {
 			continue
 		}
 		list = append(list, Chapter{ID: ch.ID, Name: ch.Name, Number: ch.Number,
-			Pages: ch.Pages, Uploaded: ch.Uploaded})
+			Pages: ch.Pages, Uploaded: int64(ch.Uploaded)})
 	}
 	return list, nil
 }

@@ -46,6 +46,9 @@ func (f *fakeEngine) handler(t *testing.T) http.HandlerFunc {
 		defer f.mu.Unlock()
 		doc := req.Query
 		switch {
+		case contains(doc, "fetchExtensions"):
+			f.calls = append(f.calls, "fetchExtensions")
+			fmt.Fprint(w, `{"data":{"fetchExtensions":{"clientMutationId":null}}}`)
 		case contains(doc, "addExtensionStore"):
 			f.calls = append(f.calls, "addExtensionStore")
 			if v, ok := req.Variables["indexUrl"].(string); ok {

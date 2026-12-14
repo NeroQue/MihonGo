@@ -171,6 +171,8 @@ func run() error {
 		json.NewDecoder(r.Body).Decode(&req)
 		doc := req.Query
 		switch {
+		case strings.Contains(doc, "fetchExtensions"):
+			fmt.Fprint(w, `{"data":{"fetchExtensions":{"clientMutationId":null}}}`)
 		case strings.Contains(doc, "addExtensionStore"):
 			fmt.Fprint(w, `{"data":{"addExtensionStore":{"extensionStore":{"indexUrl":"https://repo.test/index.min.json"}}}}`)
 		case strings.Contains(doc, "updateExtensions"):

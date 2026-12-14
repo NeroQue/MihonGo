@@ -30,6 +30,9 @@ func (m *Manager) Install(ctx context.Context, storeURL, pkg string) (Extension,
 			return Extension{}, err
 		}
 	}
+	if err := m.Client.FetchExtensions(ctx); err != nil {
+		return Extension{}, err
+	}
 	if err := m.Client.Install(ctx, pkg); err != nil {
 		return Extension{}, err
 	}

@@ -16,7 +16,56 @@ You add real Mihon extensions through a Java engine, then a theme pass.
 
 You need the capstone app, or at least the manager and source work from Books 4 and 5. Run the full test suite first.
 
-An extension is an Android APK with Kotlin code, so the app cannot load it. The lessons use an engine: a Java server that installs the APK and answers GraphQL. Suwayomi-Server is the reference engine. The lessons run offline against a fake engine with `httptest`, so you can finish every lab without Java; the last task in each lesson connects the code to the real engine.
+An extension is an Android APK with Kotlin code, so the app cannot load it. The lessons use an engine: a Java server that installs the APK and answers GraphQL. Suwayomi-Server is the reference engine.
+
+### Set up Suwayomi
+
+Do these steps once. Every command below was run against Suwayomi-Server v2.4.2373.
+
+1. Install Java 21 and check it:
+
+   ```bash
+   java -version
+   ```
+
+   The first line must say `21` or higher. If it does not, install the Temurin 21 build from https://adoptium.net/temurin/releases.
+
+2. Download the server jar into its own folder:
+
+   ```bash
+   mkdir -p ~/suwayomi
+   cd ~/suwayomi
+   curl -L -o Suwayomi-Server.jar https://github.com/Suwayomi/Suwayomi-Server/releases/download/v2.4.2373/Suwayomi-Server-v2.4.2373.jar
+   ```
+
+3. Start the server and leave that terminal open:
+
+   ```bash
+   java -jar Suwayomi-Server.jar
+   ```
+
+   Wait for `Running Suwayomi-Server`. It listens on `http://127.0.0.1:4567`. A message about the system tray or the browser is normal when the machine has no desktop; the server still runs.
+
+4. Add the keiyoushi repository and install MangaDex. The app sends these three calls, so you can send them now to check the server:
+
+   ```bash
+   curl -sS -X POST http://127.0.0.1:4567/api/graphql -H 'Content-Type: application/json' -d '{"query":"mutation { addExtensionStore(input:{indexUrl:\"https://raw.githubusercontent.com/keiyoushi/extensions/repo/index.min.json\"}) { extensionStore { name } } }"}'
+   curl -sS -X POST http://127.0.0.1:4567/api/graphql -H 'Content-Type: application/json' -d '{"query":"mutation { fetchExtensions(input:{}) { clientMutationId } }"}'
+   curl -sS -X POST http://127.0.0.1:4567/api/graphql -H 'Content-Type: application/json' -d '{"query":"mutation { updateExtensions(input:{ids:[\"eu.kanade.tachiyomi.extension.all.mangadex\"], patch:{install:true}}) { extensions { pkgName isInstalled } } }"}'
+   ```
+
+   `addExtensionStore` returns when the address is saved, not when the index is read. `fetchExtensions` reads the index; a new store stays empty until it runs. `updateExtensions` takes package names and a patch.
+
+5. Check the app's own client against the running server:
+
+   ```bash
+   cd course/app
+   YOMU_ENGINE_URL=http://127.0.0.1:4567 go test ./internal/engine -run TestLiveEngine -v
+   ```
+
+   The test passes when the engine lists an English MangaDex, a search returns at least one row and that row has chapters. It prints counts such as `sources=63 search=20 chapters=11`.
+
+Suwayomi keeps its data in `~/.local/share/Tachidesk` on Linux. Stop it with Ctrl+C. The rest of the labs run offline against a fake engine with `httptest`, so you can do them without Java; Lesson 74 adds the live test.
 
 Read [the extension reference](../reference/extensions.md) for the APK parts, the repository fields and every call.
 

@@ -24,6 +24,8 @@ func fakeEngineServer(t *testing.T) *httptest.Server {
 		json.NewDecoder(r.Body).Decode(&req)
 		doc := req.Query
 		switch {
+		case containsText(doc, "fetchExtensions"):
+			fmt.Fprint(w, `{"data":{"fetchExtensions":{"clientMutationId":null}}}`)
 		case containsText(doc, "addExtensionStore"):
 			fmt.Fprint(w, `{"data":{"addExtensionStore":{"extensionStore":{"indexUrl":"https://repo.test/index.min.json"}}}}`)
 		case containsText(doc, "updateExtensions"):

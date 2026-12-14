@@ -8,6 +8,30 @@ This course has 80 lessons in the core path, plus 25 optional improvement labs. 
 2. Install Go with [Lesson 2](book-1-go/02-install-go.md).
 3. Type the first program and run it. Do not read ahead.
 
+## Get the course files
+
+The lessons and the reference app live in one repository. Clone it before Lesson 1:
+
+```bash
+git clone https://github.com/NeroQue/MihonGo.git
+cd MihonGo
+```
+
+The repository is private. Sign in to GitHub if the command asks for a username. The app needs Go 1.23 or newer; Lesson 2 installs Go and checks the version.
+
+Check the reference app builds and shows its demo:
+
+```bash
+cd course/app
+go build ./...
+go test ./...
+go run ./cmd/yomu
+```
+
+The last command prints the demo. Compare it with `demo.txt` in that folder; every line must match. This output uses a fake engine, so you need no Java yet. Book 7 adds the real engine.
+
+Everything you write yourself still goes in `~/code/yomu`, as Lesson 1 says. `course/app` is the reference copy you read when a lesson is unclear.
+
 ## How to read a lesson
 
 1. Read the whole lesson once without typing.
