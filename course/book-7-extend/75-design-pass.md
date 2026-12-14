@@ -9,7 +9,7 @@ The app works. Now make it calm. A reader is a quiet room: paper background, ink
 
 That is the target, not a screenshot. Your covers and titles will differ. The spacing, the palette and the single accent should not.
 
-This is a small design system, not a new screen. You pick the tokens once and every card uses them.
+This is a small design system, not a new screen. You pick the tokens once and every card uses them. A **token** is a named design value, such as `Ink` or `Gap`; the view reads the name, not a hard-coded hex string in every widget.
 
 ## Type this
 
@@ -125,7 +125,7 @@ Make the model first, then look at the window.
 
 1. Add `internal/ui/theme.go` and `internal/ui/card.go`. **Check:** light and dark themes carry every token, and an unknown name falls back to light.
 2. Convert the hex strings to `color.NRGBA` in the Fyne view. Apply the background, surface and ink tokens. **Check:** the window changes with the theme, not only one button.
-3. Do the library pass: one title size, one metadata size, at most two metadata lines, one progress indicator, and `OFFLINE` only for files on disk. **Check:** an empty library, a full grid and a selected card all scan at a glance.
+3. Do the library pass: one title size, one metadata size, at most two metadata lines, one progress indicator, and `OFFLINE` only for files on disk. **Check:** no card shows more than two metadata lines, and only a card whose chapter is on disk shows `OFFLINE`.
 4. Screenshot both themes and check the focus ring with the keyboard. **Check:** focus is visible without colour alone.
 5. Write the colour and radius choices in `docs/DESIGN-NOTES.md`. **Check:** the note explains why, not only which hex value.
 

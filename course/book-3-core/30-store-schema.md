@@ -97,6 +97,8 @@ func main() {
 
 `json.Unmarshal` fills `fileV1`, not `Series`. The dates are strings in JSON, so you parse them once at the boundary. The runtime map uses `SeriesID`, so a plain string cannot slip in later.
 
+The app's `fileV1` in `internal/library/store.go` stores chapters under a series ID, not in one flat slice. That keeps the lookup cheap and matches the runtime map.
+
 ## Run this
 
 ```bash
@@ -115,7 +117,7 @@ title: Blue Hour
 ## Your turn
 
 1. Define `chapterV1` with `ID`, `SeriesID`, `Number` and `PageCount`. Give each field a `json` tag in lower camel case. **Check:** the struct compiles and the tags match the JSON in the lab.
-2. Add `Chapters []chapterV1` to `fileV1`. Add two chapters to the fixture JSON. **Check:** `json.Unmarshal` fills both entries and reports no error.
+2. Add `Chapters map[string][]chapterV1` to `fileV1`. Add two chapters under one series key in the fixture JSON. **Check:** `json.Unmarshal` fills both entries under that key and reports no error.
 3. Add `chapters map[SeriesID][]Chapter` to `Store`; create it in `NewStore`. Convert each `chapterV1` and append it under its `SeriesID`. **Check:** the printed chapter count is `2`.
 4. Load the same data twice into a fresh store. **Check:** the count is still `2`; you replace the maps, not append to global state.
 5. Put the schema in `internal/library/store.go`. **Check:** the file has data types and decoding only; no mutex, file write or Fyne widget.

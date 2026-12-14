@@ -83,6 +83,8 @@ func main() {
 
 The channel is unbuffered. `Enqueue` blocks when both workers are busy; that is **backpressure**. A buffered channel would accept work faster than the disk can finish it.
 
+A **PageFetcher** is a small interface with one job: return the bytes for a page. A test can pass a fake fetcher; the app passes the real source. **JobState** is a named value for the job's stage: queued, running, done or failed.
+
 ## Run this
 
 ```bash
@@ -103,7 +105,7 @@ Keep the queue testable without a real network.
 1. Add a `PageFetcher` interface that returns bytes for a page. Give the manager a folder and a fetcher, then run `go test ./internal/downloads`. **Check:** a fake fetcher with two pages writes two files under the chapter folder.
 2. Write each page to a temporary file, close it, then rename it to `001.jpg`; run `go test ./internal/downloads`. Use three digits so the files sort in page order. **Check:** the folder contains `001.jpg` and `002.jpg`, with no `.tmp` files.
 3. Skip a page when the target exists and its size is greater than zero; run `go test ./internal/downloads`. **Check:** a second run fetches zero pages for the same chapter.
-4. Add `JobState` values for queued, active, done and failed, then run `go test ./internal/downloads`. The worker updates the job; the UI receives a snapshot. **Check:** a slow job shows active, then done, and a fetch error shows failed.
+4. Add `JobState` values for queued, running, done and failed, then run `go test ./internal/downloads`. The worker updates the job; the UI receives a snapshot. **Check:** a slow job shows running, then done, and a fetch error shows failed.
 
 ## Check your work
 

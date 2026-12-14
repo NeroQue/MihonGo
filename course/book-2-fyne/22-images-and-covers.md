@@ -2,9 +2,11 @@
 
 **Time:** 45 minutes.
 
-A cover is an image. Fyne can show an image from a resource or from a file. A **resource** is bytes that are built into the program. A file is read at runtime.
+A cover is an image. Fyne can show an image from a resource or from a file. A **resource** is bytes that are built into the program. A file is read at runtime. A canvas image is a drawable box that holds the picture and a fill rule.
 
 You will put an image in a card.
+
+The reference app's cover data is in `internal/cover/cover.go`; the image widget is the Fyne side.
 
 ## Type this
 
@@ -95,14 +97,25 @@ For now, resources are enough. They also work when the program is moved to anoth
 ## Your turn
 
 1. Add a second card with `theme.AccountIcon()` as its image.
+   **Check:** the window shows two cards: the Fyne logo card and the account-icon card.
 2. Put both cards in `container.NewHBox(...)`.
-3. Run it. The icon is small; set its minimum size to `180, 180` and see what `Contain` does.
+   **Check:** the two cards sit in one row, with the first card on the left.
+3. Run it. The icon is small; set its minimum size to `180, 180` and keep `ImageFillContain`.
+   **Check:** the account icon fills the 180×180 box without stretching into a different shape.
 
-## Check
+## Check your work
 
-1. What is a resource?
-2. What is the difference between `ImageFillContain` and `ImageFillStretch`?
-3. Why does an image need a minimum size inside a card?
+- [ ] Both cards have a title, a subtitle and an image.
+- [ ] The two cards are in one horizontal row.
+- [ ] Both images use `ImageFillContain`.
+- [ ] Each image has a minimum size, so neither card collapses.
+
+## If it fails
+
+- **The image is blank:** the named resource or file does not exist. Use `theme.FyneLogo()` first to prove the card works.
+- **The image is stretched:** `FillMode` is `ImageFillStretch`; set it to `ImageFillContain`.
+- **The card collapses:** the image has no minimum size. Call `SetMinSize`.
+- **The cards stack vertically:** wrap them in `NewHBox`, not `NewVBox`.
 
 ## Next
 

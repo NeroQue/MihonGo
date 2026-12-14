@@ -6,6 +6,8 @@ A search that asks three sources one after another is slow. If each source takes
 
 A **goroutine** runs a function beside the rest of the program. A **channel** carries values between goroutines.
 
+The app runs independent work through `internal/work/pool.go`.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -116,9 +118,9 @@ Results come back in the order the sources finish: Local, MangaDex, Slow Site. T
 
 ## Your turn
 
-1. Add a fourth source called `"Backup"` with a 65 ms delay.
-2. Add it to the `names` slice.
-3. Run it. Where does it appear in the output?
+1. Add a fourth source called `"Backup"` with a 65 ms delay. **Check:** the `delayFor` function has a `Backup` branch that returns `65 * time.Millisecond`.
+2. Add it to the `names` slice. **Check:** the program prints four `results` lines.
+3. Run it. **Check:** `Backup: 2 results` appears before `Slow Site: 2 results`.
 
 The output order follows the finish time, not the slice order. That is expected.
 

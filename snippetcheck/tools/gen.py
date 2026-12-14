@@ -140,6 +140,10 @@ def symbols_in(src):
                 out.append((mm.group(1), "const", ""))
     return out
 
+def body_is_library_test(raw):
+    """A package test is part of a two-file lab, not a standalone snippet."""
+    return bool(re.search(r"(?m)^package\s+library\s*$", raw) and re.search(r"(?m)^func\s+Test", raw))
+
 def main():
     man = json.load(open(os.path.join(ROOT, "manifest.json")))
     shutil.rmtree(GEN, ignore_errors=True)
@@ -149,6 +153,9 @@ def main():
         if m["kind"] != "file":
             continue
         raw = open(os.path.join(ROOT, "blocks", "b%03d" % m["id"], "snippet.go.txt")).read()
+        if body_is_library_test(raw):
+            skipped.append((m["id"], m["file"], "multi-file library test; run in its lesson module"))
+            continue
         body = re.sub(r"(?m)^package\s+\w+\s*\n", "", raw, count=1)
         if re.match(r"\s*//go:build", body) and not re.search(r"(?m)^(func|type|var|const)\b", body):
             skipped.append((m["id"], m["file"], "build-tag excerpt, no Go declarations"))

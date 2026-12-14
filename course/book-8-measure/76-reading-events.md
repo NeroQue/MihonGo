@@ -71,16 +71,17 @@ loaded 3 events, 6 pages
 
 ## Your turn
 
-Run the test named in each step before you move on.
+Run the check after each step before you move on.
 
-1. Add `domain.ReadingEvent` with `SeriesID`, `ChapterID`, `Pages`, `Seconds` and `At`. **Check:** the domain package still builds and a zero event has empty IDs.
+1. Add `domain.ReadingEvent` in `internal/domain/domain.go` with `SeriesID`, `ChapterID`, `Pages`, `Seconds` and `At`. **Check:** the domain package still builds and a zero event has empty IDs.
 2. Add `Validate`. Reject an empty series ID, an empty chapter ID, negative pages, negative seconds and a zero time. **Check:** one test for each bad rule fails for the expected reason.
 3. Add `Events []domain.ReadingEvent` to the library file shape. In `empty()`, use an empty slice, not nil. In `decode`, turn a missing list into an empty slice. **Check:** a library file written before this lesson still loads and reports zero events.
-4. Add `LogReading(event) error`. Validate first, then append under the write lock. Call `Save` after a completed session, not on every page turn. **Check:** log one event, save, and open a new store from the same path; the event is still there.
+4. In `internal/library/store.go`, add `LogReading(event) error`. Validate first, then append under the write lock. Call `Save` after a completed session, not on every page turn. **Check:** log one event, save, and open a new store from the same path; the event is still there.
 5. Add `ReadingEvents() []domain.ReadingEvent`. Return a copy sorted by time. **Check:** changing the returned slice does not change the store.
-6. Add `ReadingReport(now time.Time) stats.Report`. It reads the events and series, then calls `stats.Compute`. **Check:** a fixed clock and three known events give the expected total and streak.
-7. Test `Delete`. It must remove the series, its chapters, its progress and its reading events. **Check:** the event list is empty after the delete.
-8. Add events to the backup export and import. Import the same backup twice. **Check:** the second import adds zero events.
+6. In `internal/library/store.go`, add `ReadingReport(now time.Time) stats.Report`. It reads the events and series through the store, then calls `stats.Compute` from `internal/stats/stats.go`. **Check:** a fixed clock and three known events give the expected total and streak.
+7. Test `Delete` in `internal/library/store.go`. It must remove the series, its chapters, its progress and its reading events. **Check:** the event list is empty after the delete.
+
+8. Add events to the backup export and import in `internal/backup/backup.go`. Import the same backup twice. **Check:** the second import adds zero events.
 
 Do not use `time.Now` inside the store. A test with a fixed clock must get the same answer on every machine.
 

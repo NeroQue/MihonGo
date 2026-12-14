@@ -145,6 +145,8 @@ func main() {
 
 `AddLocal` asks the scanner for a series. It asks the repository whether the ID exists. If it does, it returns the old record. That is **idempotent**: two calls have the same result as one.
 
+A **progress record** stores the last page and the total pages for one series. It is small on purpose; the reader can rebuild the percentage from those two numbers.
+
 ## Run this
 
 ```bash

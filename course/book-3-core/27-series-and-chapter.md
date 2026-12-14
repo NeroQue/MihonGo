@@ -75,7 +75,7 @@ func main() {
 }
 ```
 
-A `Series` has an ID, a title and an origin. A `Chapter` points back to its series with `SeriesID`. A `PageRef` says where a page is; it does not hold the image.
+A `Series` has an ID, a title and an origin. `Status` is a short label such as `ongoing`; `Language` is a code such as `en`. A `Chapter` points back to its series with `SeriesID`. A `PageRef` says where a page is; it does not hold the image.
 
 ## Run this
 

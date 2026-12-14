@@ -6,9 +6,11 @@ Your `main` should not care whether a chapter comes from memory, a file or a net
 
 ## Type this: the store
 
+Use `library/library.go` from Lesson 10. It defines `Chapter` and `Label`; the store below uses both. If you skipped Lesson 10, add that file before this one.
+
 Make `library/store.go`:
 
-```text
+```go
 package library
 
 type Store interface {
@@ -36,7 +38,7 @@ var _ Store = (*MemoryStore)(nil)
 
 Replace `main.go` with this:
 
-```text
+```go
 package main
 
 import (
@@ -110,13 +112,13 @@ This is a compile-time check. `_` means "I do not need a name". The line says: a
 
 `Store` has two methods because `main` needs two things. Do not add `Count`, `Delete` or `List` until a caller needs them. A small interface is easy to implement and easy to replace.
 
-This is the same idea as the `PageSource` interface in the real app. The reader asks for a page count and a page; a folder, a CBZ and a PDF can all answer.
+This is the same idea as the `PageSource` interface in `internal/downloads/manager.go` in the reference app. The reader asks for a page count and a page; a folder, a CBZ and a PDF can all answer.
 
 ## Your turn
 
-1. Make a second type, `FixedStore`, with the same two methods. `Load` always returns a chapter called `"Home"` with 22 pages. `Save` does nothing and returns `nil`.
-2. Use `&library.FixedStore{}` in `main` instead of `MemoryStore`.
-3. Run it. The rest of `main` should not change.
+1. Make a second type, `FixedStore`, with the same two methods. `Load` always returns chapter 3, `"Home"`, with 22 pages. `Save` does nothing and returns `nil`. **Check:** `go build ./...` succeeds with `var _ Store = (*FixedStore)(nil)`.
+2. Use `&library.FixedStore{}` in `main` instead of `MemoryStore`. **Check:** `go run .` prints `loaded: Chapter 3: Home (22 pages)`.
+3. Add `import "errors"` to `store.go`, make `FixedStore.Save` return `errors.New("save disabled")`, run again, then restore it. **Check:** the program prints `save: save disabled` and no `loaded:` line.
 
 You just replaced the storage without touching the caller. That is the interface doing its job.
 

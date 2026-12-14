@@ -4,6 +4,8 @@
 
 A program that forgets everything when it stops is a demo. A reader must remember your library. The first step is a file: write text, read it back.
 
+The app writes and reads its library file in `internal/library/store.go`.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -90,20 +92,20 @@ data, err := os.ReadFile(path)
 
 ## A missing file is not always an error
 
-Try this once:
+This experiment is meant to fail. Add these two lines for one run:
 
 ```text
 data, err := os.ReadFile("missing.txt")
 fmt.Println(len(data), err)
 ```
 
-You should see `0 open missing.txt: no such file or directory`. That is a normal error. A new reader has no library file yet, so the program must treat a missing file as "start empty," not as a crash. Lesson 12 checks the error with `os.IsNotExist` / `errors.Is`.
+You should see `0 open missing.txt: no such file or directory`. **Check:** the length is `0` and the error says the file does not exist. A new reader has no library file yet, so the program must treat a missing file as "start empty," not as a crash. Lesson 12 checks the error with `os.IsNotExist` / `errors.Is`.
 
 ## Your turn
 
-1. Change the text to two chapters, each on its own line.
-2. Write the file again.
-3. Read it and print it.
+1. Change the text to two chapters, each on its own line. **Check:** the source string has two `\n` separators.
+2. Write the file again. **Check:** the program exits `0` and `chapter.txt` exists.
+3. Read it and print it. **Check:** the terminal prints both chapter lines and no extra blank line.
 
 The `\n` is the new line. A second line is `"Chapter 1: Arrival\nChapter 2: The Long Road\n"`.
 

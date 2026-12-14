@@ -5,7 +5,7 @@
 
 A chapter is metadata. The pages are URLs. The extension returns one URL per page. The app downloads those URLs and keeps the files.
 
-This is the last method in the source contract. It is small, but a wrong page count breaks the reader, so check the index.
+This is the last method in the source contract. It is small, but a wrong page count breaks the reader, so check the index. In the app, `internal/extensions/source.go` returns these page references, and `internal/domain/domain.go` defines the `PageRef` value they use.
 
 ## Type this
 

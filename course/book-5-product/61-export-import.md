@@ -5,7 +5,7 @@
 
 ## Type this
 
-A backup is one JSON file. Import merges by ID. The data you already have wins.
+A backup is one JSON file. This lesson backs up series, chapters and progress. Reading events join the file in Lesson 76; the reference app already contains that later field, so ignore it for now. `Format` and `Version` identify the file before any merge. Import merges by ID; the data you already have wins.
 
 In the app, this is `internal/backup/backup.go`.
 
@@ -99,22 +99,22 @@ imported: 1 series, 1 progress, 1 kept, error: <nil>
 
 The merge is not finished until a new store can read the result.
 
-1. In `internal/backup/backup.go`, export series, chapters, progress and reading events. Use the atomic writer from Lesson 32 and run `go test ./internal/backup`. **Check:** decode the file you wrote and find all four lists; no `.tmp` file remains.
+1. In `internal/backup/backup.go`, export series, chapters and progress. Use the atomic writer from Lesson 32 and run `go test ./internal/backup`. **Check:** decode the file you wrote and find all three lists; no `.tmp` file remains.
 2. Validate `format` and `version` before the first write; run `go test ./internal/backup`. **Check:** a file with the wrong format returns an error and leaves the destination store unchanged.
 3. Merge one new series and one existing series; run `go test ./internal/backup`. Existing series and progress win; add progress only when its series exists. **Check:** the report counts one added and one kept.
-4. Add an event only when its series exists and the same series, chapter, pages, seconds and time are not already present; run `go test ./internal/backup`. **Check:** importing the same backup twice adds zero events the second time.
-5. Call `Save` after a merge that changed something. Open a new store from the same path and read the counts. **Check:** the new store has the imported series and event, and `go test ./internal/backup` passes.
+4. Add a chapter only when its series exists and the chapter ID is not already present; run `go test ./internal/backup`. **Check:** a backup with one new chapter and one duplicate adds one chapter and leaves the duplicate unchanged.
+5. Call `Save` after a merge that changed something. Open a new store from the same path and read the counts. **Check:** the new store has the imported series and chapter, and `go test ./internal/backup` passes.
 
 ## Check your work
 
-- [ ] The exported file includes reading events, not only series and progress.
+- [ ] The exported file includes chapters, not only series and progress.
 - [ ] A wrong format changes nothing.
 - [ ] Existing progress wins over backup progress.
-- [ ] A duplicate import adds no series and no events.
+- [ ] A duplicate import adds no series, chapters or progress.
 
 ## If it fails
 
 - **The report says added, but the file is unchanged:** call `Save` after the merge that added data.
-- **A second import duplicates events:** compare the whole event, not only the series ID.
-- **An old backup has no events:** treat a missing list as empty, not as a decode error.
-- **A wrong backup wipes data:** validate the format and version before `PutSeries` or `LogReading`.
+- **A second import duplicates chapters:** compare the chapter ID, not only the series ID.
+- **An old backup has no chapters:** treat a missing list as empty, not as a decode error.
+- **A wrong backup wipes data:** validate the format and version before `PutSeries` or `PutChapter`.

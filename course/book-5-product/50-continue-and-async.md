@@ -5,7 +5,7 @@
 
 ## Type this
 
-The library loads on a goroutine. The UI gets one ready message on a channel. The continue row is built from progress, not from the grid.
+The library loads on a goroutine. The UI gets one ready message on a channel. A **buffered channel** holds a result until the receiver is ready, so the worker does not wait forever. The continue row is built from progress, not from the grid.
 
 In the app, this is `internal/ui/library.go`.
 

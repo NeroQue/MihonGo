@@ -4,6 +4,8 @@
 
 A **function** is a named block of code. You give it values, it does a job, and it can give a value back. Functions stop you from writing the same lines again and again.
 
+The app's `New` function in `internal/library/store.go` is another function with inputs and a result.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -73,9 +75,9 @@ A function can also return more than one value. You will see that in Lesson 6.
 
 ## Your turn
 
-1. Add a function called `summary` that takes a title and a page count and returns text like `Arrival is 20 pages long`.
-2. Call it once in `main`.
-3. Print the result.
+1. Add a function called `summary` that takes a title and a page count and returns text like `Arrival is 20 pages long`. **Check:** `go build` succeeds; the function has two parameters and one string result.
+2. Call `summary("Arrival", 20)` in `main` and print the result. **Check:** the output has a third line: `Arrival is 20 pages long`.
+3. Call `summary("The Long Road", 18)` and print it too. **Check:** the output has a fourth line: `The Long Road is 18 pages long`.
 
 Do not change `label`. You now have two functions with different jobs.
 

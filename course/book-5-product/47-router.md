@@ -5,7 +5,7 @@
 
 ## Type this
 
-A router keeps a stack of routes. `Go` pushes. `Back` pops. The first route stays at the bottom.
+A router keeps a stack of routes. A **stack** is a list where the last item added is the first one removed. A **route** is a screen name plus an optional ID. `Go` pushes a route. `Back` pops one. `Replace` swaps the top route, so a tab click does not grow the stack. `Current` returns the route at the top. The first route stays at the bottom.
 
 In the app, this is `internal/ui/router.go`.
 

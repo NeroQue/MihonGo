@@ -4,6 +4,10 @@
 
 A real source is a web server. The request can be slow, or the user can leave the screen. A **context** carries a cancel signal and a deadline to the request. When the context stops, the request stops.
 
+This lab starts a small HTTP server in the same program. That keeps the lesson offline and repeatable. The client code is the same code you will use for a real source.
+
+The app's HTTP client lives in `internal/httpclient/client.go` and takes a context on every call.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -15,16 +19,17 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/http/httptest"
 	"time"
 )
 
-func fetchStatus(ctx context.Context, url string) (string, error) {
+func fetchStatus(ctx context.Context, client *http.Client, url string) (string, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return "", fmt.Errorf("build request: %w", err)
 	}
 
-	resp, err := http.DefaultClient.Do(req)
+	resp, err := client.Do(req)
 	if err != nil {
 		return "", fmt.Errorf("get %s: %w", url, err)
 	}
@@ -34,15 +39,20 @@ func fetchStatus(ctx context.Context, url string) (string, error) {
 }
 
 func main() {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprintln(w, "ok")
+	}))
+	defer srv.Close()
+
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
-	status, err := fetchStatus(ctx, "https://example.com/")
+	status, err := fetchStatus(ctx, srv.Client(), srv.URL)
 	if err != nil {
 		fmt.Println("error:", err)
 		return
 	}
-	fmt.Println("example.com:", status)
+	fmt.Println("local:", status)
 }
 ```
 
@@ -55,10 +65,10 @@ go run .
 You should see:
 
 ```text
-example.com: 200 OK
+local: 200 OK
 ```
 
-This needs a network connection. If the network is blocked, you will see an error instead. That is the error path working.
+This needs no network. The server listens on a random local port. `srv.Client()` is an HTTP client that trusts that test server.
 
 ## Why it works
 
@@ -80,10 +90,10 @@ This builds a `GET` request with the context attached. `http.MethodGet` is the s
 `http.Get(url)` is shorter, but it cannot take a context. For an app, the longer form is the right one.
 
 ```text
-resp, err := http.DefaultClient.Do(req)
+resp, err := client.Do(req)
 ```
 
-`Do` sends the request. A network failure returns an error. The response has a status, headers and a body.
+`Do` sends the request. A network failure returns an error. The response has a status, headers and a body. `client` is a parameter so a test can pass `srv.Client()` or a fake.
 
 ```text
 defer resp.Body.Close()
@@ -108,10 +118,10 @@ ctx, cancel := context.WithTimeout(context.Background(), 1*time.Nanosecond)
 Run it. You should see an error like:
 
 ```text
-error: get https://example.com/: context deadline exceeded
+error: get http://127.0.0.1:PORT/: context deadline exceeded
 ```
 
-The program does not crash. It reports the problem and stops. Change the timeout back to `5*time.Second`.
+The port number changes. **Check:** the error contains `context deadline exceeded` and the program does not crash. Change the timeout back to `5*time.Second`.
 
 ## Error wrapping
 
@@ -123,11 +133,15 @@ fmt.Errorf("get %s: %w", url, err)
 
 ## Your turn
 
-1. Call `fetchStatus` a second time with `https://go.dev/`.
-2. Print both statuses.
-3. Use the same context for both calls. What happens if the first call takes longer than five seconds?
+Keep the test server. The checks are about the client, not a public website.
 
-You now have a real HTTP client with a deadline. Book 1 is finished.
+1. Call `fetchStatus` a second time against the same `srv.URL`. **Check:** the second call also returns `200 OK`.
+2. Print both statuses with different labels, such as `first:` and `second:`. **Check:** the terminal shows two `200 OK` lines.
+3. Move the second call after the context deadline by cancelling before it. **Check:** the second call returns an error containing `context canceled`, and the first result is still printed.
+
+To try a real site, replace `srv.URL` with `https://example.com/` and use `http.DefaultClient`. That needs a network connection and can fail for reasons outside your program. Keep the local lab as your repeatable check.
+
+You now have an HTTP client with a deadline. Book 1 is finished.
 
 ## Check
 

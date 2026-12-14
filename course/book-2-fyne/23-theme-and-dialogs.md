@@ -2,7 +2,9 @@
 
 **Time:** 40 minutes.
 
-A **theme** is the set of colours, fonts, icons and sizes that every widget uses. You will change one colour and keep the rest of the default theme. You will also open a dialog.
+A **theme** is the set of colours, fonts, icons and sizes that every widget uses. In Fyne it is an interface with four methods: `Color`, `Font`, `Icon` and `Size`. You will change one colour and keep the rest of the default theme. A **dialog** is a small window that asks for attention or shows a message; it needs a parent window. You will open one too.
+
+The reference app's theme values are in `internal/ui/theme.go`; your Fyne theme mirrors them.
 
 ## Type this
 
@@ -114,14 +116,25 @@ The accent is defined once. Every `HighImportance` button, focus ring and select
 ## Your turn
 
 1. Change the accent to a green: `0x3E, 0x7A, 0x5B`.
-2. Add a `Delete` button with `widget.DangerImportance`. Its callback opens `dialog.ShowError(errors.New("not yet"), w)`. Add `"errors"` to the imports.
-3. Run it in light and dark mode. Check that the text is readable.
+   **Check:** the `Add series` button and the focus ring are green; other colours still match the default theme.
+2. Add a `Delete` button with `widget.DangerImportance`. `DangerImportance` is the theme's warning colour, used for destructive actions. Its callback opens `dialog.ShowError(errors.New("not yet"), w)`. Add `"errors"` to the imports.
+   **Check:** the Delete button uses the danger colour and opens an error dialog with the text `not yet`; closing it returns to the window.
+3. Run it in light and dark mode.
+   **Check:** body text and background stay distinct in both modes; the green accent remains visible.
 
-## Check
+## Check your work
 
-1. How many methods does `fyne.Theme` have?
-2. Why does `Color` pass every other name to the default theme?
-3. Why does a dialog need a window?
+- [ ] Only `ColorNamePrimary` is overridden.
+- [ ] `SetTheme` runs before the widgets are built.
+- [ ] The dialog receives `w` as its parent.
+- [ ] The Delete button uses `DangerImportance`, not `HighImportance`.
+
+## If it fails
+
+- **The text disappears in dark mode:** `Color` returns a fixed colour for every name. Pass other names to the default theme with the same variant.
+- **The dialog opens behind the window:** the parent is `nil` or the wrong window; pass `w`.
+- **The accent does not change:** `SetTheme` runs after the widgets are drawn. Set it first, or refresh every affected widget.
+- **`errors` is undefined:** add `"errors"` to the import block.
 
 ## Next
 

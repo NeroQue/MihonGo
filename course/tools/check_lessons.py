@@ -469,9 +469,7 @@ else:
         fail("reference app demo output changed; update course/app/demo.txt")
     else:
         counts["app demo"] = "pass"
-    for n, book, title, rel, time, builds, milestone in main:
-        if n <= 26:
-            continue
+    for n, book, title, rel, time, builds, milestone in LESSONS:
         body = read(os.path.join(COURSE, rel))
         for ref in re.findall(r"`((?:internal|cmd)/[^`\s]+\.go)`", body):
             clean = ref.rstrip(".,);:")
@@ -482,6 +480,42 @@ else:
                 fail("lesson names an app file that is not in course/app: %s (lesson %s)" % (clean, rel))
 counts["app files"] = app_files
 counts["app file refs"] = "%d/%d" % (app_refs, app_refs_total)
+
+# The on-ramp lessons have a different shape: short standalone labs, then
+# numbered practice tasks. They still need one observable check per task and
+# no solution code in Your turn.
+onramp = [x for x in LESSONS if x[0] < 25]
+onramp_ok = 0
+for n, book, title, rel, time, builds, milestone in onramp:
+    path = os.path.join(COURSE, rel)
+    if not os.path.exists(path):
+        fail("missing on-ramp lesson: course/%s" % rel)
+        continue
+    body = read(path)
+    if "## Your turn" not in body:
+        fail("on-ramp lesson has no Your turn: course/%s" % rel)
+        continue
+    after = body.split("## Your turn", 1)[1]
+    m = re.search(r"(?m)^## ", after)
+    turn_body = after[:m.start()] if m else after
+    steps = list(re.finditer(r"(?m)^(\d+)\.\s", turn_body))
+    if len(steps) < 3 or [int(x.group(1)) for x in steps] != list(range(1, len(steps) + 1)):
+        fail("on-ramp Your turn needs at least 3 numbered tasks: course/%s" % rel)
+        continue
+    if "```" in turn_body:
+        fail("on-ramp Your turn contains a code block: course/%s" % rel)
+        continue
+    ok = True
+    for i, step in enumerate(steps):
+        end = steps[i + 1].start() if i + 1 < len(steps) else len(turn_body)
+        if not re.search(r"\*\*Check:\*\*\s+\S", turn_body[step.end():end]):
+            ok = False
+            break
+    if ok:
+        onramp_ok += 1
+    else:
+        fail("every on-ramp task needs its own **Check:** sentence: course/%s" % rel)
+counts["on-ramp task checks"] = "%d/%d" % (onramp_ok, len(onramp))
 
 # Every local Markdown link resolves. Anchors are not checked here; the old
 # deep-dive checker covers them.

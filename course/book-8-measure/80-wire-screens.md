@@ -72,7 +72,7 @@ func main() {
 }
 ```
 
-The screen owns the repository URL and the theme name. It does not own the installed list. That list comes from the manager. If you add a source twice, the manager decides whether that is an update or an error.
+The screen owns the repository URL and the theme name. It does not own the installed list. That list comes from the manager. A **manager** is the object that owns the installed manifests, the registry and the save path. If you add a source twice, the manager decides whether that is an update or an error.
 
 ## Run this
 
@@ -95,12 +95,12 @@ Wire one layer at a time. Run the named test after each layer.
 3. Add `InstallExtension` and `InstalledExtensions`, and call the manager for both. The manager owns the lock and saves the store before the registry changes. **Check:** a fake manager sees one install call and returns the new list.
 4. Add `RemoveExtension`. If the manager returns a save error, the manifest must stay in memory so the list still matches the registry. **Check:** a failed remove returns the error and still lists one source.
 5. `Sources` must list installed manifests even when a probe fails. When no fetcher is configured, list them as `not checked`. **Check:** a failed fake source still returns one row.
-6. `internal/ui/library.go`: add a `Theme` and a `Cards` method. Set the theme through `SetTheme`. `Cards` reads chapters and progress from the store; it does not read a second list. If a read fails, keep the error in `CardErr`; do not show `0 chapters` as if it were real data. **Check:** a dark theme and one stored series produce one dark-theme card; a broken chapter read sets `CardErr`.
+6. `internal/ui/library.go`: add a `Theme` and a `Cards` method. Set the theme through `SetTheme`. `Cards` reads chapters and progress from the store; it does not read a second list. If a read fails, keep the error in `CardErr`; `CardErr` is the saved read error, not a second card list. Do not show `0 chapters` as if it were real data. **Check:** a dark theme and one stored series produce one dark-theme card; a broken chapter read sets `CardErr`.
 7. `internal/ui/health.go`: make `HealthScreen.Rows` call `SourceHealth.Row`. **Check:** the output contains the checked time.
-8. `cmd/yomu`: install from the fixture repository, search, log three reading events, save, reload, print the stats summary, run health with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 1 probe, 0 failed` and the checked source row.
+8. `cmd/yomu/main.go`: install from the fixture repository, search, log three reading events, save, reload, print the stats summary, run health with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 1 probe, 0 failed` and the checked source row.
 9. Test the settings path through the real manager and a real store. Install, check the registry, reload the store, remove, then reload again. Do not use a live repository. **Check:** the reload after install has one manifest; the reload after remove has none.
 10. Run `go test ./...` and `go test -race ./...`. Then run the demo and compare every line with `demo.txt`. **Check:** both test commands exit 0 and the diff is empty.
-11. Do not run a network probe inside a button callback. Start a goroutine for `Install`, `Remove` or `Sources`, then use `fyne.Do` to set the rows. **Check:** the window stays responsive while a slow fake probe is running; the rows appear after it returns.
+11. Do not run a network probe on the UI goroutine. Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake fetcher. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
 
 ## Check your work
 

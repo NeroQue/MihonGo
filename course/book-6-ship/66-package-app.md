@@ -5,7 +5,9 @@
 
 A **binary** is one file that runs on one operating system and one processor family. A **package** is that binary plus a name, a version and a checksum that a user can download without guessing. You do not need an installer to ship a command-line program.
 
-The archive keeps the executable bit and the file name. A user extracts it, runs it and knows which version they have.
+A **checksum** is a short fingerprint of a file. If one byte changes, the fingerprint changes too. A user can compare it with the published value before running the file.
+
+The archive keeps the executable bit and the file name. A user extracts it, runs it and knows which version they have. The reference binary is built from `cmd/yomu/main.go`; the `go build` line below names that package.
 
 ## Type this
 

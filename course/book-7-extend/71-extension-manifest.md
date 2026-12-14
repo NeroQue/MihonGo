@@ -41,6 +41,8 @@ type Manifest struct {
 	Endpoints Endpoints `json:"endpoints"`
 }
 
+// A regular expression is a text pattern. The two patterns below describe a
+// safe ID and a three-part version; they do not parse JSON.
 var (
 	idPattern      = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 	versionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+$`)

@@ -7,7 +7,7 @@
 
 One state goes in. A list of rows comes out. The function never fetches and never reads a widget.
 
-In the app, this is `internal/ui/library.go`.
+In the app, this is `internal/ui/library.go`. The reference app keeps this file as a headless model; your Fyne app draws the same `State` with `widget.List`. A Fyne list asks `Len` for the row count, calls `CreateItem` for each visible row and needs `Refresh` after `Shown` changes.
 
 ```go
 package main
@@ -98,7 +98,7 @@ No match for zzz
 
 ## Your turn
 
-The model already knows how to render each state.
+The model has four states: `Idle` means no folder yet, `Loading` means a scan is running, `Ready` means rows can show and `Failed` carries an error. The model already knows how to render each state.
 
 1. In `internal/ui/library.go`, replace the text rows with a `widget.List`. The list length comes from `State.Shown`. **Check:** the window shows one row for each shown series, not a blank list.
 2. Build each row from the series title and unread count. Add one button with the label `Open`. Its callback pushes the series route. **Check:** clicking Open on the second row opens that series, not the first one.

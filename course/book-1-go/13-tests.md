@@ -4,6 +4,8 @@
 
 A **test** is code that checks other code. It calls a function with known input and compares the result with what you expect. Tests run in a second. They catch a change that breaks behaviour.
 
+The app keeps tests beside the code, such as `internal/domain/domain_test.go`.
+
 ## Type this: the code
 
 Your `library/library.go` from Lesson 10 has `Chapter` and `Label`. If you changed it, make it match this:
@@ -28,7 +30,7 @@ func (c Chapter) Label() string {
 
 Make `library/library_test.go`:
 
-```text
+```go
 package library
 
 import "testing"
@@ -110,9 +112,9 @@ The `./...` runs every package below the current folder. You should see `ok` for
 
 ## Your turn
 
-1. Add a second test, `TestChapterLabelSecondChapter`, for chapter 2.
-2. Add a third test with a chapter that has 0 pages. Decide what `Label` should print and check it.
-3. Run `go test -v ./library/`. You should see each test by name.
+1. Add a second test, `TestChapterLabelSecondChapter`, for chapter 2. **Check:** `go test -v ./library/` lists that test and it passes.
+2. Add a third test with a chapter that has 0 pages. Decide what `Label` should print and check it. **Check:** the test passes with your chosen label, and a wrong `want` shows `got` and `want`.
+3. Run `go test -v ./library/`. **Check:** each test name appears once with `PASS`.
 
 ## Check
 

@@ -2,7 +2,7 @@
 
 **Time:** 45 minutes.
 
-Fyne is a GUI toolkit for Go. It draws real windows on Windows, macOS and Linux. It uses **CGO** to talk to the system graphics driver, so you need a C compiler and the graphics headers.
+Fyne is a GUI toolkit for Go. It draws real windows on Windows, macOS and Linux. It uses **CGO**, a bridge that lets Go call C code, to talk to the system graphics driver. You need a C compiler and the graphics headers.
 
 ## Check CGO
 
@@ -72,7 +72,7 @@ This downloads Fyne and its dependencies. It can take a few minutes.
 
 ## Your first window
 
-Replace `main.go` with this:
+Before you type, read the four calls: `app.New()` creates the application, `NewWindow` creates one window, `SetContent` gives it a widget tree, and `ShowAndRun` starts the event loop. Replace `main.go` with this:
 
 ```go
 package main
@@ -138,17 +138,30 @@ If the terminal says `cannot open display`, you are in a session with no desktop
 
 If the build stops in C code, go back to the tool install. The first C error names the missing header or compiler.
 
+The reference app is headless: `cmd/yomu/main.go` prints the demo. The Fyne window you build here is your desktop shell.
+
 ## Your turn
 
 1. Change the greeting to `"Yomu — M0"`.
-2. Change the size to `900, 600`.
-3. Add a second label below the first. Put both labels in `container.NewVBox(...)` and wrap that in `container.NewCenter(...)`.
+   **Check:** the centre text reads `Yomu — M0` after `go run .`.
+2. Change the window size to `900, 600`.
+   **Check:** the window is narrower and shorter than the 1200×800 window, and the text stays centred.
+3. Add a second label below the first. `container.NewVBox` stacks its children from top to bottom; wrap the `VBox` in `NewCenter`.
+   **Check:** two labels appear, one above the other, and both stay centred when you resize the window.
 
-## Check
+## Check your work
 
-1. What does `app.New()` make?
-2. What does `ShowAndRun` do, and why does it block?
-3. Which command shows whether CGO is on?
+- [ ] The title bar says `Yomu`.
+- [ ] The greeting and the size match your two edits.
+- [ ] The second label is below the first, not beside it.
+- [ ] `go run .` reaches the window; the terminal is still busy until you close it.
+
+## If it fails
+
+- **`cannot open display`:** you are in a terminal with no desktop. Log in to the desktop session and run the command there.
+- **The build stops in C code:** the first C error names the missing compiler or header. Repeat the build-tools step for your system.
+- **The window opens and closes at once:** `ShowAndRun` must be the last line of `main`; do not call `os.Exit` after it.
+- **The labels sit side by side:** you used `NewHBox`. Use `NewVBox` for a vertical stack.
 
 ## Next
 

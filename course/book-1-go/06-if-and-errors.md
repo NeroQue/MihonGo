@@ -4,6 +4,8 @@
 
 A program gets bad input: an empty title, a chapter number of zero, a missing file. A good program does not crash. It returns an **error** and lets the caller decide what to do.
 
+The app's `Validate` methods in `internal/domain/domain.go` return errors in the same way.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -110,9 +112,9 @@ You may see `panic` in other Go code. A panic stops the whole program and prints
 
 ## Your turn
 
-1. Call `newChapter(2, "", 18)`. What message do you get?
-2. Add a check for a number above 999. Return an error that says `chapter number is too large`.
-3. Remove the bad call when you are done, so the final program prints only the good chapter.
+1. Call `newChapter(2, "", 18)`. **Check:** the output includes `error: chapter title is empty`.
+2. Add a check for a number above 999. Return an error that says `chapter number is too large`, then call it with `1000`. **Check:** the output includes `error: chapter number is too large`.
+3. Remove both bad calls when you are done. **Check:** the final output has only `Chapter 1: Arrival (20 pages)`.
 
 ## Check
 

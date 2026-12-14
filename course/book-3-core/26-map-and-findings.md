@@ -21,6 +21,8 @@ Read the output as layers:
 - `pkg/archive` and `pkg/image` read pages and covers.
 - `cmd/mihongo` connects the parts.
 
+The course app keeps the same library layer in `internal/library/store.go`. When your map reaches that layer, compare the jobs, not the code: the original loads folders and saves state; the reference app does the same behind its store type.
+
 ## Run this
 
 ```bash

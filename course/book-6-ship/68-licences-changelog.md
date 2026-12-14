@@ -5,7 +5,7 @@
 
 A **licence** is permission to use, change and share a work. **Copyright** is the default: only the author may copy it. Your app uses other people's code, so you must know their licences.
 
-The reference app has no third-party modules. That is a fact to record, not a reason to skip the lesson. If you add a dependency later, the notice file must change with it.
+The reference app has no third-party modules. That is a fact to record, not a reason to skip the lesson. If you add a dependency later, the notice file must change with it. The reference binary is built from `cmd/yomu/main.go`; the module list describes what that binary contains.
 
 ## Type this
 

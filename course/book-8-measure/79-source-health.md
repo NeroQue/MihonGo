@@ -78,6 +78,8 @@ func main() {
 
 The probe records `CheckedAt` even when it fails. The row shows that time in UTC, so two people in different time zones see the same moment. A zero time means the probe has not run; the state is `not checked`, not `failed`.
 
+**Latency** is the time from the start of the probe to its result. It is not the server's response time alone; it includes waiting, the request and the read. Record it even when the result is an error, because a slow failure is still useful.
+
 ## Run this
 
 ```bash

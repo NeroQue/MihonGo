@@ -6,6 +6,8 @@ A Go program is one or more text files. The computer cannot run the text directl
 
 You will write the smallest program that prints a line.
 
+The reference app's entry point is `cmd/yomu/main.go`; it has the same `package main` and `func main` shape.
+
 ## Type this
 
 Open your editor. Make a file called `main.go` inside `~/code/yomu`. Type exactly this:
@@ -107,14 +109,9 @@ gofmt -w main.go
 
 ## Your turn
 
-1. Change `"Yomu"` to your own name. Run `go run .`.
-2. Add a second line below the first:
-
-```text
-fmt.Println("a manga reader")
-```
-
-3. Run it again. You should see two lines.
+1. Change `"Yomu"` to your own name. Run `go run .`. **Check:** the terminal prints your name.
+2. Add a second `Println` call that prints `a manga reader`. **Check:** `main` now has two `Println` calls inside its braces.
+3. Run it again. **Check:** the terminal prints two lines, and the second is `a manga reader`.
 
 If you see `syntax error`, check the quotes and the braces. Every opening `{` needs a closing `}`. Every string needs two double quotes.
 

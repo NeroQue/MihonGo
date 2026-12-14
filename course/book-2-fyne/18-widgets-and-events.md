@@ -4,7 +4,9 @@
 
 A **widget** is a canvas object with behaviour. A button is a widget. An **event** is a user action: a click, a key, a resize. You connect an event to a function.
 
-You will make a button change a label.
+You will make a button change a label. The button callback is a **closure**: it keeps the `count` variable from `main`, so it can change that value after `main` has finished setting up the window.
+
+The reference app keeps widget-independent state in `internal/ui/library.go`; a Fyne view would render it.
 
 ## Type this
 
@@ -100,14 +102,25 @@ You will use this in Lesson 24. For now, every change comes from a button callba
 ## Your turn
 
 1. Add a second button, `Reset`, that sets `count` to `0` and the label to `Covers: 0`.
-2. Put both buttons in a horizontal box below the label.
-3. Run it and click both buttons.
+   **Check:** after two `Add cover` clicks the label says `Covers: 2`; one `Reset` click returns it to `Covers: 0`.
+2. Put both buttons in a horizontal box below the label. `NewHBox` places children side by side.
+   **Check:** the label is above the two buttons, and the buttons share one row at 400 px wide.
+3. Run it and click both buttons in different orders.
+   **Check:** `Add cover` after `Reset` says `Covers: 1`, not `Covers: 3`.
 
-## Check
+## Check your work
 
-1. What is a widget?
-2. What is a callback?
-3. Why must a goroutine use `fyne.Do` before it changes a widget?
+- [ ] `Reset` changes both the variable and the label.
+- [ ] The buttons are side by side below the label.
+- [ ] A click updates the existing label; it does not print to the terminal.
+- [ ] The callback still runs on the Fyne goroutine, so no `fyne.Do` is needed.
+
+## If it fails
+
+- **The label stays at zero:** `Reset` changed a copy of `count`, or it called `NewLabel` instead of `SetText` on the existing label.
+- **`count` jumps by two:** you added two callbacks to the same button. Give each button one function.
+- **The buttons stack vertically:** wrap them in `NewHBox`, not `NewVBox`.
+- **A goroutine warning appears:** you started a goroutine and touched a widget. Keep this lab in the button callback.
 
 ## Next
 

@@ -31,7 +31,8 @@ Course check
   app tests                    pass
   app demo                     pass
   app files                    58
-  app file refs                70/70
+  app file refs                132/132
+  on-ramp task checks          24/24
   local links                  452 resolved
 
 PASS: 80 lessons, one shape, one number, one time, all typed programs run.
@@ -156,10 +157,10 @@ with `fyne.Do`.
 # 3. The snippet harness
 
 $ cd snippetcheck && python3 tools/extract.py
-total 222 Counter({'file': 145, 'fyne': 59, 'body': 15, 'sketch': 3})
+total 226 Counter({'file': 149, 'fyne': 59, 'body': 15, 'sketch': 3})
 
 $ python3 tools/gen.py
-generated 144 packages, skipped 1
+generated 147 packages, skipped 2
 SKIP  43 course/06-files-and-images.md                 build-tag excerpt, no Go declarations
 
 $ gofmt -w gen && go build ./...

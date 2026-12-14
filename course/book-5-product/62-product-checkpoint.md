@@ -9,6 +9,8 @@ Run the three gates in the app folder. They are the same gates CI will run.
 
 These are the gates for the whole app; write the result in `docs/QA.md`.
 
+The checkpoint touches six files. `internal/ui/library.go` holds the library state and rows. `internal/ui/series.go` holds the chapter rows and actions. `internal/reader/state.go` holds page movement. `internal/progress/store.go` saves the page and builds Continue and History. `internal/downloads/manager.go` owns the offline pages. `internal/backup/backup.go` exports and imports the library. The screens call these models; a widget does not own the state.
+
 ```bash
 go test ./... -count=1
 go vet ./...

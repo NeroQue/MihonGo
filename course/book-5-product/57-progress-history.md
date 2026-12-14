@@ -101,7 +101,7 @@ history: s2 c1 9/10
 
 ## Your turn
 
-Use a fake clock so the debounce test is fast and stable.
+The reader saves often, so a write should wait for a quiet second. A **debounce** waits for that quiet period and keeps only the newest pending save. A **fake clock** is a fixed time value, so the test does not depend on the real clock.
 
 1. Add `Finish(p)` that sets `Page` to the last page and `Finished` to `true`. Run `go test ./internal/progress` with page `18` of `20` before and after the last page. **Check:** only the last page marks the chapter finished.
 2. Add a one-second debounce to `Save` and run `go test ./internal/progress`. A burst of saves must replace the pending record, not append a write. **Check:** after three quick saves and one flush, the fake store received one write with the newest page.

@@ -4,6 +4,8 @@
 
 A **variable** is a name for a value. A **type** says what kind of value it is. Go checks types before the program runs, so a number cannot hide in a text variable.
 
+The app's `Series` and `Chapter` fields in `internal/domain/domain.go` use these same basic types.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -104,21 +106,19 @@ The last line prints `true 0 false`. `empty == ""` is true because the empty str
 
 ## Type errors are normal
 
-Try this once:
+This experiment is meant to fail. Change the `pages` line for one run:
 
 ```text
 pages := "twenty"
 ```
 
-Go will say `cannot use "twenty" (untyped string constant) as int value`. That is the type system protecting you. Change it back to `20`.
+Go will say `cannot use "twenty" (untyped string constant) as int value`. **Check:** the error names `string` and `int`; change the line back to `20`.
 
 ## Your turn
 
-1. Add `author := "A. Writer"`.
-2. Print it with `Println`.
-3. Add a line with `Printf` that prints the title and the author together.
-
-For example, the output could be `Arrival by A. Writer`. Use `%s` twice.
+1. Add `author := "A. Writer"`. **Check:** the file declares `author` next to the other variables.
+2. Print it with `Println`. **Check:** the output includes `A. Writer`.
+3. Add a line with `Printf` that prints the title and the author together. **Check:** a new line reads `Arrival by A. Writer`. Use `%s` twice.
 
 ## Check
 

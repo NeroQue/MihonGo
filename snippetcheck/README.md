@@ -64,14 +64,16 @@ A silent `go build` means success; check `echo $?` is `0`.
 
 | Class | Count | Compiled? |
 |---|---:|---|
-| `file` snippets | 145 | 144 generated and compiled; 1 is a bare `//go:build` excerpt with no declarations |
+| `file` snippets | 149 | 147 generated and compiled; 1 is a bare `//go:build` excerpt and 1 is a two-file library test run in its lesson module |
 | reference app files | 58 | Yes — `go build ./...`, `go test ./...` and the demo in `course/app/demo.txt` |
 | Fyne snippets | 59 | No — they need the Fyne module; running them needs a display. Out of scope for the harness |
 | statement fragments | 15 | No — they are lines inside a function, not a file |
 | elided sketches | 3 | No — they contain `{ ... }` or `...` placeholders by design |
 
-The total is 222 snippets: 145 file, 59 Fyne, 15 statement fragments and 3
-elided sketches. Of the file snippets, 144 generate a package and compile.
+The total is 226 snippets: 149 file, 59 Fyne, 15 statement fragments and 3
+elided sketches. Of the file snippets, 147 generate a package and compile; the two-file library test is run in its lesson module.
+Two multi-file Book 1 labs import `example.com/yomu/library`; the fixture module under `snippetcheck/example.com/yomu` supplies that package. The `package library` test is run in its lesson module, not as a standalone snippet.
+
 The optional Book 9 adds 25 complete Go labs; all 25 build and run in the
 separate improvement check.
 

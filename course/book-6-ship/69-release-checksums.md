@@ -3,7 +3,7 @@
 **Time:** 60 min
 **Builds on:** [Lesson 68 — Licences and changelog](68-licences-changelog.md). You need: a green CI matrix, a changelog, and the version in `internal/buildinfo`.
 
-A **tag** is a named commit, such as `v1.0.0`. A **draft release** is a release only you can see until you publish it. A **checksum** is a fingerprint of a file; one changed byte changes it.
+A **tag** is a named commit, such as `v1.0.0`. A **draft release** is a release only you can see until you publish it. A **checksum** is a fingerprint of a file; one changed byte changes it. An **artifact** is a file the workflow produces and keeps for download.
 
 You will tag the release, let CI build three binaries, and put a checksum file next to them. You will download and test the artifacts before you publish.
 

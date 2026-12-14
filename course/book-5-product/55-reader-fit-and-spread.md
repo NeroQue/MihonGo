@@ -5,7 +5,7 @@
 
 ## Type this
 
-The page has a size. The window has a size. One function gives the scale. A second gives the page pairs.
+The page has a size. The window has a size. One function gives the scale. A second gives the page pairs. A **spread** is two pages shown together. A **cover alone** puts page 0 in its own pair. **Fit** means how the page scales to the window: contain, width, height or original size.
 
 In the app, this is `internal/reader/fit.go`.
 
@@ -103,7 +103,7 @@ webtoon: []
 
 ## Your turn
 
-Keep the page and view sizes fixed while you compare results.
+Keep the page and view sizes fixed while you compare results. The lab names contain as `FitContain`; the reference app starts its `Fit` values at `FitWidth`. If you use the app enum, add a named contain value or keep contain in the default branch; do not assume zero means contain.
 
 1. Open the `FitHeight` branch in `internal/reader/fit.go`. Run `go run main.go` and compare the `height:` line with the height scale you expect from a 1000×2000 page in a 500×1500 view. **Check:** the height scale is `0.75`.
 2. Add a test for `fitScale` in contain mode and run `go test ./internal/reader`. Use a page larger than the view in both directions. **Check:** the scale makes the scaled width at most 500 and the scaled height at most 1500.

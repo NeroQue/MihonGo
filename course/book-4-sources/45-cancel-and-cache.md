@@ -8,7 +8,7 @@ Two habits keep a desktop app responsive: stop work when the user leaves, and ca
 
 ## Type this
 
-This is a complete program. A loop stops after the context is cancelled. A two-item cache evicts the oldest item. In the app, the context belongs in `internal/httpclient`; the cache belongs in `internal/work/cache.go`.
+This is a complete program. A loop stops after the context is cancelled. A two-item cache evicts the oldest item. In the app, the cancel check belongs with the client in `internal/httpclient/client.go`; the cache belongs in `internal/work/cache.go`.
 
 ```go
 package main
@@ -74,9 +74,9 @@ func main() {
 }
 ```
 
-`ctx.Err()` is checked before each item. After `cancel()`, the next pass stops. The worker does not finish the whole queue.
+A **context** carries a cancel signal and an optional deadline between functions. `cancel()` closes its `Done` channel. `ctx.Err()` is checked before each item; after `cancel()`, the next pass stops. The worker does not finish the whole queue.
 
-The cache evicts the **oldest inserted** item (FIFO). A real thumbnail cache should evict the least recently used item (LRU). Start with FIFO; the important part is the cap.
+The cache evicts the **oldest inserted** item (FIFO). A real thumbnail cache should evict the least recently used item (LRU). The app's `internal/work/cache.go` uses a byte-capped LRU; this lab uses FIFO items so the eviction is visible. Start with FIFO; the important part is the cap.
 
 `len(c.data)` is the item count. For images, count bytes, not items. A 4,000-pixel PNG and a 100-byte icon are not equal.
 

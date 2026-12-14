@@ -47,6 +47,8 @@ a window titled MihonGo opens
 
 The terminal may print log lines. The window is the proof. If the window does not open, read the first red line in the terminal; it names the missing library or the bad path.
 
+The course app has its own entry point in `cmd/yomu/main.go`. After the clone builds, compare the two commands: each starts the program and hands the work to packages. The original's command is `cmd/mihongo`; the reference app's entry point is `cmd/yomu/main.go`.
+
 ## Your turn
 
 Stop after each check before you move on.

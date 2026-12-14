@@ -4,6 +4,8 @@
 
 A **slice** is an ordered list of values of one type. A **loop** visits every item in the list. A reader needs both: a chapter list, a page list, a list of search results.
 
+The app's `internal/library/store.go` returns slices of series, chapters and progress.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -92,9 +94,9 @@ for _, title := range chapters {
 
 ## Your turn
 
-1. Add a fourth chapter to `chapters`.
-2. Print the last chapter with `chapters[len(chapters)-1]`.
-3. Change the loop to print only the title, without the number.
+1. Add a fourth chapter called `Afterword` to `chapters`. **Check:** `len(chapters)` prints `4`.
+2. Print the last chapter with `chapters[len(chapters)-1]`. **Check:** the output includes `Afterword`.
+3. Change the loop to print only the title, without the number. **Check:** the loop prints four titles and no `1.` or `2.` prefix.
 
 The last item is at `len-1` because the first index is `0`.
 

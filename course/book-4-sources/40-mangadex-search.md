@@ -96,7 +96,7 @@ func main() {
 }
 ```
 
-The DTOs are private to the source package. The `json` tags match the API. The `Series` type is the app's shape.
+The DTOs are private to the source package. A **DTO** (data transfer object) is a struct that matches the API's JSON; it is not the app's `domain.Series`. The `convert` function does that translation. The `json` tags match the API, and the `Series` type is the app's shape.
 
 `title.en` is a map because MangaDex can return many languages. Choose one language in the source; do not pass the map to the UI.
 

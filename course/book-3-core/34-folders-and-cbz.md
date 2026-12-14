@@ -7,7 +7,7 @@
 
 A local chapter has two shapes: a folder of images, or a ZIP file with a `.cbz` name. Both give an ordered list of page names. The order is natural, so `2.jpg` comes before `10.jpg`.
 
-This program scans a folder and a CBZ it creates in a temporary folder. In the app, the code goes in `internal/formats/formats.go` and `internal/formats/formats.go`.
+This program scans a folder and a CBZ it creates in a temporary folder. In the app, the code goes in `internal/formats/formats.go`; the `PageRef` it returns is in `internal/domain/domain.go`.
 
 ```go
 package main
@@ -106,7 +106,7 @@ func main() {
 }
 ```
 
-`ReadDir` returns names in file order, not page order. `scanFolder` filters images and sorts by the number in the name. `zip.OpenReader` reads the central directory without extracting every file. `filepath.Base` removes any folder inside the archive.
+`ReadDir` returns names in file order, not page order. `scanFolder` filters images and sorts by the number in the name. `zip.OpenReader` reads the central directory without extracting every file. `filepath.Base` removes any folder inside the archive. Files that start with `._` are macOS metadata, not pages; the next task filters them.
 
 ## Run this
 

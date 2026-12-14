@@ -8,7 +8,7 @@ Scanning 1,000 folders with 1,000 goroutines is not fast. It is a memory spike a
 
 ## Type this
 
-This is a complete program. Two workers take six jobs and return their squares. The results are sorted before printing, so the output is stable. In the app, this goes in `internal/formats/formats.go`.
+This is a complete program. Two workers take six jobs and return their squares. The results are sorted before printing, so the output is stable. In the app, this goes in `internal/work/pool.go`. The lab squares numbers so the result is visible; the app pool runs a function over real work.
 
 ```go
 package main

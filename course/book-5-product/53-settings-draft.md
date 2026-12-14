@@ -80,7 +80,7 @@ after cancel: dark rtl 120
 
 ## Your turn
 
-Keep the saved config and the draft separate.
+Keep the saved config and the draft separate. `Validate` checks the draft before it becomes Current; it does not save it.
 
 1. Give the screen a `Current` config and a separate `Draft` copy. **Check:** changing a draft field does not change `Current`.
 2. Add `Cancel`. It copies `Current` back into `Draft`. **Check:** change the theme, press Cancel, and the old theme returns.

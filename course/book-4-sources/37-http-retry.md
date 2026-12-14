@@ -103,7 +103,7 @@ func main() {
 }
 ```
 
-`retries` is the number of **extra** tries. With `3`, the loop can run four times. The example succeeds on the third request, at index `2`.
+`retries` is the number of **extra** tries. With `3`, the loop can run four times. The example succeeds on the third request, at index `2`. The app's `internal/httpclient/client.go` receives a context from its caller; this lab creates one so the deadline is visible.
 
 `NewRequestWithContext` attaches the context to the request. If the caller cancels, the request stops.
 

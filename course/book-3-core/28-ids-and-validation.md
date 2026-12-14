@@ -7,7 +7,7 @@
 
 An ID must survive a restart and must not change when a title changes. A local series gets a hash of its absolute folder path. A remote series gets the source ID and the source's ID.
 
-This program defines IDs, validation and one fixed date. In the app, the code goes in `internal/domain/domain.go` and `internal/domain/domain.go`.
+This program defines IDs, validation and one fixed date. In the app, the code goes in `internal/domain/domain.go`; the tests go in `internal/domain/domain_test.go`.
 
 ```go
 package main
@@ -86,6 +86,8 @@ func main() {
 ```
 
 The hash is an **ID**, not a security feature. `filepath.Clean` makes `/books/Blue Hour/` and `/books/Blue Hour` the same path. `ToSlash` makes a Windows path stable on macOS.
+
+A **sort key** is a number used only for ordering. Keep the chapter number as text too; `12.5` and `Extra` need different labels even when only one has a number.
 
 ## Run this
 

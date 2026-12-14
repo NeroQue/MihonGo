@@ -4,6 +4,8 @@
 
 A list of titles is not enough. A chapter has a number, a title and a page count. A **struct** groups named values into one record.
 
+The app's `Series` and `Chapter` structs live in `internal/domain/domain.go`.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -107,9 +109,9 @@ This prints `0 true 0`. Every field gets its zero value. That is useful, but an 
 
 ## Your turn
 
-1. Add a field called `Read` of type `bool` to `Chapter`.
-2. Set `Read: false` on the first chapter and `Read: true` on the third.
-3. Print each chapter's read state in the loop.
+1. Add a field called `Read` of type `bool` to `Chapter`. **Check:** `go build` succeeds with the new field.
+2. Set `Read: false` on the first chapter and `Read: true` on the third, then print `first.Read` and `third.Read`. **Check:** the output is `false true`.
+3. Print each chapter's read state in the loop. **Check:** the first printed line contains `false` and the third contains `true`.
 
 The field order in the loop output is your choice.
 

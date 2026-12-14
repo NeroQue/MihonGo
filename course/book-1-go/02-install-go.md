@@ -94,13 +94,15 @@ example.com/yomu
 
 It is a placeholder. The Go tool does not download it. It only needs a unique name. If you later publish the code, use a path you own, such as `github.com/yourname/yomu`.
 
+The Go toolchain you install builds the reference app at `cmd/yomu/main.go`.
+
 ## Your turn
 
-1. Run `go version` in a new terminal.
-2. Run `go env GOVERSION`.
-3. Run `go list -m` inside `~/code/yomu`.
+1. Run `go version` in a new terminal. **Check:** it prints `go version go1.23` or newer.
+2. Run `go env GOVERSION`. **Check:** it prints a version such as `go1.23.9`; the `go` prefix is part of the value.
+3. Run `go list -m` inside `~/code/yomu`. **Check:** it prints `example.com/yomu`, or the module path you chose.
 
-All three commands must work outside the folder too, except `go list -m`, which needs a module. If `go list -m` says `command-line-arguments` or an error, you are not in the folder with `go.mod`.
+`go version` and `go env GOVERSION` work in any folder. `go list -m` needs the folder with `go.mod`. If it says `command-line-arguments`, run `pwd` and `cd` back to `~/code/yomu`.
 
 ## Check
 

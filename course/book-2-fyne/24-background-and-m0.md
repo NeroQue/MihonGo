@@ -23,6 +23,8 @@ go func() {
 
 `fyne.Do` sends the function to the app goroutine and returns at once. `fyne.DoAndWait` waits for it. Use `Do` for a small update; use `DoAndWait` when the next line needs the result.
 
+The reference app's background work is in `internal/work/pool.go`; keep Fyne updates on the UI goroutine.
+
 ## Type this: the whole M0 file
 
 This is the shell from Lessons 19–21 with a theme, a status bar and a background load. Compare it with your pieces. Type it; do not paste.
@@ -203,14 +205,26 @@ That is the foundation for Book 3, where the hard-coded covers become your folde
 ## Your turn
 
 1. Change the status text at startup to `Ready — 6 series`.
-2. Make the slow work two seconds. Does the window still respond?
+   **Check:** the bottom bar shows that exact text before you click anything.
+2. Make the slow work two seconds.
+   **Check:** while the button says `Loading...`, click `Search`; the centre changes before the status returns to `6 covers ready`.
 3. Add a `History` nav button with a placeholder. Run it.
+   **Check:** `History` appears in the sidebar, opens its placeholder, and the status bar keeps working after you leave the library.
 
-## Check
+## Check your work
 
-1. Why can the button callback call `SetText` directly?
-2. Why does the goroutine need `fyne.Do`?
-3. What does `load.Disable()` prevent?
+- [ ] The startup status is `Ready — 6 series`.
+- [ ] The load takes about two seconds and the window responds during it.
+- [ ] `History` changes the centre content.
+- [ ] The status update still uses `fyne.Do`.
+
+## If it fails
+
+- **The window freezes for two seconds:** a widget call runs inside the goroutine. Move it into `fyne.Do`.
+- **The button stays disabled:** the `Enable` call is missing or never reached after an error.
+- **The status updates on the wrong screen:** that is allowed; the label belongs to the window, not the library screen. Check that you did not rebuild the status label on each screen change.
+- **`History` has no effect:** its callback calls `show` with a placeholder, just like `Search` and `Settings`.
+
 
 ## Checkpoint — M0
 
@@ -218,15 +232,13 @@ Tick every box:
 
 - [ ] The window opens at 1200×800, centred, titled `Yomu`.
 - [ ] The sidebar is 220 px and does not collapse.
-- [ ] `Library`, `Search` and `Settings` change the centre.
+- [ ] `Library`, `Search`, `History` and `Settings` change the centre.
 - [ ] The grid has six cards and scrolls.
 - [ ] `Load covers` disables, then enables.
-- [ ] The status bar changes from `Ready` to `Loading...` to `6 covers ready`.
+- [ ] The status starts at `Ready — 6 series`, then shows `Loading...`, then `6 covers ready`.
 - [ ] The window stays responsive during the load.
 - [ ] The accent colour appears on the load button.
-- [ ] `go build ./...` succeeds.
-- [ ] `go vet ./...` prints nothing.
-- [ ] `go fmt ./...` prints nothing.
+- [ ] `go build ./...` succeeds, `go vet ./...` prints nothing and `gofmt -l .` prints nothing.
 - [ ] No Fyne warning appears in the terminal.
 
 If every box is ticked, Book 2 is finished. Book 3 turns the hard-coded covers into a real library.

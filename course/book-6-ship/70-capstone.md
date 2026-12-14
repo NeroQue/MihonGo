@@ -5,6 +5,10 @@
 
 This is the proof. You will freeze the scope, triage the bugs, measure the app against the eight principles, give a ten-minute demo, and write what you learned.
 
+**Triage** means putting each bug in order: fix now, fix before release, or record as a known limit. **Coverage** is the share of code lines a test run executes. Neither number is useful without the method beside it.
+
+The first scorecard row inspects `internal/ui`; in the reference app that is `internal/ui/library.go` and `internal/ui/router.go`. The data behind those screens comes from `internal/library/store.go`.
+
 The capstone is not a new feature. It is the app you can defend.
 
 ## Type this
@@ -55,8 +59,8 @@ docs/v1-scope.md
 
 The demo is the proof, not a feature tour.
 
-1. Write a ten-minute script with seven stops: empty library, CBZ, RTL, webtoon, search, offline download and kill-and-resume. **Check:** the script fits the time when you read it aloud.
-2. Give the demo to one person who did not write the app. **Check:** they can name what each stop proved.
+1. Write a ten-minute script with seven stops: empty library, CBZ, right-to-left reading, webtoon, search, offline download and kill-and-resume. **Check:** the script fits the time when you read it aloud.
+2. Give the demo to one person who did not write the app. **Check:** they write one sentence for each stop in `docs/FAQ.md`, saying what that stop proved.
 3. Write down the first question you could not answer. Add it to `docs/FAQ.md`. **Check:** the note contains the question and what you checked.
 4. Fix the gap or write the limitation, without adding a feature to hide it. **Check:** the next demo can answer the question or state the limit plainly.
 

@@ -53,11 +53,18 @@ func load(path string) ([]byte, error) {
 	if err == nil && json.Valid(data) {
 		return data, nil
 	}
-	backup, bakErr := os.ReadFile(path + ".bak")
-	if bakErr != nil {
-		return nil, fmt.Errorf("main: %v; backup: %w", err, bakErr)
+	mainErr := err
+	if mainErr == nil {
+		mainErr = fmt.Errorf("invalid JSON")
 	}
-	return backup, nil
+	backup, bakErr := os.ReadFile(path + ".bak")
+	if bakErr == nil && json.Valid(backup) {
+		return backup, nil
+	}
+	if bakErr == nil {
+		bakErr = fmt.Errorf("invalid JSON")
+	}
+	return nil, fmt.Errorf("main: %v; backup: %v", mainErr, bakErr)
 }
 
 func main() {

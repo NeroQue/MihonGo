@@ -2,7 +2,9 @@
 
 **Time:** 45 minutes.
 
-A library is a grid of covers. The grid must wrap when the window is narrow, and scroll when it is short. Fyne has two containers for that: `GridWrap` and `VScroll`.
+A library is a grid of covers. The grid must wrap when the window is narrow, and scroll when it is short. `GridWrap` places fixed-size cells and starts a new row when the next cell does not fit. `VScroll` gives a tall child a viewport and a vertical scroll bar. Fyne has both containers built in.
+
+The reference app supplies rows from `internal/ui/library.go`; the Fyne grid draws them.
 
 ## Type this
 
@@ -96,16 +98,25 @@ A real cover is an image. Lesson 22 replaces the rectangle with one.
 ## Your turn
 
 1. Add two more covers to the slice.
+   **Check:** the grid shows eight cards, and the two new titles are the last two in reading order.
 2. Change the cell size to `240, 300`.
-3. Run it. Does the grid still fit two columns at 900 px? Try three.
+   **Check:** each card is wider and taller, and the grid shows fewer columns at the same 900 px window width.
+3. Run it and make the window narrow and short.
+   **Check:** when three cells no longer fit, the third card moves to the next row; when the grid is taller than the window, a scroll bar appears.
 
-The cell size is a choice. A cover is usually taller than it is wide. Keep the ratio close to 3:4.
+## Check your work
 
-## Check
+- [ ] The slice has eight covers.
+- [ ] The cell size is `240, 300`.
+- [ ] The grid wraps instead of clipping at the right edge.
+- [ ] The vertical scroll bar appears only when the grid is taller than the window.
 
-1. What does `GridWrap` do when the window gets narrow?
-2. Why does the grid need `VScroll`?
-3. Why does the rectangle need `SetMinSize`?
+## If it fails
+
+- **The last cards are cut off:** the grid is not inside `NewVScroll`.
+- **The grid stretches the cards:** you used a layout that expands children; `GridWrap` keeps the cell size fixed.
+- **Only one column appears:** the window is narrower than one cell plus its padding. Widen it or reduce the cell width.
+- **The scroll bar never appears:** the grid is being squeezed to the viewport height instead of keeping its natural height.
 
 ## Next
 

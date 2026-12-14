@@ -92,14 +92,16 @@ If `mkdir` says the folder already exists, that is fine. Use `cd` to enter it.
 
 Every command in this course runs in a folder. `go run .` compiles the Go files in the folder you are in. If you are in the wrong folder, Go cannot find your code. When something says `cannot find main module` or `no Go files`, run `pwd` and `ls` first.
 
+The app you will build starts at `cmd/yomu/main.go`; you will run it from this same terminal.
+
 ## Your turn
 
-1. Go back to your home folder with `cd ~`.
-2. List the folders with `ls`.
-3. Go to `code/yomu` with `cd code/yomu`.
-4. Run `pwd`.
+1. Go back to your home folder with `cd ~`. **Check:** `pwd` prints your home folder.
+2. List the folders with `ls`. **Check:** `ls` shows `code`, or another folder you recognize.
+3. Go to `code/yomu` with `cd code/yomu`. **Check:** `pwd` ends in `code/yomu`.
+4. Run `pwd`. **Check:** the line is an absolute path ending in `code/yomu`.
 
-The last line must end in `code/yomu`. If it does not, use `cd` again.
+If a check fails, run `cd` again before you move on.
 
 ## Check
 

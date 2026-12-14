@@ -5,7 +5,7 @@
 
 A report answers four questions: how many pages, how many minutes, which days, and how many days in a row. It uses one window: the last 30 days.
 
-The window ends today. Put every event into a UTC date. UTC matters because two computers must get the same streak.
+The window ends today. Put every event into a UTC date. UTC is the common clock used by servers and tests; it has no daylight-saving jump. Two computers must get the same streak.
 
 ## Type this
 
@@ -75,6 +75,8 @@ The streak starts today when today has an event. When today is empty, it starts 
 
 A session with no pages and no seconds is not activity, so skip it. A session with time but no page turn still counts as reading.
 
+A `SeriesSummary` is one row for one series: its pages, seconds, distinct chapter count and last read time. It is not a widget. The report holds these rows in a slice after the day totals.
+
 ## Run this
 
 ```bash
@@ -100,7 +102,7 @@ Build the report in small pieces. Each piece has a test before you add the next 
 7. Test an empty report, a three-day streak, a gap, a yesterday-only streak, both window edges, a future event and a series with no title. **Check:** run `go test ./internal/stats`; all cases pass.
 8. Add a test with empty IDs and negative counts. **Check:** those events do not change totals, series or streak.
 
-Inject `now` in every test. Do not call `time.Now` inside `Compute`; the caller passes the clock. Keep the window length in one constant, not in three places.
+`ReadingReport` in `internal/library/store.go` passes the saved events and series into `Compute`; it does not compute a second report. Inject `now` in every test. Do not call `time.Now` inside `Compute`; the caller passes the clock. Keep the window length in one constant, not in three places.
 
 ## Check your work
 

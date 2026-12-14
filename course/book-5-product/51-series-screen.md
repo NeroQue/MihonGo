@@ -5,7 +5,7 @@
 
 ## Type this
 
-One screen shows a local series and an online series. The state is the same. Only the actions differ.
+One screen shows a local series and an online series. The state is the same. Only the actions differ. An **action** is one thing the reader can choose, such as Read or Download.
 
 In the app, this is `internal/ui/series.go`.
 
@@ -98,19 +98,19 @@ Test the two kinds of series and the two actions separately.
 
 1. Build the chapter rows from `State.Chapters`. Each row shows the chapter label and page count. **Check:** a series with two chapters shows two rows in number order.
 2. Build the action list from `State.Series.Remote`. A local series shows only Read; a remote series shows Read and Download. **Check:** the local screen prints `[Read]`, and the remote screen prints `[Read Download]`.
-3. Wire Read to the reader route. Pass the chapter ID and the saved page. **Check:** a chapter with saved page 4 opens at page 4, not page 0.
+3. Wire Read to the reader route. Pass the chapter ID and page 0 for now; Lesson 57 adds the saved page. **Check:** the reader opens the chapter at page 0, not at an empty screen.
 4. Wire Download to the queue only. It must not fetch a page in the button callback. **Check:** the button changes the job state to queued, and the window stays responsive.
 
 ## Check your work
 
 - [ ] Chapter rows come from the state, not from a hard-coded list.
 - [ ] A local series has no Download action.
-- [ ] Read opens at the saved page.
+- [ ] Read opens at page 0 for now; Lesson 57 adds the saved page.
 - [ ] Download queues work and does not block the UI.
 
 ## If it fails
 
 - **A local series shows Download:** check the `Remote` flag before you append the action; an empty origin is local.
-- **Read always starts at page 0:** pass the saved progress into the reader route, and check the chapter ID matches.
+- **Read opens no chapter:** pass the chapter ID and page 0 into the reader route. Lesson 57 adds saved progress later.
 - **Download freezes the window:** the callback is doing the network work. Put the page fetches in a worker and send progress back.
 - **The chapter order is wrong:** sort by the numeric sort key, not by the title string.

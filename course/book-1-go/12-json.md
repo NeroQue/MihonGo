@@ -4,6 +4,8 @@
 
 A text file with a label is easy to read but hard to load back into a struct. **JSON** is a text format for data. Go can turn a struct into JSON and JSON back into a struct.
 
+The app's JSON boundary is in `internal/library/store.go`; it converts file records to domain values there.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -109,10 +111,10 @@ A wrong field type also fails. Change `"pages": 20` to `"pages": "twenty"`. The 
 
 ## Your turn
 
-1. Add an `Author string` field with the tag `json:"author"`.
-2. Set it to `"A. Writer"`.
-3. Write and load the file again.
-4. Check that the new key appears in `chapter.json`.
+1. Add an `Author string` field with the tag `json:"author"`. **Check:** `go build` succeeds and the tag is on the field.
+2. Set it to `"A. Writer"` and print `ch.Author`. **Check:** the program prints `A. Writer`.
+3. Write and load the file again. **Check:** the loaded line still prints `Arrival (20 pages)`.
+4. Check that the new key appears in `chapter.json`. **Check:** `cat chapter.json` shows the `author` key and its value.
 
 ## Check
 

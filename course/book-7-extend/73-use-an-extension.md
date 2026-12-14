@@ -3,9 +3,9 @@
 **Time:** 75 min
 **Builds on:** [Lesson 72 — The repository index](72-repository-index.md), [Lesson 39 — The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 41 — MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: an installed manifest, the source contract and the chapter feed.
 
-An installed extension is one more source. The app does not care that a manifest described it. It calls `Search` and `Chapters` through the same interface as MangaDex.
+An installed extension is one more source. The app does not care that a manifest described it. It calls `Search` and `Chapters` through the same interface as MangaDex. This lesson turns the endpoint strings into those calls and uses fixed JSON, so it needs no network. The page URLs are next.
 
-This lesson turns the endpoint strings into those two calls. It runs on fixed JSON, so it works without a network. The page URLs are the next lesson.
+In the app, this adapter is `internal/extensions/source.go`. It satisfies the same `sources.Source` contract as `internal/sources/source.go`, and `internal/extensions/manager.go` registers it at startup.
 
 ## Type this
 
@@ -222,7 +222,7 @@ func main() {
 }
 ```
 
-The manifest uses `{query}`, `{page}` and `{id}`. The source fills them. The app owns the names of the JSON fields; the extension only supplies the URLs. That is why a manifest is safe to install from a repository: it cannot run code.
+The manifest uses `{query}`, `{page}` and `{id}`. The source fills them. `url.QueryEscape` makes a search value safe for a query string; `url.PathEscape` makes one value safe as a path segment. The app owns the names of the JSON fields; the extension only supplies the URLs. That is why a manifest is safe to install from a repository: it cannot run code.
 
 ## Run this
 
@@ -239,9 +239,9 @@ chapters: 2
 
 ## Your turn
 
-Test the adapter before you put it in the registry.
+Test the adapter before you put it in the registry. `Series` fetches one record by ID with the same helpers; `Search` and `Chapters` return pages.
 
-1. Implement `Search`, `Series` and `Chapters` on the extension source. **Check:** one happy-path `httptest` server returns the expected titles and chapter numbers.
+1. Implement `Search`, `Series` and `Chapters` on the extension source. **Check:** one happy-path `httptest` server returns the expected series title and chapter numbers.
 2. Prefix every remote ID with the extension ID. Reject an ID that belongs to another source. **Check:** the returned ID is `example:42`, and a foreign ID returns an error.
 3. Add a 500-response test for each endpoint. **Check:** each call returns an error and no partial result.
 4. Register every installed extension at startup, and keep writes in the app. **Check:** an installed source appears once, and the adapter returns only data and URLs.

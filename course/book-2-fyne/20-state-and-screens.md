@@ -2,7 +2,9 @@
 
 **Time:** 40 minutes.
 
-An app has more than one screen. You need a place to keep the current screen and a function that swaps it. You do not need a router library for three screens.
+An app has more than one screen. You need a place to keep the current screen and a function that swaps it. A **canvas object** is anything Fyne can draw: a label, a button or a container. A **closure** is a function that keeps a variable from the function around it. You do not need a router library for three screens.
+
+The reference app keeps the current screen route in `internal/ui/router.go`.
 
 ## Type this
 
@@ -101,15 +103,26 @@ This keeps the layout code out of `main`. In Book 3, each screen gets its own fi
 
 ## Your turn
 
-1. Add a fourth button, `History`, between Search and Settings.
+1. Add a fourth button, `History`, between `Search` and `Settings`.
+   **Check:** the sidebar order is `Library`, `Search`, `History`, `Settings`.
 2. Its placeholder says `History arrives in Book 5.`
+   **Check:** clicking `History` shows that exact text in the centre.
 3. Run it and click all four buttons.
+   **Check:** each click replaces the old screen; `Library` returns to `Your series appear here.` and no old text remains below it.
 
-## Check
+## Check your work
 
-1. Why keep `content` outside the `show` function?
-2. What does `Refresh` do?
-3. Where does the button callback run?
+- [ ] `content` is created once, outside `show`.
+- [ ] `show` removes the old screen before it adds the new one.
+- [ ] `History` is between `Search` and `Settings`.
+- [ ] Every button uses the same `show` function.
+
+## If it fails
+
+- **The centre goes blank:** you forgot `content.Refresh()` after `Add`.
+- **Screens pile up:** `show` adds without `RemoveAll`; the new screen sits on top of the old one.
+- **The order is wrong:** the `VBox` arguments run top to bottom. Move the History button between the other two.
+- **A closure captures the wrong text:** give each button its own `show(placeholder(...))` call.
 
 ## Next
 

@@ -45,7 +45,7 @@ The first 100 lookups miss. The next 900 hit. That is a **hit rate** of 90%.
 
 `operations`, `hits` and `misses` are counts, not timings. They are stable on every machine. Start with counts; add timings only when you name the machine.
 
-In the app, add a benchmark for the cache, then run it:
+A **benchmark** is a test function named `Benchmark...` that runs code many times and reports the time and memory per operation. In the app, add a benchmark for the cache, then run it:
 
 ```bash
 go test -bench . -benchmem ./internal/work

@@ -151,6 +151,8 @@ func main() {
 
 `PutSeries` validates at the boundary. `PutChapter` replaces by ID, so a rescan does not duplicate. `Chapters` sorts `1, 2, 10`, not `1, 10, 2`. `Save` takes the read lock and encodes a snapshot.
 
+The lab returns the encoded bytes so you can see the size. The app's `internal/library/store.go` writes those bytes to disk atomically and returns an error.
+
 ## Run this
 
 ```bash
@@ -182,7 +184,7 @@ save error: <nil> bytes: true
 
 ## If it fails
 
-- **A chapter remains:** delete `s.chapters[string(id)]`, not only the series record.
+- **A chapter remains:** delete `s.chapters[id]`, not only the series record.
 - **A progress record remains:** delete the same key from the progress map.
 - **The wrong series disappears:** compare `series.ID` with `id`; do not delete by title.
 - **Delete panics on a missing ID:** `delete` is safe on a missing key; check for a nil map created outside `NewStore`.

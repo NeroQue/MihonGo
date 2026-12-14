@@ -5,7 +5,9 @@
 
 ## Type this
 
-The screen keeps every series in `All`. A pure function makes `Shown` from `All` plus the query, filter and sort.
+The screen keeps every series in `All`. A pure function makes `Shown` from `All` plus the query, filter and sort. A **filter** removes items that do not match. A **sort** changes their order. `slices.SortFunc` compares two items and returns a negative, zero or positive number.
+
+A **finished flag** is a yes/no value that says the reader reached the end. It is separate from the unread count. `Origin` says whether a series is local or remote. A zero `LastRead` time means the series was never read; keep it last.
 
 In the app, this is `internal/ui/library.go`.
 
@@ -120,7 +122,7 @@ Add one rule and one test before you add the next rule.
 
 1. Add `FilterOnline` to the app filter. It keeps only remote series. **Check:** a list with one local and one remote series returns the remote series and no error.
 2. Add `SortLastRead`. Sort newest first. **Check:** three fixed dates print newest, middle, oldest. A zero time goes last.
-3. Make the unread filter use the finished flag as well as the count. **Check:** a finished series with `Unread: 1` does not appear in the unread list.
+3. Make the unread filter use the finished flag as well as the count. Add the flag to the series row used by `Apply`, or pass a progress map into the filter; keep one source of truth. **Check:** a finished series with `Unread: 1` does not appear in the unread list.
 4. Add table cases for an empty query, a lower-case query and a query with a leading space. **Check:** `"  Blue "` finds `Blue Hour`, and an empty query returns every series.
 
 ## Check your work

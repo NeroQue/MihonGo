@@ -12,13 +12,17 @@ This is a complete lab program. In the app, the same query goes in `internal/ui/
 ```go
 package main
 
-import "fmt"
+import (
+	"fmt"
+	"time"
+)
 
 type SeriesID string
 
 type Series struct {
-	ID    SeriesID
-	Title string
+	ID      SeriesID
+	Title   string
+	AddedAt time.Time
 }
 
 type Chapter struct {
@@ -31,6 +35,7 @@ type Progress struct {
 	SeriesID SeriesID
 	Page     int
 	Total    int
+	Finished bool
 }
 
 type Store struct {
@@ -65,13 +70,13 @@ func (s *Store) Add(v Series, chapters []Chapter, p Progress) {
 
 func main() {
 	s := &Store{chapters: map[SeriesID][]Chapter{}, progress: map[SeriesID]Progress{}}
-	blue := Series{ID: "local:blue", Title: "Blue Hour"}
-	green := Series{ID: "local:green", Title: "Green Road"}
+	blue := Series{ID: "local:blue", Title: "Blue Hour", AddedAt: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)}
+	green := Series{ID: "local:green", Title: "Green Road", AddedAt: time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)}
 	s.Add(blue, []Chapter{
 		{ID: "b1", SeriesID: blue.ID, Number: "1"},
 		{ID: "b2", SeriesID: blue.ID, Number: "2"},
 	}, Progress{SeriesID: blue.ID, Page: 10, Total: 20})
-	s.Add(green, []Chapter{{ID: "g1", SeriesID: green.ID, Number: "1"}}, Progress{})
+	s.Add(green, []Chapter{{ID: "g1", SeriesID: green.ID, Number: "1"}}, Progress{SeriesID: green.ID, Finished: true})
 
 	for _, row := range s.Rows() {
 		fmt.Println(row)
@@ -98,8 +103,8 @@ Green Road — 1 chapter — 0%
 
 Keep each change small enough to test alone.
 
-1. Add `Continue() (Series, Progress, bool)`. It returns the unfinished series with the highest page count. If two have the same page count, choose the newest `AddedAt`. Return `false` when every series is finished. **Check:** a test with one finished and one unfinished series returns the unfinished one; a test with all finished returns `false`.
-2. Add a `Filter` type with `All`, `Local`, `Remote` and `Unread`. Change `Rows` to take the filter. **Check:** one test per value returns the expected count.
+1. Add `Continue() (Series, Progress, bool)`. It returns the unfinished series with the highest page number. If two have the same page number, choose the newest `AddedAt`. Return `false` when every series is finished. **Check:** a test with one finished and one unfinished series returns the unfinished one; a test with all finished returns `false`.
+2. Add a `Filter` type with `All`, `Local`, `Remote` and `Unread`. `Unread` means no reading progress yet. Change `Rows` to take the filter. **Check:** one test per value returns the expected count.
 3. Add a title query. Compare lower-case titles, and return the full list for an empty query. **Check:** `blue` finds `Blue Hour`; `zzz` returns no rows.
 4. In `internal/ui/library.go`, connect `app.Library`, `library.Store` and `cover.Provider`. Build rows or cards from the store; do not copy the series into a second slice. **Check:** the window shows the same count as `Store.Series()`.
 5. This is **M1**. Run the window. Add one local folder, restart, and check that the cover and chapter list are still there. **Check:** after the restart the folder is still present and opens to its chapters.

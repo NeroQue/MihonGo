@@ -4,6 +4,8 @@
 
 A **method** is a function that belongs to a type. It has a **receiver**: the value it works on. `ch.Label()` reads like a sentence, and the label code stays with the chapter.
 
+The app's `Card` methods, such as `Lines`, live in `internal/ui/card.go`.
+
 ## Type this
 
 Replace `main.go` with this:
@@ -102,9 +104,9 @@ A function `label(ch)` also works. The method is better here because the label i
 
 ## Your turn
 
-1. Add a method `PagesLeft(read int) int` that returns `c.Pages - read`.
-2. Call it for the second chapter with `read = 10`. The result should be `8`.
-3. Add a method `IsRead() bool`? It needs a field. Add `Read bool` to the struct and return it.
+1. Add a method `PagesLeft(read int) int` that returns `c.Pages - read`. **Check:** `go build` succeeds and the method has a `Chapter` receiver.
+2. Call it for the second chapter with `read = 10` and print the result. **Check:** the output includes `8`.
+3. Add `Read bool` to the struct and a method `IsRead() bool` that returns it. **Check:** a chapter with `Read: true` prints `true`, and an unset chapter prints `false`.
 
 ## Check
 

@@ -5,7 +5,7 @@
 
 ## Type this
 
-A killed download leaves some pages. The next run skips them. The chapter is complete only when every page is there.
+A killed download leaves some pages. The next run skips them. The chapter is complete only when every page is there. A **folder source** reads pages from the download folder; it is the offline path, not a network request.
 
 In the app, this is `internal/downloads/manager.go`.
 

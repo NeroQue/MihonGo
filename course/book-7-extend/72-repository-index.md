@@ -58,7 +58,7 @@ func (i Index) Validate() error {
 			return fmt.Errorf("bad or repeated id %q", e.ID)
 		}
 		seen[e.ID] = true
-		if e.Name == "" || e.Version == "" {
+		if e.Name == "" || !versionPattern.MatchString(e.Version) {
 			return fmt.Errorf("entry %s is incomplete", e.ID)
 		}
 		u, err := url.Parse(e.ManifestURL)
@@ -214,8 +214,10 @@ source: Example Source
 
 One layer, one test.
 
+`httptest` is a Go package that starts a small local HTTP server for a test. The server returns the body you choose, and `defer srv.Close()` stops it. An **atomic** save writes a temporary file in the same folder, flushes it, then renames it over the old file; a reader never sees a half-written store.
+
 1. Add a fetcher with a 2 MiB body cap and a non-200 error. Test both with `httptest`. **Check:** the oversized and failed responses return errors before JSON decoding.
-2. Fetch and validate the index: version 1, unique IDs, names, three-part versions and http/https manifest URLs. **Check:** a repeated ID and a `file:` URL fail.
+2. Fetch and validate the index: version 1, unique IDs, names, three-part versions and http/https manifest URLs. **Check:** a repeated ID, a missing version part and a `file:` URL all fail.
 3. Fetch one manifest. Validate it, then compare its ID and version with the index entry. **Check:** a mismatch fails before the store changes.
 4. Add a store with `Add`, `Remove`, `List` and atomic `Save`. **Check:** a reload keeps the installed list and a duplicate ID does not appear twice.
 5. Put the repository, store and registry behind `Manager`, then wire the index and installed list into `internal/ui/settings.go`. **Check:** install and remove survive a reopen, and the buttons call the manager, not the store.

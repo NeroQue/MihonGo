@@ -78,7 +78,9 @@ func main() {
 }
 ```
 
-`Page[T]` is generic. The caller fills `T` with `Series`. A chapter list uses the same type with `Chapter`.
+`Page[T]` is generic. The `[T any]` part is a type parameter: the caller fills `T` with `Series`, and a chapter list uses the same type with `Chapter`.
+
+The app's `internal/sources/source.go` has five methods: `Info`, `Search`, `Series`, `Chapters` and `Pages`. This lesson adds `Chapters` to the small lab; the other methods follow the same pattern.
 
 `ctx` is the first parameter. If the user leaves the search screen, the call can stop.
 

@@ -132,7 +132,7 @@ PASS: 6 table cases, 2 fake checks
 Let the test tell you what the parser does.
 
 1. Read the existing table and its failure message. Add a case named `Chapter 12` with the result you believe is correct. **Check:** the new case runs and reports a clear `got` and `want` value.
-2. Run the lab. If it fails, read the first mismatch before you edit the parser. **Check:** you can say whether the prefix should be ignored or rejected.
+2. Run the lab. If it fails, read the first mismatch before you edit the parser. **Check:** the lab prints a `FAIL` line with both `got` and `want`, or a `PASS` line when your expected value matches the current parser.
 3. Make the smallest parser change that satisfies the case. Run the lab again. **Check:** every existing case still passes.
 4. Copy the case into the app test in `internal/domain/domain_test.go`, run `go test ./internal/domain`, then fix the app parser. **Check:** the app test fails before the fix and passes after it.
 

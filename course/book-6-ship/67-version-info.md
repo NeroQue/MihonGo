@@ -5,7 +5,7 @@
 
 A **version** is a promise. `MAJOR.MINOR.PATCH` tells a user what changed. A **build info** value tells you which commit and date produced the binary. Put both in one place, not in three files.
 
-The linker can write a string into a package variable at build time with `-X`. The variable must be a `var`, not a `const`.
+The **linker** is the last build step: it joins compiled packages into the binary. It can write a string into a package variable at build time with `-X`. The variable must be a `var`, not a `const`.
 
 ## Type this
 

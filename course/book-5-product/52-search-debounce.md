@@ -69,7 +69,7 @@ query: moo
 
 ## Your turn
 
-A debounce is a timer plus a rule for old results.
+A debounce is a timer plus a rule for old results. A **generation number** is a counter that goes up on every keystroke; a callback may apply its result only when its number is still the newest.
 
 1. Add a `time.Timer` with a 300 ms delay in `internal/ui/search.go`. On every keystroke, stop the old timer before you start the new one. **Check:** typing eight characters fast writes one request line, not eight.
 2. Add a generation number. Increase it on every keystroke and capture it in the timer callback. Apply a result only when its generation is still current. **Check:** an old callback cannot replace the newest results, even when it finishes last.

@@ -5,7 +5,7 @@
 
 ## Type this
 
-Every input becomes one action. One function applies the action and clamps the result.
+Every input becomes one action. One function applies the action and clamps the result. **Clamp** means keep a value inside a minimum and a maximum.
 
 In the app, this is `internal/reader/input.go`.
 

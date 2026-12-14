@@ -12,6 +12,8 @@ In `~/code/yomu`:
 mkdir library
 ```
 
+The app's `cmd/yomu/main.go` imports its packages; `internal/library/store.go` is one of them.
+
 ## Type this: the library package
 
 Make `library/library.go`:
@@ -38,7 +40,7 @@ The first line is `package library`, not `package main`. A folder has one packag
 
 Replace `main.go` with this:
 
-```text
+```go
 package main
 
 import (
@@ -117,9 +119,9 @@ If `library` imports `main`, Go stops with `import cycle not allowed`. That is a
 
 ## Your turn
 
-1. Add a `Series` struct to `library/library.go` with `Title string` and `Chapters []Chapter`.
-2. Add a method `Count() int` that returns the number of chapters.
-3. In `main`, make a `library.Series` with two chapters and print its `Count`.
+1. Add a `Series` struct to `library/library.go` with `Title string` and `Chapters []Chapter`. **Check:** `go build ./...` succeeds.
+2. Add a method `Count() int` that returns the number of chapters. **Check:** `go build ./...` succeeds and `Count` returns `len(s.Chapters)`.
+3. In `main`, make a `library.Series` with two chapters and print its `Count`. **Check:** `go run .` prints `2` after the chapter label.
 
 You now have a package with two types and two methods.
 

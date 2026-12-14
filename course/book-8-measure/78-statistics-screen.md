@@ -140,12 +140,12 @@ theme: dark
 Stop after each number and make the program print the new result.
 
 1. Add `internal/ui/stats.go`. Give `StatsScreen` a `Report` and a `Theme`. Do not put a Fyne widget in this file. **Check:** `go build ./internal/ui` passes and the file has no Fyne import.
-2. Add `SetTheme(name string)`. It must call `ThemeByName`. An unknown name must fall back to light. **Check:** a test with `SetTheme("nonsense")` gets the light theme.
+2. Add `SetTheme(name string)`. It must call `ThemeByName` from `internal/ui/theme.go`. An unknown name must fall back to light. **Check:** a test with `SetTheme("nonsense")` gets the light theme.
 3. Add `Summary()`. Use pages, rounded minutes and the streak. Test the empty report first. **Check:** an empty report prints `0 pages · 0 min · 0-day streak`.
 4. Add `DailyRows(limit int)`. Start at the last day and move backward. Skip only days with no pages and no seconds; a timed session still produced a row. Stop at the limit. Return no rows for a zero or negative limit. **Check:** the newest day is first, and a timed-only day still appears.
 5. Add `SeriesRows(limit int)`. Show pages, minutes and the chapter count. Use the singular `chapter` for one. Guard the limit the same way. **Check:** a one-chapter series prints `1 chapter`, not `1 chapters`.
 6. Write one test for an unknown theme, one for an empty report and one for a negative limit. Run `go test ./internal/ui`. **Check:** all three tests pass.
-7. In the Fyne view, put the summary above a short list. Use the title size for the summary and the metadata size for the rows. Do not draw a chart yet; a chart without a clear question is noise. **Check:** the empty state shows the zero summary, not a blank panel.
+7. Keep the Fyne view outside `internal/ui/stats.go`. If you have a window from Book 5, put `Summary` above `DailyRows(3)`. The model stays testable without a display; do not draw a chart yet, because a chart without a clear question is noise. **Check:** the model still builds without Fyne, and your window shows the zero summary for an empty report.
 
 ## Check your work
 

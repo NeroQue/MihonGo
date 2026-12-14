@@ -72,7 +72,7 @@ func (r *Registry) List() []SourceInfo {
 	for _, s := range r.byID {
 		out = append(out, s.Info())
 	}
-	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out
 }
 
@@ -96,9 +96,11 @@ func main() {
 }
 ```
 
-`Add` is explicit. A reader of `main` can see every source. Delete the line and the source is gone at compile time, not at runtime.
+`Add` is explicit. A reader of `main` can see every source. Delete the line and the source is gone at compile time, not at runtime. The app's registry in `internal/sources/source.go` returns an error for a nil source or a duplicate ID; the lab keeps the list and the error path small.
 
-`List` sorts by ID. A map has no order; the UI needs one.
+`List` sorts by display name. A map has no order; the UI needs a stable one. The app registry keeps a slice and uses the same name order.
+
+`init()` is not used here. An `init` function runs automatically when a package loads; registration would then be hidden from the reader.
 
 Comick can answer with a block page. That is `ErrBlocked`, not a panic and not an empty result. The UI can tell the user which source is unavailable.
 
@@ -120,20 +122,20 @@ comick: blocked by the source
 
 The registry is the only place that should know the source list.
 
-1. Add a third fake source with ID `local`, name `Local` and one series. Add it with `reg.Add`. **Check:** `List` prints three IDs in the order `comick`, `local`, `mangadex`.
+1. Add a third fake source with ID `local`, name `Local` and one series. Add it with `reg.Add`. **Check:** `List` prints three names in the order `Comick`, `Local`, `MangaDex`.
 2. Change `List` to skip a source whose `Name` is empty. Add a fourth fake with no name. **Check:** the unnamed source is absent and `local` is still present.
 3. Search the blocked Comick source again. **Check:** it still returns `ErrBlocked`, not an empty success.
 4. Add the new source in the app at the same place as the other sources. **Check:** no `init()` function registers it; the call is visible in the list.
 
 ## Check your work
 
-- [ ] The list is sorted by ID, not map order.
+- [ ] The list is sorted by display name, not map order.
 - [ ] The empty-name source is hidden.
 - [ ] The local source has a non-empty name and one result.
 - [ ] A blocked source returns an error the caller can show.
 
 ## If it fails
 
-- **The order changes between runs:** `List` returns map values directly; sort the IDs before you build the result.
+- **The order changes between runs:** `List` returns map values directly; sort by `Name` before you build the result.
 - **The local source disappears:** its `Name` is empty; set `SourceInfo{ID: "local", Name: "Local"}`.
 - **The blocked source looks healthy:** the fake returns `nil` with the error; return `nil, ErrBlocked` and check `err`.

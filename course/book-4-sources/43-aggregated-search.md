@@ -8,7 +8,7 @@ One source can fail while the other has good results. Do not throw away the good
 
 ## Type this
 
-This is a complete program. It searches two sources in order, keeps the good result, and prints the failed source. In the app, this goes in `internal/sources/source.go`.
+This is a complete program. It searches two sources in order, keeps the good result, and prints the failed source. In the app, `internal/sources/source.go` holds `Registry.Search`; it returns one merged series list plus a list of errors, removes duplicate IDs and sorts by title. The lab keeps one result per source so each error stays visible.
 
 ```go
 package main

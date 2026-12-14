@@ -8,7 +8,7 @@ A `404` is permanent. A `429` is temporary. A `503` is temporary. Your client mu
 
 ## Type this
 
-This is a complete program. It prints the retry decision for three status codes, then shows a one-token limiter refusing the second request. In the app, this goes in `internal/httpclient/client.go` and `limiter.go`.
+This is a complete program. It prints the retry decision for three status codes, then shows a one-token limiter refusing the second request. In the app, this goes in `internal/httpclient/client.go`; the retry rule and the limiter share that file.
 
 ```go
 package main
@@ -64,11 +64,11 @@ func main() {
 }
 ```
 
-`HTTPError` keeps the status as data. A caller can use `errors.As` to read it; a plain string cannot be inspected.
+`HTTPError` keeps the status as data. A caller can use `errors.As` to read it; a plain string cannot be inspected. `errors.As` walks an error chain until it finds a matching type.
 
 `retryable` is a policy, in one place. `404`, `401` and `403` return `false`.
 
-The limiter is deliberately simple: one token, one wait. The real client uses a token bucket per host. The principle is the same: wait before you send, not after the server complains.
+The limiter is deliberately simple: one token, one wait. A **token bucket** holds a small number of permits; each request spends one, and the bucket refills over time. The reference client records the last request per host and waits before the next one. The principle is the same: wait before you send, not after the server complains.
 
 ## Run this
 
