@@ -159,7 +159,7 @@ Return a message that names the value. `invalid series` tells nobody which of te
 2. Add `Chapter.SortKey() float64`. Parse `12.5` and return `-1` for `Extra` or a parse error. **Check:** `"12.5"` gives `12.5`, and `"Extra"` gives `-1`.
 3. Print both results in the lab. **Check:** the output shows the two values on separate lines.
 4. Add one table test for an empty number, a padded number and `Extra` in `internal/domain/domain_test.go`. **Check:** `go test ./internal/domain` passes, and the padded-number case fails before your fix.
-5. Add the same rules to the app domain type. **Check:** the chapter keeps its original number string, and the parsed key is a separate method result.
+5. Add the same rules to the app domain type, and extend `internal/domain/domain_test.go` to cover them. **Check:** the chapter keeps its original number string, and the parsed key is a separate method result.
 
 ## Check your work
 
