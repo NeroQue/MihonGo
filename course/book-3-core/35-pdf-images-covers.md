@@ -17,7 +17,7 @@ PDF support is a licence question, not a coding question. The usual Go PDF libra
 
 A file extension is a hint, not a fact. A `.cbz` can hold a PNG. A `.pdf` can be a renamed ZIP. Read the first bytes and decide, because the name is chosen by whoever made the file and it can be wrong.
 
-The same rule picks a cover. `chooseCover` tries `cover.jpg`, then `cover.jpeg`, then `cover.png`, then the first image in page order. The lab returns an empty name for a missing cover; Task 3 changes that to an error, so the grid draws one placeholder instead of a blank card.
+The same rule picks a cover. The shipped `cover.Find` tries `cover.jpg`, then `cover.jpeg`, then `cover.png`, then the first image in page order. It returns an empty string for a missing cover, and the grid draws one placeholder instead of a blank card.
 
 `detect` compares prefixes with `bytes.HasPrefix`. `%PDF`, `PK\x03\x04` and the PNG signature are fixed byte sequences. `image.Decode` then proves the bytes are a real image, since a signature alone can pass on a truncated file.
 
@@ -156,14 +156,14 @@ A missing file and a file that is not an image both end here. The caller cannot 
 
 - [ ] JPEG bytes are detected, not only the `.jpg` extension.
 - [ ] `cover.png` is chosen when no JPEG cover exists.
-- [ ] A missing cover returns an error instead of `""`.
+- [ ] A missing cover returns `""`, and the grid draws its placeholder.
 - [ ] The cover cache key changes when the file changes.
 
 ## If it fails
 
 - **A renamed JPEG is `unknown`:** compare the first three bytes, not the file extension.
 - **`cover.png` is skipped:** put it in the preferred-name list after `cover.jpg` and `cover.jpeg`.
-- **The empty result is treated as success:** return an error from `chooseCover` and check it at the call site.
+- **The empty result reaches the image widget:** check for `""` at the call site and draw the placeholder.
 - **The UI is slow on covers:** resize before caching and decode only the thumbnail, not the original.
 
 ## Next

@@ -572,7 +572,8 @@ counts["local links"] = "%d resolved" % links_ok
 # Lessons 31-36 must name the API that ships. This catches a page drifting
 # back to SaveTo/LoadFrom, the old config helpers, or a screen constructor.
 drift = ["SaveTo", "LoadFrom", "`ConfigDir`", "`DataDir`", "`LibraryDir()`",
-         "func LibraryScreen(", "ui.LibraryScreen(store"]
+         "func LibraryScreen(", "ui.LibraryScreen(store", "Save(path",
+         "seriesV1", "chapterV1", "`s.series", "`s.chapters"]
 for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
              "33-settings-and-paths.md", "34-folders-and-cbz.md",
              "35-pdf-images-covers.md", "36-first-library-rows.md"):
@@ -598,6 +599,70 @@ for rel, symbol in required:
     if symbol not in read(os.path.join(ROOT, "course", "app", rel)):
         fail("shipped %s is missing %s" % (rel, symbol))
 counts["book 3 API"] = "%d symbols checked" % len(required)
+
+# Compile the exact shipped signatures. A rename or a changed receiver
+# fails here before a reader meets it in a lesson.
+contract = os.path.join(ROOT, "course", "app", "internal", "ui", "zz_api_contract_test.go")
+open(contract, "w", encoding="utf-8").write("""package ui
+
+import (
+	"testing"
+
+	"example.com/yomu/internal/config"
+	"example.com/yomu/internal/cover"
+	"example.com/yomu/internal/domain"
+	"example.com/yomu/internal/formats"
+	"example.com/yomu/internal/library"
+	"example.com/yomu/internal/work"
+)
+
+func TestShippedAPIContract(t *testing.T) {
+	var _ func(string) (*library.Store, error) = library.New
+	var _ func(*library.Store) error = (*library.Store).Save
+	var _ func(*library.Store) error = (*library.Store).Load
+	var _ func(*library.Store, domain.SeriesID) error = (*library.Store).Delete
+	var _ func(*library.Store, int) ([]domain.Progress, error) = (*library.Store).Continue
+	var _ func() (string, error) = config.Path
+	var _ func() config.Config = config.Default
+	var _ func(string) (config.Config, error) = config.Load
+	var _ func(string) (formats.Kind, error) = formats.Detect
+	var _ func(string) ([]domain.PageRef, error) = formats.Pages
+	var _ func(string) (domain.Series, []domain.Chapter, error) = formats.ScanSeries
+	var _ func(domain.Series, []domain.Chapter) string = cover.Find
+	var _ func(string) string = cover.CacheKey
+	var _ func(int) *work.Cache = work.NewCache
+	var _ = &LibraryScreen{}
+	var _ func(*LibraryScreen) error = (*LibraryScreen).Load
+	var _ func(*LibraryScreen, string) = (*LibraryScreen).SetTheme
+	var _ func(*LibraryScreen) []string = (*LibraryScreen).Rows
+	var _ func(*LibraryScreen) []Card = (*LibraryScreen).Cards
+}
+""")
+env = dict(os.environ)
+env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
+check = subprocess.run(["go", "test", "./internal/ui", "-run", "TestShippedAPIContract", "-count=1"],
+                       cwd=os.path.join(ROOT, "course", "app"), env=env,
+                       capture_output=True, text=True, timeout=120)
+os.remove(contract)
+if check.returncode != 0:
+    fail("shipped API contract does not compile: " + (check.stderr or check.stdout)[-400:])
+else:
+    counts["shipped API compile"] = "18 signatures"
+
+# Every exported symbol a lesson names must exist in the shipped tree.
+src_all = ""
+for dp, _, fs in os.walk(os.path.join(ROOT, "course", "app")):
+    for fn in fs:
+        if fn.endswith(".go") and not fn.endswith("_test.go"):
+            src_all += read(os.path.join(dp, fn))
+for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
+             "33-settings-and-paths.md", "34-folders-and-cbz.md",
+             "35-pdf-images-covers.md", "36-first-library-rows.md"):
+    body = read(os.path.join(COURSE, "book-3-core", name))
+    for pkg, sym in re.findall(r"`(library|config|formats|cover|work|ui)\.([A-Z][A-Za-z0-9]*)`", body):
+        if sym not in src_all:
+            fail("%s names %s.%s, which no shipped file defines" % (name, pkg, sym))
+counts["lesson symbols"] = "checked against shipped source"
 
 # The voice and growth rules live in their own script. Run it from here so a
 # lesson cannot pass the course check with filler prose or a forward feature.

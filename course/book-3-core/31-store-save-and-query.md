@@ -1,7 +1,7 @@
 # 31. The store save and queries
 
 **Time:** 75 min
-**Builds on:** [Lesson 30 — The store schema and load](30-store-schema.md). You need: `fileV1`, `seriesV1`, `Store.Load`.
+**Builds on:** [Lesson 30 — The store schema and load](30-store-schema.md). You need: `fileV1`, `Series`, `Chapter`, `Store.Load`.
 
 ## What you build
 
@@ -15,7 +15,9 @@ A **mutex** makes the callers take turns. This lesson adds the lock, the writes 
 
 A **mutex** has two modes. `Lock` gives one caller exclusive access. `RLock` lets many readers in at once, but no writer. A write must use `Lock`. A read may use `RLock`.
 
-`Store` gains five methods. `PutSeries` and `PutChapter` write. `Series` and `Chapters` read and return copies. `Save` builds the file. The stored type is `fileV1`: a `[]domain.Series` slice named `Series`, a `map[string][]domain.Chapter` named `Chapters`, and the runtime `domain.Series` and `domain.Chapter` values. The store keeps that one value in `s.data`. The lab below still declares `seriesV1`, `chapterV1` and `SeriesID`; the app store drops those copies and stores the domain values directly.
+`Store` gains five methods. `PutSeries` and `PutChapter` write. `Series` and `Chapters` read and return copies. `Save` builds the file. The stored type is `fileV1`: a `[]domain.Series` slice named `Series`, a `map[string][]domain.Chapter` named `Chapters`, and the runtime `domain.Series` and `domain.Chapter` values. The store keeps that one value in `s.data`.
+
+This lesson's lab uses the same shape: one `fileV1` value on `Store`. Its own `Series` and `Chapter` types stand in for `domain.Series` and `domain.Chapter`, keyed by `SeriesID`.
 
 Three rules keep the lock correct:
 
@@ -40,43 +42,30 @@ import (
 type SeriesID string
 
 type Series struct {
-	ID    SeriesID
-	Title string
+	ID    SeriesID `json:"id"`
+	Title string   `json:"title"`
 }
 
 type Chapter struct {
-	ID        string
-	SeriesID  SeriesID
-	Number    string
-	PageCount int
-}
-
-type seriesV1 struct {
-	ID    string `json:"id"`
-	Title string `json:"title"`
-}
-
-type chapterV1 struct {
-	ID        string `json:"id"`
-	SeriesID  string `json:"seriesID"`
-	Number    string `json:"number"`
-	PageCount int    `json:"pageCount"`
+	ID        string   `json:"id"`
+	SeriesID  SeriesID `json:"seriesID"`
+	Number    string   `json:"number"`
+	PageCount int      `json:"pageCount"`
 }
 
 type fileV1 struct {
-	Version  int                    `json:"version"`
-	Series   []seriesV1             `json:"series"`
-	Chapters map[string][]chapterV1 `json:"chapters"`
+	Version  int                  `json:"version"`
+	Series   []Series             `json:"series"`
+	Chapters map[string][]Chapter `json:"chapters"`
 }
 
 type Store struct {
-	mu       sync.RWMutex
-	series   map[SeriesID]Series
-	chapters map[SeriesID][]Chapter
+	mu   sync.RWMutex
+	data fileV1
 }
 
 func NewStore() *Store {
-	return &Store{series: map[SeriesID]Series{}, chapters: map[SeriesID][]Chapter{}}
+	return &Store{data: fileV1{Version: 1, Series: []Series{}, Chapters: map[string][]Chapter{}}}
 }
 
 func (s *Store) PutSeries(v Series) error {
@@ -85,29 +74,29 @@ func (s *Store) PutSeries(v Series) error {
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.series[v.ID] = v
+	s.data.Series = append(s.data.Series, v)
 	return nil
 }
 
 func (s *Store) PutChapter(v Chapter) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	list := s.chapters[v.SeriesID]
+	list := s.data.Chapters[string(v.SeriesID)]
 	for i := range list {
 		if list[i].ID == v.ID {
 			list[i] = v
-			s.chapters[v.SeriesID] = list
+			s.data.Chapters[string(v.SeriesID)] = list
 			return nil
 		}
 	}
-	s.chapters[v.SeriesID] = append(list, v)
+	s.data.Chapters[string(v.SeriesID)] = append(list, v)
 	return nil
 }
 
 func (s *Store) Series() []Series {
 	s.mu.RLock()
-	out := make([]Series, 0, len(s.series))
-	for _, v := range s.series {
+	out := make([]Series, 0, len(s.data.Series))
+	for _, v := range s.data.Series {
 		out = append(out, v)
 	}
 	s.mu.RUnlock()
@@ -117,7 +106,7 @@ func (s *Store) Series() []Series {
 
 func (s *Store) Chapters(id SeriesID) []Chapter {
 	s.mu.RLock()
-	out := append([]Chapter(nil), s.chapters[id]...)
+	out := append([]Chapter(nil), s.data.Chapters[string(id)]...)
 	s.mu.RUnlock()
 	sort.Slice(out, func(i, j int) bool {
 		a, errA := strconv.Atoi(out[i].Number)
@@ -133,21 +122,7 @@ func (s *Store) Chapters(id SeriesID) []Chapter {
 func (s *Store) Save() ([]byte, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	f := fileV1{Version: 1, Chapters: map[string][]chapterV1{}}
-	for _, v := range s.series {
-		f.Series = append(f.Series, seriesV1{ID: string(v.ID), Title: v.Title})
-	}
-	for id, list := range s.chapters {
-		for _, ch := range list {
-			f.Chapters[string(id)] = append(f.Chapters[string(id)], chapterV1{
-				ID:        ch.ID,
-				SeriesID:  string(ch.SeriesID),
-				Number:    ch.Number,
-				PageCount: ch.PageCount,
-			})
-		}
-	}
-	return json.MarshalIndent(f, "", "  ")
+	return json.MarshalIndent(s.data, "", "  ")
 }
 
 func main() {
@@ -212,7 +187,7 @@ The loop uses the index, not the copied value. `list[i] = v` changes the element
 
 ### Step 4: read, copy, release, sort
 
-`Series()` holds the read lock while it copies, releases it, then sorts. Sorting calls a comparison function on every pair. Doing that under the lock blocks writers for no reason, and a slow comparison makes the whole store slow. The screen can sort or filter the copy without touching the map. Returning `s.series` directly would be faster and wrong. The caller then owns the map's memory, and the next write in another goroutine changes a slice the screen is still reading.
+`Series()` holds the read lock while it copies, releases it, then sorts. Sorting calls a comparison function on every pair. Doing that under the lock blocks writers for no reason, and a slow comparison makes the whole store slow. The screen can sort or filter the copy without touching the map. Returning `s.data.Series` directly would be faster and wrong. The caller then owns the map's memory, and the next write in another goroutine changes a slice the screen is still reading.
 
 ### Step 5: Chapters() sorts numbers, not text
 
@@ -244,7 +219,7 @@ The sort tries `strconv.Atoi` on both numbers. `10` and `2` become integers, so 
 
 ## If it fails
 
-- **`fatal error: concurrent map writes`:** one write path skips `Lock`. Search the file for `s.series[` and `s.chapters[` outside a locked method.
+- **`fatal error: concurrent map writes`:** one write path skips `Lock`. Search the file for `s.data.Series` and `s.data.Chapters` outside a locked method.
 - **`fatal error: all goroutines are asleep - deadlock!`:** a method locks and then calls another method that locks the same mutex, or `Unlock` runs twice. Call the unexported body, not the public method.
 - **Chapters print `1 10 2`:** the comparison uses strings. Convert both numbers with `strconv.Atoi` first.
 - **A rescan doubles the chapters:** `PutChapter` appends without checking the ID. Return after `list[i] = v`.

@@ -15,11 +15,11 @@ The lab shows two series with different states: one half read, one finished. The
 
 ## Type this
 
-The library view is one pure function: series in, rows out. Pure means the function reads the store and returns strings, and it changes nothing on the way. Run it twice and the rows are the same both times. That is what lets `internal/ui/cards_test.go` test the view without a window, and it keeps the grid in `internal/ui/library.go` a thin layer.
+The library view is one pure function: series in, rows out. The lab keeps one `fileV1` value, as the store does. Pure means the function reads the store and returns strings, and it changes nothing on the way. Run it twice and the rows are the same both times. That is what lets `internal/ui/cards_test.go` test the view without a window, and it keeps the grid in `internal/ui/library.go` a thin layer.
 
 Watch three things in the output. `Blue Hour` is half read, because page 10 of 20 gives 50 percent. `Green Road` is finished, and its percent is 0, because a finished series has no page total to divide by. The word is `chapter` for one and `chapters` for more than one.
 
-The lab defines its own `Store` with three fields, the `Series`, `Chapter` and `Progress` values it holds, and the `SeriesID` key. `Add` fills the store. `Rows` turns the store into the strings the grid draws. One `go run main.go` prints them, and a second run prints the same order.
+The lab defines its own `Store` with one `data` field. That `fileV1` value holds `Series`, `Chapters` and `Progress`, keyed by `SeriesID`. `Add` fills the store. `Rows` turns the store into the strings the grid draws. One `go run main.go` prints them, and a second run prints the same order.
 
 In the app, the same query goes in `internal/ui/library.go`; the Fyne widgets call it.
 
@@ -52,17 +52,21 @@ type Progress struct {
 	Finished bool
 }
 
+type fileV1 struct {
+	Series   []Series
+	Chapters map[SeriesID][]Chapter
+	Progress map[SeriesID]Progress
+}
+
 type Store struct {
-	series   []Series
-	chapters map[SeriesID][]Chapter
-	progress map[SeriesID]Progress
+	data fileV1
 }
 
 func (s *Store) Rows() []string {
 	var out []string
-	for _, v := range s.series {
-		chapters := s.chapters[v.ID]
-		p := s.progress[v.ID]
+	for _, v := range s.data.Series {
+		chapters := s.data.Chapters[v.ID]
+		p := s.data.Progress[v.ID]
 		percent := 0
 		if p.Total > 0 {
 			percent = p.Page * 100 / p.Total
@@ -77,13 +81,13 @@ func (s *Store) Rows() []string {
 }
 
 func (s *Store) Add(v Series, chapters []Chapter, p Progress) {
-	s.series = append(s.series, v)
-	s.chapters[v.ID] = chapters
-	s.progress[v.ID] = p
+	s.data.Series = append(s.data.Series, v)
+	s.data.Chapters[v.ID] = chapters
+	s.data.Progress[v.ID] = p
 }
 
 func main() {
-	s := &Store{chapters: map[SeriesID][]Chapter{}, progress: map[SeriesID]Progress{}}
+	s := &Store{data: fileV1{Chapters: map[SeriesID][]Chapter{}, Progress: map[SeriesID]Progress{}}}
 	blue := Series{ID: "local:blue", Title: "Blue Hour", AddedAt: time.Date(2026, 1, 2, 0, 0, 0, 0, time.UTC)}
 	green := Series{ID: "local:green", Title: "Green Road", AddedAt: time.Date(2026, 1, 3, 0, 0, 0, 0, time.UTC)}
 	s.Add(blue, []Chapter{
