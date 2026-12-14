@@ -9,7 +9,7 @@ Lesson 72 installed a manifest and stored it. An installed manifest is a source,
 
 ## Type this
 
-The program turns one installed manifest into a source. `Source` holds a `Manifest` and a `Fetcher`. `Manifest` carries the ID, the base URL and its `Endpoints`, which are the four path templates. `Fetcher` has one method, `Get`, and `FetcherFunc` is a function that satisfies it, so `main` answers with a map and the lab needs no server.
+The program turns one installed manifest into a source. `Source` holds a `Manifest` and a `FetcherFunc`. `Manifest` carries the ID, the base URL and its `Endpoints`, which are the four path templates. `FetcherFunc` has one method, `Get`, and `FetcherFunc` is a function that satisfies it, so `main` answers with a map and the lab needs no server.
 
 `Source` has five methods. `Search` sends the query and decodes a `SeriesPage`. `Chapters` sends a series ID and decodes a `ChapterPage`. `Series` and `Chapter` are the rows inside those two pages. `endpoint` builds a URL from a template and a map of values, `getJSON` fetches and decodes in one step, and `remote` handles the `example:` prefix.
 
@@ -27,14 +27,7 @@ import (
 	"strings"
 )
 
-type Fetcher interface {
-	Get(ctx context.Context, url string) ([]byte, error)
-}
 type FetcherFunc func(ctx context.Context, url string) ([]byte, error)
-
-func (f FetcherFunc) Get(ctx context.Context, url string) ([]byte, error) {
-	return f(ctx, url)
-}
 
 type Endpoints struct {
 	Search   string `json:"search"`
@@ -70,7 +63,7 @@ type ChapterPage struct {
 }
 type Source struct {
 	Manifest Manifest
-	Fetch    Fetcher
+	Fetch    FetcherFunc
 }
 
 func (s Source) Search(ctx context.Context, query string, page int) (SeriesPage, error) {
@@ -150,7 +143,7 @@ func (s Source) endpoint(path string, values map[string]string) (string, error) 
 	return u.String(), nil
 }
 func (s Source) getJSON(ctx context.Context, raw string, out any) error {
-	data, err := s.Fetch.Get(ctx, raw)
+	data, err := s.Fetch(ctx, raw)
 	if err != nil {
 		return err
 	}

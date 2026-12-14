@@ -31,6 +31,9 @@ import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 COURSE = os.path.join(ROOT, "course")
+PROFILE_PATH = os.path.join(ROOT, "course", "tools", "style-profile.json")
+PROFILE = json.load(open(PROFILE_PATH, encoding="utf-8")) if os.path.exists(PROFILE_PATH) else {}
+OPEN_COMPOUNDS = [str(x) for x in PROFILE.get("preferred_open_compounds", [])]
 CORE = json.load(open(os.path.join(COURSE, "lessons.json"), encoding="utf-8"))
 EXTRA = json.load(open(os.path.join(COURSE, "improvements.json"), encoding="utf-8"))
 
@@ -197,6 +200,23 @@ def scan_voice(n, rel, prose):
     if repet:
         fail("repeated sentence opening %r x%d: course/%s" %
              (repet[0], openings[repet[0]], rel))
+    # PROSE008: suspended compounds such as "subgroup- and topic-specific".
+    for m in re.finditer(r"\b[A-Za-z]+-\s+(?:and|or)\s+[A-Za-z]+(?:-[A-Za-z]+)+", scan):
+        fail("suspended compound %r: course/%s" % (m.group(0), rel))
+        break
+    # PROSE010: four or more hyphenated compounds in one sentence.
+    for s in sents:
+        compounds = re.findall(r"\b[A-Za-z]+(?:-[A-Za-z]+)+\b", s)
+        if len(compounds) >= 4:
+            fail("dense hyphenation %s: course/%s" % (", ".join(compounds), rel))
+            break
+    # PROSE011: a registered open compound written with a hyphen.
+    for compound in OPEN_COMPOUNDS:
+        hyphenated = re.sub(r"\s+", "-", compound.strip())
+        if re.search(r"(?<![A-Za-z])" + re.escape(hyphenated) + r"(?![A-Za-z])", scan, re.I):
+            fail("registered open compound written hyphenated (%r): course/%s" %
+                 (hyphenated, rel))
+            break
     # PROSE009: a short sentence that only carries a transition.
     for s in sents:
         t = tokens(s)
@@ -235,7 +255,7 @@ def scan_voice(n, rel, prose):
     for word, count in sorted({w: eligible.count(w) for w in set(eligible)}.items(),
                               key=lambda kv: -kv[1])[:1]:
         if count >= limit * 3:
-            overuse.append("%s x%d" % (word, count))
+            overuse.append("lesson %d: %s x%d" % (n, word, count))
 
 
 items = []

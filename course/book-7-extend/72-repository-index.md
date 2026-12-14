@@ -161,12 +161,8 @@ func (r Repository) Install(ctx context.Context, indexURL, id string) (Manifest,
 	return m, nil
 }
 
-const indexJSON = `{"version":1,"extensions":[
-  {"id":"example","name":"Example Source","version":"1.0.0","manifestURL":"https://repo.test/example.json"}
-]}`
-const manifestJSON = `{"id":"example","name":"Example Source","version":"1.0.0",
-  "baseURL":"https://example.test",
-  "endpoints":{"search":"/search","series":"/series/{id}","chapters":"/series/{id}/chapters","pages":"/chapters/{id}/pages"}}`
+const indexJSON = `{"version":1,"extensions":[{"id":"example","name":"Example Source","version":"1.0.0","manifestURL":"https://repo.test/example.json"}]}`
+const manifestJSON = `{"id":"example","name":"Example Source","version":"1.0.0","baseURL":"https://example.test","endpoints":{"search":"/search","series":"/series/{id}","chapters":"/series/{id}/chapters","pages":"/chapters/{id}/pages"}}`
 
 func main() {
 	ctx := context.Background()
@@ -251,7 +247,6 @@ One layer, one test. `httptest` is a Go package that starts a small local HTTP s
 - **The index installs a different source:** compare the manifest ID and version with the entry before saving.
 - **A failed install leaves a source behind:** save first, then register; roll the store back if registration fails.
 - **A removed source returns after restart:** save the removal, not only the in-memory list.
-- **The settings screen freezes:** fetch off the UI goroutine and apply the rows with `fyne.Do`.
 
 ## Next
 

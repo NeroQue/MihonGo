@@ -191,3 +191,32 @@ python3 course/tools/check_voice.py <your lesson numbers>
 
 Then copy the `## Type this` program into `/tmp/NN/main.go`, run
 `gofmt -l main.go`, `go run main.go`, and compare with `## See this`.
+
+## The writing skill, rule by rule
+
+The anti-AI-writing source for this course is `academic-writing-skills`, and the
+rules come from its `scripts/audit_prose_patterns.py`. Each rule has a checker
+in `course/tools/check_voice.py`:
+
+| Skill rule | What it reports | In check_voice.py |
+|---|---|---|
+| PROSE001 | the same sentence twice | `scan_voice`, compared across all 105 lessons |
+| PROSE002 | one four-word opening three times | `scan_voice`, `openings` |
+| PROSE003 | stock or discouraged phrase | `scan_voice`, `STOCK` list |
+| PROSE004 | one five-word phrase in three sentences | `scan_voice`, `grams` |
+| PROSE005 | one content word above 2% of the page | `overuse`, printed with the lesson number |
+| PROSE006 | two demonstrative openings in a row | `scan_voice`, `DEICTIC` run |
+| PROSE007 | dash punctuation | `scan_voice`, the em-dash test |
+| PROSE008 | suspended compound, `subgroup- and topic-specific` | `scan_voice`, `suspended compound` |
+| PROSE009 | a short sentence that only carries a transition | `scan_voice`, `TRANSITION_OPENERS` |
+| PROSE010 | four hyphenated compounds in one sentence | `scan_voice`, `dense hyphenation` |
+| PROSE011 | a registered open compound written with a hyphen | `scan_voice`, read from `style-profile.json` |
+| PROSE012 | `Beyond X,` or the indirect verb `draw on` | `scan_voice`, narrowed to the academic sense |
+
+Two differences are deliberate and tested:
+
+- PROSE005 is reported, not failed. The skill calls it a candidate, and course
+  words such as "reader" and "chapter" repeat on purpose. The report names the
+  lesson and the count, so a real outlier is still visible.
+- PROSE011 reads `course/tools/style-profile.json`. The course registers
+  `use case` in the open form; add a compound there and a hyphenated use fails.
