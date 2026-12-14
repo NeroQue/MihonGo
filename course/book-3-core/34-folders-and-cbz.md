@@ -165,10 +165,11 @@ Counting from one is the easy mistake. The first Left press then shows a page th
 
 ## Your turn
 
-1. Add a `maxEntries = 5000` constant. Count the non-folder entries in the CBZ and return an error above the limit. **Check:** a synthetic list of 5,001 names returns the limit error.
-2. Reject a page name that starts with `._` in both the folder scan and the CBZ scan. **Check:** a file called `._001.jpg` does not appear in either result.
-3. In the app, make `internal/formats` and `formats.go` with `package formats` if they are new, and copy the page-listing code from your lab into it; keep the lab file, because task 4 still checks it. Return `[]domain.PageRef` instead of `[]string`. Set `Index` from `0` after the sort. **Check:** `cd ~/code/yomu && go build ./...` compiles, and a three-page chapter returns indexes `0`, `1`, `2`.
-4. Keep `zip.OpenReader` and read an entry only when the reader asks for it. **Check:** the scan does not create an unpacked page folder.
+1. Create `internal/formats/formats.go` with `package formats` and a `Kind` type: `KindUnknown`, `KindFolder`, `KindCBZ`, `KindPDF` and `KindImage`. Add `Detect(path) (Kind, error)` that reads the first bytes. **Check:** a folder, a zip and a PDF return their kinds; a text file returns `KindUnknown`.
+2. Add `Pages(path) ([]domain.PageRef, error)`. For a folder, list image files. For a CBZ, open it with `zip.OpenReader` and list image entries. Sort by a natural name order and set `Index` from `0`. **Check:** a three-page chapter returns indexes `0`, `1`, `2`.
+3. Ignore names that start with `._` and do not unpack pages. **Check:** `._001.jpg` is absent and no page folder is created.
+4. Add `ScanSeries(root) (domain.Series, []domain.Chapter, error)` using `domain.LocalSeriesID` and `domain.ParseChapterNumber`. Give each chapter its page count. **Check:** a folder with two chapters returns one series and two chapters.
+5. Put the tests in `internal/formats/formats_test.go` with `package formats`. **Check:** `go test ./internal/formats` passes.
 
 ## Check your work
 

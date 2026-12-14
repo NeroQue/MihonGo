@@ -15,7 +15,7 @@ A **mutex** makes the callers take turns. This lesson adds the lock, the writes 
 
 A **mutex** has two modes. `Lock` gives one caller exclusive access. `RLock` lets many readers in at once, but no writer. A write must use `Lock`. A read may use `RLock`.
 
-`Store` gains five methods. `PutSeries` and `PutChapter` write. `Series` and `Chapters` read and return copies. `Save` builds the file. The runtime types are `Series` and `Chapter`, keyed by `SeriesID`. The file copies keep the names from Lesson 30: `seriesV1`, `chapterV1` and `fileV1`.
+`Store` gains five methods. `PutSeries` and `PutChapter` write. `Series` and `Chapters` read and return copies. `Save` builds the file. The stored type is `fileV1`: a `[]domain.Series` slice named `Series`, a `map[string][]domain.Chapter` named `Chapters`, and the runtime `domain.Series` and `domain.Chapter` values. The store keeps that one value in `s.data`. The lab below still declares `seriesV1`, `chapterV1` and `SeriesID`; the app store drops those copies and stores the domain values directly.
 
 Three rules keep the lock correct:
 
@@ -216,23 +216,23 @@ The loop uses the index, not the copied value. `list[i] = v` changes the element
 
 ### Step 5: Chapters() sorts numbers, not text
 
-`append([]Chapter(nil), s.chapters[id]...)` makes a copy in one line. Without the copy, the caller would hold the store's own slice, and an append in the caller could write into the store's memory.
+`append([]domain.Chapter(nil), s.data.Chapters[string(id)]...)` makes a copy in one line. Without the copy, the caller would hold the store's own slice, and an append in the caller could write into the store's memory.
 
 The sort tries `strconv.Atoi` on both numbers. `10` and `2` become integers, so the order is `1, 2, 10`. Text order would give `1, 10, 2`. If a number is not numeric, as in `12.5` or `extra`, the comparison falls back to text so the program does not crash.
 
 ### Step 6: Save builds the file type
 
-`Save` encodes `fileV1`, not `Store`. It converts each runtime `Series` to `seriesV1` and each `Chapter` to `chapterV1`. The chapter map key is `string(id)` because JSON object keys are text, and the conversion marks where the runtime types stop. Encode `Store` directly and the mutex, the maps and the private fields all try to reach the file.
+`Save` encodes `fileV1`, not `Store`. The fields already hold `domain.Series` and `domain.Chapter`, so no second type is needed. The chapter map key is `string(id)` because JSON object keys are text. Encode `Store` directly and the mutex, the maps and the private fields all try to reach the file.
 
 `MarshalIndent` returns a new byte slice. The lab prints whether the slice has bytes. The app writes those bytes to disk with the atomic writer in Lesson 32.
 
 ## Your turn
 
-1. Add `Delete(id SeriesID) error` to `Store`. Remove the series and its chapter slice under one write lock. **Check:** after the call, `Series()` no longer holds the ID and `Chapters(id)` is empty.
-2. Print the chapter count for the deleted ID. **Check:** the count is `0`, not a leftover chapter.
-3. Add a second series and two chapters for it before the delete. **Check:** the second series and its two chapters are still there after the delete.
-4. Add `Rename(id SeriesID, title string)` that refuses an empty title and keeps the added date. **Check:** an empty title returns an error and the old title is unchanged.
-5. Put all of this in `internal/library/store.go`, and put the tests in `internal/library/store_test.go` with `package library`. Cover a missing ID and a delete with chapters. **Check:** `cd ~/code/yomu && go test ./internal/library` passes; remove one covered branch and the test fails.
+1. In `internal/library/store.go`, add `Delete(id domain.SeriesID) error`. Remove the series, its chapters and its progress under one write lock. **Check:** `Series()` no longer holds the ID, `Chapters(id)` is empty and `Progress(id)` returns zero progress.
+2. Add `Get(id domain.SeriesID) (domain.Series, error)`. Return an error when the ID is missing. **Check:** a saved ID returns its series, and a deleted ID returns an error.
+3. Add a second series with two chapters before the delete. **Check:** the second series and its two chapters are still there after the first delete.
+4. Sort the chapter copy by number before `Chapters` returns it. **Check:** chapters numbered `1`, `2` and `10` come back in that order.
+5. Put the tests in `internal/library/store_test.go` with `package library`. In `TestStoreDelete`, call `PutChapter` twice before `Delete`. **Check:** `go test ./internal/library` passes, and the delete test fails if chapters are left behind.
 
 ## Check your work
 

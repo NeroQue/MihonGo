@@ -102,10 +102,26 @@ func TestStoreDelete(t *testing.T) {
 	if err := store.PutSeries(s); err != nil {
 		t.Fatal(err)
 	}
+	for i, n := range []string{"1", "2"} {
+		ch := testChapter(s, domain.ChapterID("c"+n), n)
+		if err := store.PutChapter(ch); err != nil {
+			t.Fatal(err)
+		}
+		_ = i
+	}
+	if err := store.PutProgress(domain.Progress{SeriesID: s.ID, ChapterID: "c1", Page: 2, Total: 9}); err != nil {
+		t.Fatal(err)
+	}
 	if err := store.Delete(s.ID); err != nil {
 		t.Fatal(err)
 	}
 	if got := len(store.Series()); got != 0 {
 		t.Fatalf("series = %d, want 0", got)
+	}
+	if got, err := store.Chapters(s.ID); err != nil || len(got) != 0 {
+		t.Fatalf("chapters = %v, %v, want empty", len(got), err)
+	}
+	if got, err := store.Progress(s.ID); err != nil || got.Page != 0 {
+		t.Fatalf("progress = %+v, %v, want zero", got, err)
 	}
 }

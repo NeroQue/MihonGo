@@ -160,9 +160,9 @@ One backup is enough for the failure this course cares about: a single bad save.
 
 ### Step 5: load prefers the main file
 
-`load` reads the main path and checks `json.Valid`. That function parses the bytes and returns `true` or `false` without building a value. It catches a truncated file in one call.
+`Load` reads the main path, then `decode` calls `json.Unmarshal`. A truncated file fails there, and `Load` tries the backup.
 
-When the main file is missing or invalid, the function tries the backup. When both fail, the error names both attempts: `main: ...; backup: ...`. A message that says only `permission denied` hides which file failed.
+When the main file is missing or invalid, the function tries the backup. When both fail, the error names both attempts: `library: main file is invalid and no backup: ...` or `library: main and backup are invalid: ...`. A message that says only `permission denied` hides which file failed.
 
 The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped. A caller that needs the original uses `errors.Is` on the first error alone, which is why the message spells out both.
 
@@ -176,11 +176,11 @@ The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped
 
 ## Your turn
 
-1. Copy `writeAtomic` from your lab into `internal/library/store.go`, then add `Store.SaveTo(path string) error` to the same file. It encodes the store and calls `writeAtomic`. **Check:** `go build ./...` compiles, and after a save `library.json` exists with no `library.json.tmp` left.
-2. Add `Store.LoadFrom(path string) error` that reads through `load` and decodes the result. **Check:** a normal save loads back, and a truncated main file loads the backup.
-3. Make `LoadFrom` return an error that names both files when the main file and the backup are unusable. **Check:** the message contains `main:` and `backup:`, and the app does not panic.
-4. Write a test with a good backup and a main file cut to one byte. **Check:** `go test ./internal/library` passes, and the same test fails when you remove the backup read.
-5. Print the file size after `SaveTo` returns in `internal/library/store.go`. **Check:** the size is above zero, and a second save with the same data gives the same size.
+1. The store already takes its path in `New(path)`. Add `Save() error` with no path argument. Marshal `s.data` under the read lock, make the parent folder, copy the old file to `.bak`, then write a temp file, sync it and rename it. **Check:** after a save, `library.json` exists and no `library.json.tmp` is left.
+2. Extend `Load()` to read the `.bak` file when the main file cannot be decoded. Keep `New(path)` calling `Load()`. **Check:** a normal save loads back, and a truncated main file loads the backup.
+3. Make the error name both files when the main file and the backup are unusable. **Check:** the message mentions `main` and `backup`, and the app does not panic.
+4. Write a test with a good backup and a main file cut to one byte. **Check:** `go test ./internal/library` passes, and the test fails when you remove the backup read.
+5. Print the file size after `Save()` returns. **Check:** the size is above zero, and a second save with the same data gives the same size.
 
 ## Check your work
 

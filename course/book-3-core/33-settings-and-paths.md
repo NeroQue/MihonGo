@@ -19,7 +19,7 @@ Config and data do not belong in the folder where you started the program. On Li
 
 The command below creates the config folder and the library folder, then writes one config file. Run it in a terminal. It is one line of work today, and the first thing to break tomorrow, when the file has a `version` field and an older copy does not.
 
-In the app, `ConfigDir`, `DataDir` and `LibraryDir` return these paths, and `Load` reads the file. A wrong path there is not a visible error: the app opens a store in a folder the user never chose.
+In the app, `config.Path` returns the config file path, `config.Default` sets the library folder, and `config.Load(path)` reads the file. A wrong path there is not a visible error: the app opens a store in a folder the user never chose.
 
 ```bash
 libraryDir="$HOME/Books"
@@ -96,15 +96,15 @@ The app builds three paths from one root: the config file, the cache folder and 
 
 ## Your turn
 
-1. In `~/code/yomu`, create the `internal/config` folder when it is missing, and put a `config.go` in it that starts with `package config`. Copy the path helpers from your lab into it, then add `ConfigDir()`, `DataDir()` and `LibraryDir()`, each returning `(string, error)`. **Check:** `go build ./...` compiles, and each path is absolute and starts with your home or config root.
-2. Add `Config{Version, Theme, LibraryDir}` and `Load(path)`. **Check:** a missing file returns the default config and `nil`; it is not an error.
-3. Print the three paths and the loaded theme from `main`. **Check:** the theme is `dark` from the file you wrote, not a hard-coded value.
-4. Keep the library outside the config folder. **Check:** `LibraryDir()` does not sit below `ConfigDir()`.
+1. In `~/code/yomu`, create `internal/config/config.go` with `package config`. Add `Path() (string, error)`. It returns `config.json` below `os.UserConfigDir()` in a `yomu` folder. **Check:** `go build ./...` compiles, and the path is absolute.
+2. Add `Config` with `LibraryDir`, `DownloadsDir`, `Theme`, `Workers`, `EngineURL` and `RepositoryURL`. Add `Default()` with theme `dark`, and `Load(path)`. **Check:** a missing file returns the default config and `nil`.
+3. Call `Path()` and `Load(path)` from `main`, then print `cfg.Theme`. **Check:** the theme comes from the file, not from a hard-coded value.
+4. Keep the library outside the config folder. `Default()` puts it in `$HOME/Yomu`. **Check:** `cfg.LibraryDir` is not below `config.Path()`.
 5. Run the app once after deleting the config file. **Check:** it starts with the default theme and does not crash.
 
 ## Check your work
 
-- [ ] All three path functions return an error value.
+- [ ] `Path` returns an error value. `Default` and `Load` keep the `Config` return.
 - [ ] A missing config returns defaults and `nil`.
 - [ ] The loaded theme comes from the file.
 - [ ] Config and library folders are different.

@@ -568,6 +568,37 @@ for path in md_files:
             fail("broken link %s in %s" % (target, os.path.relpath(path, ROOT)))
 counts["local links"] = "%d resolved" % links_ok
 
+# ---- Book 3 API reconciliation ----------------------------------------
+# Lessons 31-36 must name the API that ships. This catches a page drifting
+# back to SaveTo/LoadFrom, the old config helpers, or a screen constructor.
+drift = ["SaveTo", "LoadFrom", "`ConfigDir`", "`DataDir`", "`LibraryDir()`",
+         "func LibraryScreen(", "ui.LibraryScreen(store"]
+for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
+             "33-settings-and-paths.md", "34-folders-and-cbz.md",
+             "35-pdf-images-covers.md", "36-first-library-rows.md"):
+    body = read(os.path.join(COURSE, "book-3-core", name))
+    for word in drift:
+        if word in body:
+            fail("%s names %s, which the shipped app does not have" % (name, word))
+required = [
+    ("internal/library/store.go", "func (s *Store) Save() error"),
+    ("internal/library/store.go", "func (s *Store) Load() error"),
+    ("internal/library/store.go", "func (s *Store) Continue(limit int)"),
+    ("internal/config/config.go", "func Path()"),
+    ("internal/config/config.go", "func Default()"),
+    ("internal/config/config.go", "func Load(path string)"),
+    ("internal/formats/formats.go", "func Detect("),
+    ("internal/formats/formats.go", "func Pages("),
+    ("internal/formats/formats.go", "func ScanSeries("),
+    ("internal/cover/cover.go", "func Find("),
+    ("internal/work/cache.go", "func NewCache("),
+    ("internal/ui/library.go", "type LibraryScreen struct"),
+]
+for rel, symbol in required:
+    if symbol not in read(os.path.join(ROOT, "course", "app", rel)):
+        fail("shipped %s is missing %s" % (rel, symbol))
+counts["book 3 API"] = "%d symbols checked" % len(required)
+
 # The voice and growth rules live in their own script. Run it from here so a
 # lesson cannot pass the course check with filler prose or a forward feature.
 voice = subprocess.run([sys.executable, os.path.join(COURSE, "tools", "check_voice.py")],

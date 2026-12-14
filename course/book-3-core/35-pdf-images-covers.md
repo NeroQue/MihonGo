@@ -146,10 +146,11 @@ A missing file and a file that is not an image both end here. The caller cannot 
 
 ## Your turn
 
-1. Add WebP detection to `detect`: bytes 0 to 3 are `RIFF` and bytes 8 to 11 are `WEBP`. **Check:** a small WebP header prints `image`; a text slice prints `unknown`.
-2. Make the cover search ignore case, so `Cover.JPG` is found. **Check:** a list with only `Cover.JPG` returns that name.
-3. Make `chooseCover` return `(string, error)`. Return a clear error when no image is found. **Check:** `[]string{"notes.txt"}` prints an error and no empty name.
-4. In `~/code/yomu`, make `internal/work` and `cache.go` with `package work` if they are new, and copy your cover cache from the lab into it. Resize a cover to 320 px wide before caching it, and use the series ID and file modification time as the cache key. **Check:** `go build ./...` compiles, and a 4000 px file is scaled before the grid draws it.
+1. In `internal/formats`, widen the image-name check to the JPEG, PNG, WebP and GIF extensions. Make `Detect` return `KindImage` for a WebP file. **Check:** `cover.webp` returns `KindImage`; a text file returns `KindUnknown`.
+2. In `internal/cover/cover.go`, add a `Find` function that takes a series and its chapters. It looks for a lower-case cover image in the series folder, then for an image in a chapter folder. Return an empty string when none is found. **Check:** a series folder with `cover.jpg` returns that path; a folder with only `notes.txt` returns `""`.
+3. Add a `CacheKey` function that takes a path. Hash the cleaned path and return the first eight bytes as hex. **Check:** the same path gives the same key; a different path gives a different key.
+4. In `internal/work/cache.go` with `package work`, add a byte cache type. Give it a constructor with a byte limit, a get method, a put method, and methods for the entry count and byte total. Evict the least recently used entry when the byte limit is crossed. **Check:** a cache of 10 bytes keeps one 8-byte value and drops the older one.
+5. Call `cover.Find` and `work.NewCache` from `main`. The cache key can be a short literal for now; Book 5 adds the real key. **Check:** `go build ./...` compiles and `go test ./internal/cover ./internal/work` passes.
 
 ## Check your work
 

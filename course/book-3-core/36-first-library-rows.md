@@ -147,15 +147,15 @@ Return widgets from `Rows` instead and the test needs a display. The check then 
 
 Keep each change small enough to test alone.
 
-1. Add `Continue() (Series, Progress, bool)`. It returns the unfinished series with the highest page number. If two have the same page number, choose the newest `AddedAt`. Return `false` when every series is finished. **Check:** a test with one finished and one unfinished series returns the unfinished one; a test with all finished returns `false`.
-2. Add a `Filter` type with `All`, `Local`, `Remote` and `Unread`. `Unread` means no reading progress yet. Change `Rows` to take the filter. **Check:** one test per value returns the expected count.
-3. Add a title query. Compare lower-case titles, and return the full list for an empty query. **Check:** `blue` finds `Blue Hour`; `zzz` returns no rows.
-4. Create `internal/ui` and `library.go` with `package ui` in `~/code/yomu` when they are missing. Move your grid code there and export `LibraryScreen(store *library.Store, show func(fyne.CanvasObject)) fyne.CanvasObject`. Import `fyne.io/fyne/v2`, `container`, `widget` and your module path plus `/internal/library`. Build one card per series in `store.Series()`; when the store is empty, keep the six sample covers. Call `ui.LibraryScreen(store, show)` from the Library button in `main`. Book 5 adds `cover.Provider`. **Check:** `cd ~/code/yomu && go build ./...` compiles, and a store with three series shows three cards.
-5. This is **M1**. Run the window. Add one local folder, restart, and check that the cover and chapter list are still there. **Check:** after the restart the folder is still present and opens to its chapters.
+1. Add `Continue(limit int) ([]domain.Progress, error)` to `library.Store`. Keep unfinished progress only, sort by `UpdatedAt` newest first, and cap the list at `limit`. Return an empty list when all series are finished. **Check:** one finished and one unfinished series returns the unfinished one; all finished returns an empty list.
+2. In `internal/ui/library.go`, add `Filter` with `FilterAll`, `FilterLocal`, `FilterOnline` and `FilterUnread`. Add `Apply(list, query, filter, sort) []domain.Series`. **Check:** one test per filter returns the expected count.
+3. Make `Apply` compare lower-case titles and return the full list for an empty query. **Check:** `blue` finds `Blue Hour`; `zzz` returns no rows.
+4. Create `LibraryScreen` as a struct with `Repo LibraryRepo`, `State LibraryState` and `Theme Theme`. Add `Load()`, `SetTheme(name)`, `SetQuery(q)`, `Rows()` and `Cards()`. In `main`, build `&ui.LibraryScreen{Repo: store}`, set the theme, call `Load` and print `len(libScreen.Rows())`. **Check:** `go build ./...` compiles, and a store with three series gives three rows.
+5. Run `go run ./cmd/yomu`. **Check:** the output includes `library rows: 1`, and the demo output matches `demo.txt` byte for byte.
 
 ## Check your work
 
-- [ ] Continue skips finished series and returns `false` when none are left.
+- [ ] Continue skips finished series and returns an empty list when none are left.
 - [ ] Each filter has a test with a known result.
 - [ ] A query is case-insensitive and an empty query shows all rows.
 - [ ] The window reads the store; it does not keep a second series slice.
