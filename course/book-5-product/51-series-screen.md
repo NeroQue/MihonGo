@@ -167,7 +167,7 @@ Test the two kinds of series and the two actions separately.
 - **A local series shows Download:** check the `Remote` flag before you append the action; an empty origin is local.
 - **Read opens no chapter:** pass the chapter ID and page 0 into the reader route. Lesson 57 adds saved progress later.
 - **Download freezes the window:** the callback is doing the network work. Put the page fetches in a worker and send progress back.
-- **The chapter order is wrong:** sort by the numeric sort key, not by the title string.
+- **The chapter order is wrong:** parse the chapter number as a number and sort by that, not by the title string.
 
 ## Next
 

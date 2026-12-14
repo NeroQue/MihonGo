@@ -25,7 +25,7 @@ Only names that start with a capital letter cross a package border. `Chapter` an
 
 Imports point one way. `main` imports `library`, and `library` never imports `main`. A circle between two packages is a compile error, not a warning.
 
-Two files this time. Make the folder first:
+Two files this time, both under `~/code/yomu`. Make the folder first:
 
 ```bash
 mkdir library
@@ -71,6 +71,7 @@ The import path `example.com/yomu/library` must match your module. Open `go.mod`
 ## Run this
 
 ```bash
+cd ~/code/yomu
 go run .
 ```
 

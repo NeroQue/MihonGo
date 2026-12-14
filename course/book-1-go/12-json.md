@@ -72,6 +72,7 @@ func main() {
 ## Run this
 
 ```bash
+cd ~/code/yomu
 go run .
 ```
 

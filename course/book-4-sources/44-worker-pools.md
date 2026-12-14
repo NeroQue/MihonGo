@@ -150,8 +150,8 @@ Keep the output sorted so you compare values, not timing.
 2. Make `jobs` buffered with room for three items. **Check:** the same six
    results print and the program does not deadlock.
 3. Add a comment above `close(jobs)` that names who closes the queue, then move
-   the close into a worker and run it. **Check:** the program panics with
-   `send on closed channel`, which proves the rule matters.
+   `close(jobs)` above the producer's send loop and run it. **Check:** the
+   program panics with `send on closed channel`, which proves the rule matters.
 4. Open `Pool` in `internal/work/pool.go`. Give it three items and a function
    that returns an error on the second one. **Check:** `Pool` returns that
    error, and a counter shows the third item never started.

@@ -61,6 +61,7 @@ func TestChapterLabel(t *testing.T) {
 ## Run this
 
 ```bash
+cd ~/code/yomu
 go test ./library/
 ```
 

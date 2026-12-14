@@ -171,7 +171,7 @@ Bad input is not a crash. It is a normal event. Return an `error` and let the ca
 
 1. Call `newChapter(2, "", 18)` in `main` and print the error. **Check:** `error: chapter title is empty` is printed.
 2. Call `newChapter(2, "Home", 0)`. **Check:** the terminal prints `error: chapter needs at least one page`.
-3. Add a rule after the others: a number above `999` returns `chapter number is too large`. Call it with `1000`. **Check:** printing stops with `error: chapter number is too large`.
+3. Add a rule after the others: a number above `999` returns `chapter number is too large`. Call it with `1000`. **Check:** the last line printed is `error: chapter number is too large`.
 4. Move the good call into its own function so `main` stays short. **Check:** the output is unchanged, and `main` has one call that prints.
 5. Remove the bad calls when you are done. **Check:** `go run .` prints only `Chapter 1: Arrival (20 pages)`.
 

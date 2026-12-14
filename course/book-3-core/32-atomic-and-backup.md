@@ -180,7 +180,7 @@ The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped
 2. Add `Store.LoadFrom(path string) error` that reads through `load` and decodes the result. **Check:** a normal save loads back, and a truncated main file loads the backup.
 3. Make `LoadFrom` return an error that names both files when the main file and the backup are unusable. **Check:** the message contains `main:` and `backup:`, and the app does not panic.
 4. Write a test with a good backup and a main file cut to one byte. **Check:** `go test ./internal/library` passes, and the same test fails when you remove the backup read.
-5. Print the file size after a save in the app's debug path. **Check:** the size is above zero, and a second save with the same data gives the same size.
+5. Print the file size after `SaveTo` returns in `internal/library/store.go`. **Check:** the size is above zero, and a second save with the same data gives the same size.
 
 ## Check your work
 

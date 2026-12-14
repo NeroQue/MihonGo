@@ -61,7 +61,7 @@ go run .
 a 500 by 500 window titled Yomu
 one card in the middle
 title Yomu, subtitle M0 skeleton
-the Fyne logo above the title, square, not stretched
+the title and subtitle, with the Fyne logo below them, square, not stretched
 resize the window: the card keeps its size and stays centred
 ```
 

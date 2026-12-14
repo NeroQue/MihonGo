@@ -52,7 +52,7 @@ The tested packages include `cmd/yomu`, `backup`, `config`, `library`, `reader`,
 
 ### Step 1: three commands cover three kinds of failure
 
-`go test ./...` runs the unit tests and stops at the first package that fails. `go vet ./...` reports code that compiles and is still wrong, such as a format string with the wrong verb or a lock copied by value.
+`go test ./...` runs every package and reports each failure. Add `-failfast` if you want it to stop at the first one. `go vet ./...` reports code that compiles and is still wrong, such as a format string with the wrong verb or a lock copied by value.
 
 The `-count=1` flag skips the test cache. Without it, a run can report a pass from an hour ago and hide a change you just made.
 

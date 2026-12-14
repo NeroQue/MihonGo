@@ -79,6 +79,7 @@ func main() {
 ## Run this
 
 ```bash
+cd ~/code/yomu
 go run .
 ```
 
@@ -179,7 +180,7 @@ Add a method to an interface when a caller needs it. Never because a future call
 
 ## If it fails
 
-- **`*library.MemoryStore does not implement library.Store (missing method Load)`:** the method name or its signature differs. `Load` takes no arguments and returns `(Chapter, error)`.
+- **`*MemoryStore does not implement Store (missing method Load)`:** the method name or its signature differs. The full line also names the file and the variable; the stable part is this sentence. `Load` takes no arguments and returns `(Chapter, error)`.
 - **`wrong type for method Save`:** the parameter is `*Chapter` or `Chapter` by value, but the interface says `Chapter`. Signatures must match exactly.
 - **`cannot use library.MemoryStore{} ... (method Load has pointer receiver)`:** the `&` is missing. A pointer receiver belongs to `*MemoryStore`, not to `MemoryStore`.
 - **`loaded: Chapter 0:  (0 pages)`:** `Save` changed a copy. Make the receiver a pointer: `func (m *MemoryStore) Save`.

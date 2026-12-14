@@ -100,7 +100,7 @@ Keep the build and the archive separate.
 2. Create the `.tar.gz`. **Check:** `tar -tzf dist/yomu-linux-amd64.tar.gz` prints exactly `yomu`.
 3. Extract the archive into a clean temporary folder and run the binary there. **Check:** it prints the same demo output without the source tree nearby.
 4. Run `sha256sum dist/yomu-linux-amd64.tar.gz` and `ls -lh dist/`. On macOS, use `shasum -a 256 dist/yomu-linux-amd64.tar.gz`; on Windows, use `certutil -hashfile dist/yomu-windows-amd64.tar.gz SHA256`. **Check:** the checksum is 64 hex characters and the archive is smaller than the binary.
-5. Write the archive name and size in `notes/release.md`. Create a real checksum file with `sha256sum dist/yomu-linux-amd64.tar.gz > dist/SHA256SUMS.txt`, then run `sha256sum -c dist/SHA256SUMS.txt`. **Check:** the check prints `yomu-linux-amd64.tar.gz: OK`; another person needs the archive and the checksum file, not the prose note.
+5. Write the archive name and size in `notes/release.md`. Create a real checksum file with `sha256sum dist/yomu-linux-amd64.tar.gz > dist/SHA256SUMS.txt`, then run `sha256sum -c dist/SHA256SUMS.txt`. **Check:** the check prints `dist/yomu-linux-amd64.tar.gz: OK`; another person needs the archive and the checksum file, not the prose note.
 
 On Windows, use `tar -C dist -czf dist/yomu-windows-amd64.tar.gz yomu.exe`; on macOS, replace `linux` with `darwin`. The command names the target, not the machine that built it.
 

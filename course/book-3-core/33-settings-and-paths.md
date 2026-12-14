@@ -32,7 +32,9 @@ printf '{"version":1,"theme":"dark","libraryDir":"%s"}\n' "$libraryDir" > ~/.con
 ## Run this
 
 ```bash
-cat ~/.config/yomu/config.json
+cat ~/.config/yomu/config.json   # Linux
+# macOS: cat "$HOME/Library/Application Support/yomu/config.json"
+# Windows PowerShell: Get-Content $env:AppData\yomu\config.json
 ```
 
 ## See this

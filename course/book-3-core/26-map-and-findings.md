@@ -37,7 +37,7 @@ Read the package list as layers:
 - `internal/sources` talks to MangaDex and Comick.
 - `internal/ui` draws the screens.
 - `pkg/archive` and `pkg/image` read pages and covers.
-- `cmd/mihongo` connects the parts.
+- `cmd/mihongo` connects the parts. It has a Windows build tag, so `go list ./...` on Linux or macOS leaves it out.
 
 ## Run this
 

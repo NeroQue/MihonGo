@@ -21,7 +21,7 @@ The keyword `go` starts a function and returns at once, so `main` keeps going wh
 
 The arrow moves a value. `results <- r` sends into the channel. `<-results` receives one value from it. A function that takes `ch chan result` can send, because the channel is shared by every goroutine that holds it.
 
-The receive loop runs three times, once for each start. Skip one receive and the last goroutine has nowhere to send, so it waits for ever. Go then stops the program with `all goroutines are asleep`, which means no work is left that can make progress.
+The receive loop runs three times, once for each start. Skip one receive and a value stays in the buffer; the program prints two results and exits. Ask for more values than you sent and Go stops the program with `all goroutines are asleep`, which means no work is left that can make progress.
 
 Replace `main.go` with this:
 

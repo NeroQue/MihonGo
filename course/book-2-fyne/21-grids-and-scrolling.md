@@ -84,7 +84,7 @@ go run .
 
 ```text
 a 900 by 600 window titled Yomu
-six cards in a grid, three across
+six cards in a grid, four across at this width, then three and two as the window narrows
 narrow the window: two across, then one
 make it short: a scroll bar appears on the right
 ```

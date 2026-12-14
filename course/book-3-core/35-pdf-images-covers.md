@@ -146,8 +146,8 @@ A missing file and a file that is not an image both end here. The caller cannot 
 
 ## Your turn
 
-1. Add JPEG detection to `detect`: the first three bytes are `0xff 0xd8 0xff`. **Check:** a small JPEG byte slice prints `image`; a text slice prints `unknown`.
-2. Add `cover.png` to the cover search after the JPEG names. **Check:** a list with only `cover.png` returns that name.
+1. Add WebP detection to `detect`: bytes 0 to 3 are `RIFF` and bytes 8 to 11 are `WEBP`. **Check:** a small WebP header prints `image`; a text slice prints `unknown`.
+2. Make the cover search ignore case, so `Cover.JPG` is found. **Check:** a list with only `Cover.JPG` returns that name.
 3. Make `chooseCover` return `(string, error)`. Return a clear error when no image is found. **Check:** `[]string{"notes.txt"}` prints an error and no empty name.
 4. In the app, resize a cover to 320 px wide before caching it. Use the series ID and file modification time as the cache key. **Check:** the grid never decodes a 4000 px image at full size.
 

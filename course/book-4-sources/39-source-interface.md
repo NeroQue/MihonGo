@@ -18,7 +18,7 @@ An **interface** is a list of method signatures. It says what a value can do, no
 
 `Source` has one method in the lab: `Search`. The real app interface has five, and the other four follow the same rule.
 
-Two sources exist by this lesson, so the search screen needs one shape for both. Without `Source`, every screen that searches carries a branch per source, and a third source means editing every screen. `fakeSource` is the second implementation. It proves the interface is real, and it tests the screen with no network.
+The finished app has two sources, so the search screen needs one shape for both. Without `Source`, every screen that searches carries a branch per source, and a third source means editing every screen. `fakeSource` is the second implementation. It proves the interface is real, and it tests the screen with no network.
 
 `Page[T]` is a generic type: one declaration that works for more than one element type. The `[T any]` part is a type parameter. `T` is a placeholder the compiler replaces with a real type, and `any` means the placeholder accepts every type. The caller fills `T` with `Series`, and a chapter list fills the same struct with `Chapter`. One shape serves both lists.
 
@@ -173,14 +173,14 @@ The loop in `main` shows the contract in use: ask, print, stop when `HasNext` is
 
 `main` declares `var src Source`. The variable holds the interface, not the concrete type. Swap `fakeSource{}` for a MangaDex source and this loop does not change.
 
-The app has the same line in the search screen. `internal/sources/source.go` defines the interface with five methods: `Info`, `Search`, `Series`, `Chapters` and `Pages`. Two files implement it today, `mangadex.go` and `comick.go`, and a folder source can join them without touching the screen. The interface lives next to those implementations because they are what it describes.
+The app has the same line in the search screen. `internal/sources/source.go` defines the interface with five methods: `Info`, `Search`, `Series`, `Chapters` and `Pages`. The finished app has two implementations, `mangadex.go` from Lesson 40 and `comick.go` from Lesson 42, and a folder source can join them without touching the screen. The interface lives next to those implementations because they are what it describes.
 
 One warning: an interface with one implementation and no second caller is a guess. This one has two real implementations and one screen, which is why it earns its place.
 
 ## Your turn
 
 1. Add a `Chapter` type with `ID`, `Number` and `Title`, and add a `Chapters(ctx context.Context, seriesID string, page int) (Page[Chapter], error)` method to `Source`. **Check:** the package builds, and the compiler names any type that is missing the method.
-2. Give `fakeSource` two chapters on page 0 and an empty page on page 1, with `HasNext` true then false. **Check:** page 0 prints two chapters, page 1 prints none, and the loop stops after page 1.
+2. Add a loop in `main` that calls `Chapters` and prints each row. Give `fakeSource` two chapters on page 0 and an empty page on page 1, with `HasNext` true then false. **Check:** page 0 prints two chapters, page 1 prints none, and the loop stops after page 1.
 3. Add a second fake that returns an error from `Search`, and assign it to `Source` in a test. **Check:** the loop prints `error:` and exits without printing a page.
 4. In `internal/sources/mangadex.go`, confirm the `Search` method matches the interface signature character for character. **Check:** `go build ./...` passes with `var _ Source = (*MangaDex)(nil)` added above the type.
 5. Print the chapter number and title inside the chapter loop. **Check:** both chapters appear once, in ascending number order.

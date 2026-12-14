@@ -162,7 +162,7 @@ Stay offline. The URLs below are text the app builds, not requests.
    to `MangaDex` in `internal/sources/mangadex.go`. Loop from page 1 to
    `ch.PageCount` and build one reference per page.
    **Check:** a chapter with `PageCount: 3` returns three references and no error.
-2. Build each URL as `https://uploads.example/<chapterID>/<page>.jpg`, with the
+2. Build each URL as `https://uploads.example/<chapterID>/<page>.jpg`. This is a placeholder address: it proves the shape and cannot load a real page. Book 7's engine supplies real page lists. Use the address with the
    page number padded to three digits by `fmt.Sprintf` and `%03d`.
    **Check:** the three URLs end in `001.jpg`, `002.jpg` and `003.jpg`.
 3. Set `Index` to the zero-based position of each page, not the URL number.

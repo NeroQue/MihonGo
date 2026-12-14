@@ -25,7 +25,7 @@ A public API can change without warning. The lessons keep the network behind a `
 
 ## When you finish
 
-You can search two sources behind one interface, retry a temporary failure, respect a rate limit, cancel slow work and measure a search. That is **M2**. Search for one title with the network on, then open a chapter.
+You can search two sources behind one interface, retry a temporary failure, respect a rate limit, cancel slow work and measure a search. That is **M2**. Search for one title with the network on, then open its chapter list. Real page images arrive with the engine in Book 7.
 
 ## Start
 

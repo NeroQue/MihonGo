@@ -7,7 +7,7 @@
 
 Every program you have written so far fits on one screen. A reader app does not. It has a window, a library, two online sources and a store, and the parts talk to each other. You need a picture of the whole before you add to it.
 
-The original MihonGo is a public repository. A **repository** is a project folder plus its full history, stored on a server so other people can copy it. You clone it, build it, run it, and use it for ten minutes. You do not copy its code.
+The course repository you cloned in [Start here](../START-HERE.md) also holds the original MihonGo app. A **repository** is a project folder plus its full history. You clone it, build it, run it, and use it for ten minutes. You do not copy its code.
 
 Nothing in `course/app` changes today. The app you are building keeps its own entry point at `cmd/yomu/main.go`. The original starts at `cmd/mihongo`. Two commands, one idea: a small `main` hands the work to packages.
 
@@ -25,18 +25,20 @@ Git is a version-control tool. It stores the history of a project and copies a p
 2. If the terminal says `command not found`, install Git from [git-scm.com](https://git-scm.com/downloads), then open a new terminal.
 3. Run `git --version` again. You need a version number, not an error.
 
-A public repository needs no account. `git clone` copies the files and their history into the folder you name, and it leaves the original alone. Put the copy outside `code/yomu` so your own project stays clean.
+`git clone` copies the files and their history into the folder you name, and it leaves the original alone. Put the copy outside `code/yomu` so your own project stays clean.
 
 ```bash
-git clone https://github.com/NeroQue/MihonGo.git ~/code/mihongo-original
+git clone path/to/MihonGo ~/code/mihongo-original
 cd ~/code/mihongo-original
 go mod download
 go build ./...
 ```
 
-If `git clone` asks for a username, check the URL. A public repository does not ask. If it asks for a password, stop: the URL is private or mistyped.
+`path/to/MihonGo` is the folder you cloned in Start here. That repository is private: if Git asks for a username, you typed the GitHub address instead of your local copy.
 
 ## Run this
+
+`cmd/mihongo` is built for Windows. On Windows, run the next command. On Linux or macOS, open main.go in the original's cmd/mihongo folder and read it instead; the window does not build there.
 
 ```bash
 go run ./cmd/mihongo
@@ -87,7 +89,7 @@ If the window opens and closes at once, the terminal holds the reason: read the 
 
 ## Your turn
 
-1. Run `git --version`. Clone the public repository into `~/code/mihongo-original`, then run `ls` there. **Check:** `go.mod` and `cmd/mihongo` are both in the folder.
+1. Run `git --version`. Clone your course repository copy into `~/code/mihongo-original`, then run `ls` there. **Check:** `go.mod` and `cmd/mihongo` are both in the folder.
 2. Run `go mod download`, then `go build ./...`. **Check:** the build exits with no error and prints nothing.
 3. Run `go run ./cmd/mihongo`. Add one manga folder in the app and open a chapter. **Check:** the folder appears as a cover, and the chapter opens.
 4. Close the app and open it again. **Check:** the folder is still in the library after the restart.

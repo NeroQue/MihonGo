@@ -37,7 +37,7 @@ Everything you write yourself still goes in `~/code/yomu`, as Lesson 1 says. `co
 1. Read the whole lesson once without typing.
 2. Open the app file the lesson names. Read it; do not copy it.
 3. Type the **Type this** program in a scratch folder. Run it and compare **See this**.
-4. Work through **Your turn** in order. Stop at each `**Check:**` before you start the next task. If a check fails, use **If it fails** for that task.
+4. Work through **Your turn** in order. If a task names a file under a new `internal/` folder, make that folder first with `mkdir -p`; the task says what the file holds. Stop at each `**Check:**` before you start the next task. If a check fails, use **If it fails** for that task.
 5. Put the change in your app. Run it. Tick the **Check your work** boxes and one line in the [checklist](progress/checklist.md).
 
 The Type this program is a lab. It runs alone. The app file is the real owner. The reference app in `course/app` is not your solution; use it only when a lesson is unclear.

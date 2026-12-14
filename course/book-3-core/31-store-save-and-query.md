@@ -17,7 +17,7 @@ A **mutex** has two modes. `Lock` gives one caller exclusive access. `RLock` let
 
 `Store` gains five methods. `PutSeries` and `PutChapter` write. `Series` and `Chapters` read and return copies. `Save` builds the file. The runtime types are `Series` and `Chapter`, keyed by `SeriesID`. The file copies keep the names from Lesson 30: `seriesV1`, `chapterV1` and `fileV1`.
 
-Four rules keep the lock correct:
+Three rules keep the lock correct:
 
 - `s.mu.Lock()` then `defer s.mu.Unlock()` releases the lock on every return path, including early ones. Without the `defer`, one early return leaves the store locked and the next call hangs.
 - Copy inside the lock, then release the lock before sorting. A sort under the lock blocks writers for no reason.

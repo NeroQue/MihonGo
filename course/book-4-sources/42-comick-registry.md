@@ -160,7 +160,7 @@ Order matters. Check the context before the block, because a cancelled search sh
 
 The registry is not a cache, not a downloader and not a scheduler. It holds sources and answers "which ones exist". Anything else belongs to the caller.
 
-Keeping that line clear is why the type has three methods in the lab and a handful in the app. When a function needs a source, it asks the registry for one by ID. When a screen needs a list, it asks for `List`. Neither needs to know how a source talks to the network, and neither can break when a third source arrives.
+Keeping that line clear is why the type has two methods in the lab and a handful in the app. When a function needs a source, it asks the registry for one by ID. When a screen needs a list, it asks for `List`. Neither needs to know how a source talks to the network, and neither can break when a third source arrives.
 
 ## Your turn
 

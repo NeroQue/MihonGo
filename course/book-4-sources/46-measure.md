@@ -128,6 +128,7 @@ Mixing them is the mistake this line prevents. Put a target in the results block
 Wall-clock time changes with the CPU, the load from other programs and the temperature of the machine. A **benchmark** is a test function named `Benchmark...` that runs the same code many times and reports the average cost. Run it like this:
 
 ```bash
+cd ~/code/yomu
 go test -bench . -benchmem ./internal/work
 ```
 

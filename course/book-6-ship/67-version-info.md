@@ -53,7 +53,7 @@ go run main.go
 version=dev commit=none date=unknown
 ```
 
-The default values are honest: this is a development build. A release build replaces them:
+The default values are honest: this is a development build. A lab build replaces them with the lab's `main` variables:
 
 ```bash
 go build -trimpath \
@@ -64,7 +64,17 @@ go build -trimpath \
   -o dist/yomu main.go
 ```
 
-In the app, use the full import path: `-X example.com/yomu/internal/buildinfo.Version=1.0.0`. Run `./dist/yomu`; it must print `1.0.0`, not `dev`.
+In the app, build the real command with the full import path:
+
+```bash
+go build -trimpath -ldflags "-s -w \
+  -X example.com/yomu/internal/buildinfo.Version=1.0.0 \
+  -X example.com/yomu/internal/buildinfo.Commit=abc1234 \
+  -X example.com/yomu/internal/buildinfo.Date=2026-12-13" \
+  -o dist/yomu ./cmd/yomu
+```
+
+Run `./dist/yomu`; it must print `1.0.0`, not `dev`.
 
 ## How it works
 
