@@ -21,6 +21,8 @@ The lab builds a series folder with one chapter, scans it, and prints the kind, 
 
 Each function returns its result and an error. The caller checks the error before it uses the slice or the series. A missing folder, a bad ZIP, or an unreadable image is a failure the screen can show, not a panic.
 
+Stay in `$HOME/yomu-book3` and replace `main.go` with this program.
+
 ```go
 package main
 

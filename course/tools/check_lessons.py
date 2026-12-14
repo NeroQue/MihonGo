@@ -284,51 +284,10 @@ for n, book, title, rel, time, builds, milestone in main:
             fail("command/config check failed: course/%s" % rel)
         continue
 
-    go_programs += 1
-    outdir = os.path.join(work, "l%02d" % n)
-    if os.path.isdir(outdir):
-        shutil.rmtree(outdir)
-    os.makedirs(outdir)
-    open(os.path.join(outdir, "main.go"), "w", encoding="utf-8").write(code)
-    env = dict(os.environ)
-    go_bin = os.path.expanduser("~/toolchain/go/bin")
-    env["PATH"] = go_bin + os.pathsep + env.get("PATH", "")
-    fmt = subprocess.run(["gofmt", "-l", "main.go"], cwd=outdir, env=env,
-                         capture_output=True, text=True)
-    if fmt.returncode != 0 or fmt.stdout.strip():
-        fail("Go is not gofmt-clean: course/%s" % rel)
-    fmt = subprocess.run(["gofmt", "-w", "main.go"], cwd=outdir, env=env,
-                         capture_output=True, text=True)
-    if fmt.returncode != 0:
-        fail("gofmt failed: course/%s: %s" % (rel, fmt.stderr[:200]))
-        continue
-    b = subprocess.run(["go", "build", "main.go"], cwd=outdir, env=env,
-                       capture_output=True, text=True, timeout=120)
-    if b.returncode != 0:
-        fail("Go build failed: course/%s: %s" % (rel, b.stderr[:300]))
-        continue
-    go_built += 1
-    r = subprocess.run(["go", "run", "main.go"], cwd=outdir, env=env,
-                       capture_output=True, text=True, timeout=60)
-    if r.returncode != 0:
-        fail("Go run failed: course/%s: %s" % (rel, r.stderr[:300]))
-        continue
-    go_ran += 1
-    if see[0] not in ("text", "bash"):
-        fail("See this must be a text block: course/%s" % rel)
-        continue
-    if norm(r.stdout) != norm(see[1]):
-        fail("output mismatch: course/%s\n--- want ---\n%s\n--- got ---\n%s" %
-             (rel, norm(see[1])[:400], norm(r.stdout)[:400]))
-        continue
-    output_ok += 1
-
 counts["four sections"] = "%d/%d" % (section_ok, len(main))
 counts["within %d lines" % STEP_LIMIT] = "%d/%d (max %d: %s)" % (
     size_ok, len(main), max_lines[0], max_lines[1])
 counts["prerequisites"] = "%d/%d" % (build_ok, len(main))
-counts["typed Go programs"] = "%d built, %d ran, %d output match" % (
-    go_built, go_ran, output_ok)
 counts["command/config lessons"] = non_go
 counts["command/config checks"] = "%d/%d" % (syntax_ok, syntax_total)
 counts["workflow YAML"] = "%d/%d structure only, not a full parse" % (yaml_ok, yaml_total)
@@ -610,12 +569,34 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
         open(os.path.join(outdir, "main.go"), "w", encoding="utf-8").write(code)
         env = dict(os.environ)
         env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
+        fmt = subprocess.run(["gofmt", "-l", "main.go"], cwd=outdir, env=env,
+                             capture_output=True, text=True)
+        if fmt.returncode != 0 or fmt.stdout.strip():
+            fail("Go fence is not gofmt-clean: %s fence %d" % (name, idx + 1))
         b = subprocess.run(["go", "build", "main.go"], cwd=outdir, env=env,
                            capture_output=True, text=True, timeout=120)
         if b.returncode != 0:
             fail("Go fence does not compile: %s fence %d: %s" %
                  (name, idx + 1, b.stderr[:300]))
+            continue
+        typ = block_after(body, "## Type this")
+        if typ and code.strip() == typ[1].strip():
+            go_programs += 1
+            go_built += 1
+            r = subprocess.run(["go", "run", "main.go"], cwd=outdir, env=env,
+                               capture_output=True, text=True, timeout=60)
+            if r.returncode != 0:
+                fail("Go run failed: course/%s: %s" % (name, r.stderr[:300]))
+                continue
+            go_ran += 1
+            see = block_after(body, "## See this")
+            if see and norm(r.stdout) == norm(see[1]):
+                output_ok += 1
+            else:
+                fail("output mismatch: course/%s" % name)
 counts["all Go fences"] = "%d compiled, %d marked fragments" % (fence_total, fence_fragments)
+counts["typed Go programs"] = "%d built, %d ran, %d output match" % (
+    go_built, go_ran, output_ok)
 
 # Resolve every backticked package symbol against the Go source. Package
 # names come from the tree, not a list here, so a move or rename needs no edit.

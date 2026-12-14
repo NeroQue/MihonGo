@@ -23,6 +23,8 @@ Only `Path()` returns an error on its own. `Default()` has no failure path. `Loa
 
 The config file stays separate from the library. A user who copies settings to another machine does not copy gigabytes of images. `Default().LibraryDir` sits under the home folder, not under the config folder returned by `Path()`.
 
+Stay in `$HOME/yomu-book3` and replace `main.go` with this program.
+
 ```go
 package main
 

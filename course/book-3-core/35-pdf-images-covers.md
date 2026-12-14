@@ -21,6 +21,8 @@ The lab builds a series folder with one cover and one page, finds the cover, key
 
 The cache key is not the cover path. The path can be long and can contain characters a file name should not; the hash is short and safe. The cache value is the image bytes, and the grid decodes them once.
 
+Stay in `$HOME/yomu-book3` and replace `main.go` with this program.
+
 ```go
 package main
 

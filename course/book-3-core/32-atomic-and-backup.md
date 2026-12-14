@@ -11,6 +11,21 @@ The shipped `Save()` avoids that window. It marshals `s.data`, copies the old fi
 
 The lab below uses the shipped `internal/library` package. It saves one series, loads the file with a second store and prints what survived. Read each step as the reason for the next one: the temp name protects the target, `Sync` protects against a power cut, and the rename makes the swap visible all at once.
 
+## Before you start
+
+You need Go 1.23 or newer, Git and a terminal. The practice folder is outside this book's repository. It gets its own copy of the shipped module so `internal/library` and the other packages resolve. Run these commands once, from an empty folder:
+
+```bash
+mkdir -p "$HOME/yomu-book3"
+cd "$HOME/yomu-book3"
+git clone --depth 1 https://github.com/NeroQue/MihonGo starter
+cp starter/course/app/go.mod .
+cp -R starter/course/app/internal .
+rm -rf starter
+```
+
+The `go.mod` names the module `example.com/yomu`. The copied `internal` folder holds the packages this lesson imports. Lessons 33 to 35 stay in `$HOME/yomu-book3` and reuse that module. Do not copy app files by hand later; each lesson replaces only `main.go`.
+
 ## Type this
 
 `New(path)` stores the path once. Every later save and load uses it. A method that takes a path again lets two callers write different files through one store, and the backup then belongs to a different file than the main copy.

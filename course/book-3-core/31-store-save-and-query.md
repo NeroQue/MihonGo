@@ -211,6 +211,8 @@ func main() {
 }
 ```
 
+The small program above prints `2 1`: it replaces the first chapter in place, and the list keeps two entries.
+
 The loop uses the index, not the copied value. `list[i] = v` changes the element in the slice. A loop with `for _, ch := range list` changes only the copy, and the stored page count stays wrong after the rescan. A chapter with a new ID is appended. A chapter with an ID already present is replaced. A rescan of the same folder therefore updates page counts and does not add duplicates. Two appends would double the chapter list on every scan, and the reader would see the same chapter twice.
 
 ### Step 4: read, copy, release, sort
