@@ -78,7 +78,7 @@ Start the app from two places and the library appears to vanish. The data is sti
 
 ### Step 2: Path asks the OS for the folder
 
-`config.Path()` calls `os.UserConfigDir` and joins `yomu/config.json`. If that call fails, the app must show the error; joining an empty string would write the config into the working folder and lose it on the next start. Only `Path` can fail this way, so check its error before you call `Load` or use a store path.
+`config.Path()` calls `os.UserConfigDir` and joins `yomu/config.json`. If that call fails, the app must show the error; joining an empty string would write the config into the working folder and lose it on the next start. Only `Path` can fail this way, so check its error before you call `Load` or use a store path. A fallback to the working folder looks harmless on one machine, then scatters settings across every folder the user starts the app from. Report the error and stop while the fix is small.
 
 ### Step 3: Load starts from defaults
 
