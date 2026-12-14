@@ -86,70 +86,25 @@ after a second: 6 covers ready, the button is usable again
 
 ## How it works
 
-### Step 1: two containers that hold one screen
+### Step 1: one goroutine owns the widgets
 
-```go
-content := container.NewStack()
-show := func(screen fyne.CanvasObject) {
-	content.RemoveAll()
-	content.Add(screen)
-	content.Refresh()
-}
-```
+Fyne runs one event loop. That loop draws the window, reads clicks and runs every button callback. A callback is therefore allowed to touch widgets: it is already on the loop's goroutine. This is the rule behind the whole lesson.
 
-`NewStack` holds objects on top of each other. Here it holds one: the current screen. `show` is a closure that keeps `content` from the function around it. It removes the old screen, adds the new one and asks for a redraw. `RemoveAll` is the line that stops screens from piling up.
+The `go` keyword starts a second goroutine. That goroutine runs beside the loop, not on it. If it calls `status.SetText` directly, two goroutines write the same widget state with no lock, and the window can freeze, draw half a frame or crash. The compiler cannot see the mistake, because both calls look correct.
 
-Skip `RemoveAll` and each click stacks another list on the first, so the window grows slower with every press until it appears frozen.
+### Step 2: the hand-back
 
-### Step 2: the sidebar has a background
+`fyne.Do` is the bridge. It takes a function, puts it in the loop's queue and returns at once, so the slow goroutine keeps going. The loop runs the function later, on the one goroutine that may touch widgets. `fyne.DoAndWait` does the same but waits for the function to finish; use it only when the next line needs the result. A sleep or a scan does not need it.
 
-```go
-sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))
-sideBG.SetMinSize(fyne.NewSize(220, 0))
-sidebar := container.NewStack(sideBG, container.NewPadded(nav))
-```
+### Step 3: state that outlives a screen
 
-`theme.Color` asks the current theme for a named colour, so the sidebar follows dark mode. A minimum height of zero means "as tall as the space allows". `NewStack` puts the buttons over the rectangle, and the buttons are the top layer, so they take the clicks.
+The status label lives outside `show` because it belongs to the window, not to one screen. A label made inside `show` is a new widget on every click, so its text starts at `Ready` again and the load result disappears. The same idea keeps `content` outside the screens: it is the one stack that survives a screen change.
 
-Give the sidebar a fixed minimum width. Without one, a long series title widens the buttons until the labels wrap and the narrow window loses its shape.
+`var load *widget.Button` breaks a loop in the code. The callback needs the button, and the button needs the callback. One short declaration cannot name itself. Declaring the variable first gives the closure something to capture, and the assignment fills it before any click can run.
 
-### Step 3: the header is a border with two cells
+A useful habit is to ask one question about every line in a `go` block: does it touch a widget? If the answer is yes, that line belongs inside `fyne.Do`. Lines that read files, wait on a network or compute values stay outside. That one question catches the mistake before the race appears, because a race can pass every test you run on a quiet machine and fail on a reader's laptop.
 
-```go
-header := container.NewPadded(container.NewBorder(nil, nil, title, load, nil))
-```
-
-`NewBorder` takes top, bottom, left, right and centre. The two `nil` values mean no top and no bottom. A border gives each child the full height of the row, which is why the label and the button line up. The outer `NewPadded` adds the margin.
-
-Put the label in the centre cell and it drifts to the middle of the header. Put it in the left cell and long text pushes the button off the edge, which breaks the header on a narrow window. Two `nil` values keep the border one row tall.
-
-### Step 4: the status label belongs to the window
-
-```go
-status := widget.NewLabel("Ready")
-```
-
-The label is built once, outside `show`. It is not part of any screen, so it keeps its text when you move to another screen. A label rebuilt inside `show` would reset to `Ready` on every click and lose the result of the load.
-
-That reset is invisible until you load the covers and click `Search`: the status loses the work it just reported.
-
-### Step 5: a goroutine, then the hand-back
-
-```go
-go func() {
-	time.Sleep(800 * time.Millisecond)
-	fyne.Do(func() {
-		status.SetText("6 covers ready")
-		load.Enable()
-	})
-}()
-```
-
-The callback runs on the app goroutine, so `load.Disable()` and `status.SetText` are safe. The `go` keyword starts a second goroutine. `time.Sleep` stands in for the scan that Book 3 will do, and that goroutine touches no widget.
-
-`fyne.Do` sends a function back to the app goroutine, where `load` and `status` live. That is the only place allowed to write to them.
-
-`var load *widget.Button` above the assignment looks odd. The closure needs the button, and the button needs the closure. The declaration breaks that circle. A short declaration inside the callback would make a second variable and fail to compile.
+The passes follow the data: first the covers and their cards, then the shell that holds them, then the slow work and its hand-back. Each pass builds on a screen you can already see, so a mistake shows up in the pass that caused it.
 
 ## Your turn
 

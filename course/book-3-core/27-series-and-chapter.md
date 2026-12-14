@@ -15,6 +15,22 @@ The app file that grows is `internal/domain/domain.go`. The word **domain** mean
 
 The lab prints four lines from these types. Each line proves one relationship: a series has an author, a chapter belongs to a series, a chapter has pages, and a page has a path.
 
+### Where each package lives
+
+Book 3 moves your practice code into packages under `internal/`. These are all the packages this book touches. One lesson adds each one, and no earlier lesson edits it. Create a folder only when its lesson says to; that task names the file, the package line and the lab code to copy.
+
+| Package | It owns | Filled in |
+|---|---|---|
+| `internal/domain` | The data types: `Series`, `Chapter`, the two IDs and `PageRef`. No window, no disk. | Lesson 27 |
+| `internal/app` | The ports (interfaces) and the use cases that call them. | Lessons 29 and 30 |
+| `internal/library` | The store: the schema, loading, saving and the query methods. | Lessons 30 to 32 |
+| `internal/config` | The config and data folders, and the settings file. | Lesson 33 |
+| `internal/formats` | Reading a folder or a CBZ into page references. | Lesson 34 |
+| `internal/work` | Background helpers, including the cover cache. | Lesson 35 |
+| `internal/ui` | The Fyne screens and the library grid. | Lesson 36 |
+
+Until its lesson arrives, a package does not exist. Your Book 2 app keeps its shell in `main.go`, and `internal/domain` is the first package you make.
+
 ## Type this
 
 The lab defines `Series`, `Chapter`, `PageRef` and the two ID types. `Series` holds a title and an author. `Chapter` holds a number and a `SeriesID`. `PageRef` names one page by index and path, never the bytes.
