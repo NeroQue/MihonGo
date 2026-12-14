@@ -11,7 +11,7 @@ The screen will need the library from two places. One is a folder on disk. The o
 
 The fix is to put the promise in the package that needs it. The app declares the methods it will call: list every series, `Get` one by ID, store a series, read the `Chapter` records of one series, and save. Any type with those methods fits. Go calls that list an **interface**. App designers also call it a **port**, because it is the opening the rest of the app talks through.
 
-The ports go in `internal/app/ports.go`. The one use case, `Library.AddLocal`, goes in `internal/app/library.go`.
+The ports go in `internal/app/ports.go`. The one use case, `Library.AddLocal`, goes in `internal/app/library.go`. Your app may not have that folder yet: make `internal/app` and both files with `package app` before task 4.
 
 ## Type this
 

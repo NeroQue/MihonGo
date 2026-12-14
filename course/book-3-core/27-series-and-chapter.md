@@ -140,7 +140,7 @@ Keep the bytes out of the record. A `[]byte` field here costs one copy per scree
 
 1. Add `Status string` to `Series` and `Language string` to `Chapter`. **Check:** `go run main.go` compiles, and the two new fields start empty.
 2. Set `Status: "ongoing"` on the series and `Language: "en"` on the chapter, then print both on one new line. **Check:** the new line ends with `ongoing en`.
-3. Add the same two fields to `internal/domain/domain.go`. **Check:** `go test ./internal/domain` compiles and passes.
+3. Start the app's domain package. Make `internal/domain` and a file `domain.go` with `package domain`; move `Series`, `Chapter`, `SeriesID` and `ChapterID` there, then add the same two fields. **Check:** `go test ./internal/domain` compiles and passes (it prints `no test files`, exit 0).
 4. Keep pages out of `Series`. **Check:** the `Series` struct has no `Pages` field.
 5. Add a second author to the lab series and print the count. **Check:** the count line prints `2`, and the first line still prints only the first author.
 

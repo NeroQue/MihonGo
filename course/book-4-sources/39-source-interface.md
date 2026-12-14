@@ -181,7 +181,7 @@ One warning: an interface with one implementation and no second caller is a gues
 
 1. Add a `Chapter` type with `ID`, `Number` and `Title`, and add a `Chapters(ctx context.Context, seriesID string, page int) (Page[Chapter], error)` method to `Source`. **Check:** the package builds, and the compiler names any type that is missing the method.
 2. Add a loop in `main` that calls `Chapters` and prints each row. Give `fakeSource` two chapters on page 0 and an empty page on page 1, with `HasNext` true then false. **Check:** page 0 prints two chapters, page 1 prints none, and the loop stops after page 1.
-3. Add a second fake that returns an error from `Search`, and assign it to `Source` in a test. **Check:** the loop prints `error:` and exits without printing a page.
+3. Add a second fake that returns an error from `Search`, and assign it to `Source` in a test. **Check:** the search loop prints `error:` and exits without printing a page.
 4. In `internal/sources/mangadex.go`, confirm the `Search` method matches the interface signature character for character. **Check:** `go build ./...` passes with `var _ Source = (*MangaDex)(nil)` added above the type.
 5. Print the chapter number and title inside the chapter loop. **Check:** both chapters appear once, in ascending number order.
 
