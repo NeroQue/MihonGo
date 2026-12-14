@@ -25,7 +25,7 @@ Do not paste a finished file. Start from the file you had at the end of Lesson 2
 
 ### Pass 1: the data and the cards
 
-Add `fyne.io/fyne/v2/canvas`, `container` and `widget` to the imports. Theme 23 already added `image/color`; add it only if your block is missing it. Do not add `theme` or `time` yet: pass 2 and pass 3 use them, and Go rejects an import that nothing uses.
+Add `canvas` to the imports. Lesson 23 already imports `container` and `widget`; check they are there. Theme 23 also added `image/color`; add it only if it is missing. Do not add `theme` or `time` yet: pass 2 and pass 3 use them, and Go rejects an import that nothing uses.
 
 Below your theme, add a `cover` struct with three fields: `title string`, `author string` and `colour color.Color`. Add a package-level `covers` slice with six entries. Use the six titles and authors from Lesson 21 and the same colours if you kept them; each colour is a `color.NRGBA` with red, green, blue and alpha bytes.
 
@@ -43,7 +43,7 @@ Add `placeholder(title, text string) fyne.CanvasObject`: a centred vertical box 
 
 Add `nav := container.NewVBox(...)` with three buttons. **Library** calls `show(libraryScreen())`. **Search** calls `show(placeholder("Search", "Sources arrive in Book 4."))`. **Settings** calls `show(placeholder("Settings", "Settings arrive in Book 5."))`.
 
-Add `theme` to the imports now; this pass uses it. Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
+The `theme` package joins the import list now; this pass uses it. Add `sideBG := canvas.NewRectangle(theme.Color(theme.ColorNameMenuBackground))`, set its minimum size to 220 by 0, and make `sidebar := container.NewStack(sideBG, container.NewPadded(nav))`. The buttons sit over the rectangle.
 
 Add `status := widget.NewLabel("Ready")`. This lives outside `show`, so it keeps its text when the screen changes.
 
@@ -57,7 +57,7 @@ Call `show(libraryScreen())`, then set the window content to `container.NewBorde
 
 ### Pass 3: slow work, then the hand-back
 
-Add `time` to the imports now. Inside the Load covers callback, after `load.Disable()`, add `status.SetText("Loading...")`. Then start a goroutine with `go func() { ... }()`. Inside it, call `time.Sleep(800 * time.Millisecond)`, then call `fyne.Do` with a function that sets the status to `6 covers ready` and calls `load.Enable()`. The goroutine touches no widget itself; every widget line is inside `fyne.Do`.
+The `time` package joins the import list now. Inside the Load covers callback, after `load.Disable()`, add `status.SetText("Loading...")`. Then start a goroutine with `go func() { ... }()`. Inside it, call `time.Sleep(800 * time.Millisecond)`, then call `fyne.Do` with a function that sets the status to `6 covers ready` and calls `load.Enable()`. The goroutine touches no widget itself; every widget line is inside `fyne.Do`.
 
 **Run:** `go run .`. **See:** Loading... appears, the button greys out, and after about a second the status reads 6 covers ready and the button works again. Click Search during the wait: the centre changes at once, then the status updates. That proves the window never blocked.
 
@@ -88,23 +88,17 @@ after a second: 6 covers ready, the button is usable again
 
 ### Step 1: one goroutine owns the widgets
 
-Fyne runs one event loop. That loop draws the window, reads clicks and runs every button callback. A callback is therefore allowed to touch widgets: it is already on the loop's goroutine. This is the rule behind the whole lesson.
-
-The `go` keyword starts a second goroutine. That goroutine runs beside the loop, not on it. If it calls `status.SetText` directly, two goroutines write the same widget state with no lock, and the window can freeze, draw half a frame or crash. The compiler cannot see the mistake, because both calls look correct.
+Fyne runs one event loop. That loop draws the window, reads clicks and runs every button callback. A callback is therefore allowed to touch widgets: it is already on the loop's goroutine. The `go` keyword starts a second goroutine that runs beside the loop, not on it. If that goroutine calls `status.SetText`, two goroutines write the same widget state with no lock. The window can freeze, draw half a frame or crash. The compiler cannot see the mistake, because both calls look correct.
 
 ### Step 2: the hand-back
 
-`fyne.Do` is the bridge. It takes a function, puts it in the loop's queue and returns at once, so the slow goroutine keeps going. The loop runs the function later, on the one goroutine that may touch widgets. `fyne.DoAndWait` does the same but waits for the function to finish; use it only when the next line needs the result. A sleep or a scan does not need it.
+`fyne.Do` takes a function, puts it in the loop's queue and returns at once. The loop runs the function later, on the one goroutine that may touch widgets. `fyne.DoAndWait` sends the same way but waits for the function to finish; use it only when the next line needs the result.
 
-### Step 3: state that outlives a screen
+A queue also means the hand-back is not instant: the slow goroutine can finish first, and the label still changes a moment later. That delay is normal, not a bug. Ask one question about every line in a `go` block: does it touch a widget? If yes, that line belongs inside `fyne.Do`. Lines that read files, wait on a network or compute values stay outside. This question catches the mistake before a race appears, because a race can pass every test on a quiet machine and fail on a reader's laptop.
 
-The status label lives outside `show` because it belongs to the window, not to one screen. A label made inside `show` is a new widget on every click, so its text starts at `Ready` again and the load result disappears. The same idea keeps `content` outside the screens: it is the one stack that survives a screen change.
+### Step 3: why the passes are in this order
 
-`var load *widget.Button` breaks a loop in the code. The callback needs the button, and the button needs the callback. One short declaration cannot name itself. Declaring the variable first gives the closure something to capture, and the assignment fills it before any click can run.
-
-A useful habit is to ask one question about every line in a `go` block: does it touch a widget? If the answer is yes, that line belongs inside `fyne.Do`. Lines that read files, wait on a network or compute values stay outside. That one question catches the mistake before the race appears, because a race can pass every test you run on a quiet machine and fail on a reader's laptop.
-
-The passes follow the data: first the covers and their cards, then the shell that holds them, then the slow work and its hand-back. Each pass builds on a screen you can already see, so a mistake shows up in the pass that caused it.
+The passes follow the data: first the covers and their cards, then the shell that holds them, then the slow work and its hand-back. A pass that calls a function the next pass has not added yet cannot build, so this order keeps the program runnable after every addition. That is also why the passes do not start with the goroutine: the thing it updates must exist first. The status label and the `load` declaration belong to the window, not to one screen; pass 2 says why. When a pass fails, the failure names the idea that pass added, which is easier to fix than a whole file.
 
 ## Your turn
 

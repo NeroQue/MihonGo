@@ -17,12 +17,12 @@ The lab prints four lines from these types. Each line proves one relationship: a
 
 ### Where each package lives
 
-Book 3 moves your practice code into packages under `internal/`. These are all the packages this book touches. One lesson adds each one, and no earlier lesson edits it. Create a folder only when its lesson says to; that task names the file, the package line and the lab code to copy.
+Book 3 moves your practice code into packages under `internal/`. These are all the packages this book touches. Each package starts in the lesson named below, and later lessons only extend it. Create a folder only when its lesson says to; that task names the file, the package line and the lab code to copy.
 
 | Package | It owns | Filled in |
 |---|---|---|
 | `internal/domain` | The data types: `Series`, `Chapter`, the two IDs and `PageRef`. No window, no disk. | Lesson 27 |
-| `internal/app` | The ports (interfaces) and the use cases that call them. | Lessons 29 and 30 |
+| `internal/app` | The ports (interfaces) and the use cases that call them. | Lesson 29 |
 | `internal/library` | The store: the schema, loading, saving and the query methods. | Lessons 30 to 32 |
 | `internal/config` | The config and data folders, and the settings file. | Lesson 33 |
 | `internal/formats` | Reading a folder or a CBZ into page references. | Lesson 34 |

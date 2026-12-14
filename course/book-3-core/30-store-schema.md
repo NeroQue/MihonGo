@@ -209,7 +209,7 @@ Sort the copy, never the map. A map has no order to sort, and a screen that sort
 2. Add `Chapters map[string][]chapterV1` to `fileV1`. Put two chapters under one series key in the fixture. **Check:** the decoded map has two entries under that key.
 3. Add `chapters map[SeriesID][]Chapter` to `Store` and create it in `NewStore`. Convert each `chapterV1` and append it under its `SeriesID`. **Check:** the printed chapter count is `2`.
 4. Load the same bytes twice into one store. **Check:** the counts stay `1` and `2`. Appending chapters a second time doubles them, so `Load` must start from empty maps or replace each chapter slice instead of appending to it.
-5. In `~/code/yomu`, make `internal/library` and `store.go` with `package library` if they are new. Copy the JSON schema types and `Load` from your lab into it unchanged; the file holds types and decoding only. Add `PutProgress` to the store type so it satisfies the port from Lesson 29. The writing method from Lesson 32 stays in its own file. **Check:** `cd ~/code/yomu && go build ./...` compiles, and `store.go` has no write call and no Fyne import.
+5. In `~/code/yomu`, make `internal/library` and `store.go` with `package library` if they are new. Copy the JSON schema types, the store type, its constructor and `Load` from your lab into it. Change the store's series field to `[]domain.Series` and import `internal/domain`. The file holds types and decoding only. Add `PutProgress` to the store type so it satisfies the port from Lesson 29. Lesson 32 adds `SaveTo` and `writeAtomic` to this same file. **Check:** `cd ~/code/yomu && go build ./...` compiles, and `store.go` has no write call and no Fyne import.
 
 ## Check your work
 
