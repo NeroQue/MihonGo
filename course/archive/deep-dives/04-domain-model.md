@@ -1,4 +1,4 @@
-> **Optional deep dive.** This page is extra background, not part of the 80-lesson path. Start at [START-HERE](START-HERE.md). The path is [the course map](CURRICULUM.md). The working reference app is [course/app](app/).
+> **Archived deep dive.** This page is older background material, not part of the 80-lesson course. It assumes you already finished the course. Read it only after Lesson 80. Start at [START-HERE](../../START-HERE.md). The path is [the course map](../../CURRICULUM.md). The working reference app is [course/app](../../app/).
 
 # Module 04 — The domain model
 

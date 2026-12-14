@@ -1,4 +1,4 @@
-> **Optional deep dive.** This page is extra background, not part of the 80-lesson path. Start at [START-HERE](START-HERE.md). The path is [the course map](CURRICULUM.md). The working reference app is [course/app](app/).
+> **Archived deep dive.** This page is older background material, not part of the 80-lesson course. It assumes you already finished the course. Read it only after Lesson 80. Start at [START-HERE](../../START-HERE.md). The path is [the course map](../../CURRICULUM.md). The working reference app is [course/app](../../app/).
 
 # Module 00 — Orientation and audit
 
@@ -8,7 +8,7 @@
 
 **Builds:** nothing yet. You will leave with `notes/map.md`, `notes/audit.md`, and `docs/adr/0001-domain-model.md`.
 
-**Before this module:** finish [Book 1 — Go from zero](book-1-go/README.md) and the Fyne lessons in Book 2, or have the same knowledge. You need to read Go and run a Fyne window. If you are new, start at [Book 1, Lesson 1](book-1-go/01-terminal.md). Until Book 2 is written, use [Module 02](02-fyne-foundations.md) for the Fyne basics.
+**Before this module:** finish [Book 1 — Go from zero](../../book-1-go/README.md) and the Fyne lessons in Book 2, or have the same knowledge. You need to read Go and run a Fyne window. If you are new, start at [Book 1, Lesson 1](../../book-1-go/01-terminal.md). Until Book 2 is written, use [Module 02](02-fyne-foundations.md) for the Fyne basics.
 
 ---
 
@@ -41,7 +41,7 @@ Click through the app in this order: Library → Settings (change theme) → Sea
 
 ## 2. Map the codebase
 
-Read [reference/codebase-map.md](reference/codebase-map.md) after you have done your own pass. Do not read it first — the point is to build the map yourself, then compare.
+Read [reference/codebase-map.md](../../reference/codebase-map.md) after you have done your own pass. Do not read it first — the point is to build the map yourself, then compare.
 
 Your pass: open every `.go` file, read the top of each, and fill a table like this in `notes/map.md`:
 
@@ -79,7 +79,7 @@ Start at `app.New()`. Note: config load, default library path, `os.MkdirAll`, `l
 
 ## 4. Audit it
 
-Read [reference/findings.md](reference/findings.md) only after you have written at least **ten** findings of your own in `notes/audit.md`. Use this format:
+Read [reference/findings.md](../../reference/findings.md) only after you have written at least **ten** findings of your own in `notes/audit.md`. Use this format:
 
 ```
 F-xx  [severity]  [file:function]  evidence  →  consequence  →  fix

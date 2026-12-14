@@ -89,92 +89,92 @@ not in the compile count.
 
 ## Scaffold enumeration
 
-`tools/enumerate.py` is the gate for the old deep-dive snippets. It does not apply to the new main-path labs: each lab is a complete `package main` with every type and helper in the same file. The archived deep-dive modules are not part of the course check. Regenerate this table with `python3 tools/enumerate.py --json`.
+`tools/enumerate.py` is the gate for the old deep-dive snippets. It does not apply to the new main-path labs: each lab is a complete `package main` with every type and helper in the same file. The archived deep dives live in `course/archive/deep-dives` and are not part of the course check. Regenerate this table with `python3 tools/enumerate.py --json`.
 
 ### Declarations added to snippet packages (`support.go`)
 
 | Name | Kind | Packages | Course definition |
 |---|---|---:|---|
-| `Add.Registry` | method | 3 | course/07-network-and-sources.md:243 |
-| `All.Registry` | method | 3 | course/07-network-and-sources.md:243 |
-| `Chapter` | type | 4 | course/03-architecture.md:60 |
-| `ChapterID` | type | 12 | course/03-architecture.md:60 |
-| `Client` | type | 1 | course/07-network-and-sources.md:48 |
+| `Add.Registry` | method | 3 | course/archive/deep-dives/07-network-and-sources.md:243 |
+| `All.Registry` | method | 3 | course/archive/deep-dives/07-network-and-sources.md:243 |
+| `Chapter` | type | 4 | course/archive/deep-dives/03-architecture.md:60 |
+| `ChapterID` | type | 12 | course/archive/deep-dives/03-architecture.md:60 |
+| `Client` | type | 1 | course/archive/deep-dives/07-network-and-sources.md:48 |
 | `Compare` | func | 1 | course/reference/fyne-cookbook.md:220 |
-| `Config` | type | 1 | course/05-storage-and-config.md:217 |
-| `CoverRef` | type | 13 | course/03-architecture.md:60 |
-| `Direction` | type | 3 | course/10-reader-engine.md:50 |
-| `Downloads` | type | 1 | course/05-storage-and-config.md:217 |
-| `Emit.Events` | method | 1 | course/03-architecture.md:279 |
-| `Error.HTTPError` | method | 1 | course/01-go-foundations.md:92, course/07-network-and-sources.md:138 |
-| `Events` | type | 1 | course/03-architecture.md:279 |
-| `Fit` | type | 4 | course/10-reader-engine.md:50 |
-| `FitCustom` | const | 4 | course/10-reader-engine.md:50 |
-| `FitHeight` | const | 4 | course/10-reader-engine.md:50 |
-| `FitOriginal` | const | 4 | course/10-reader-engine.md:50 |
-| `FitWidth` | const | 4 | course/10-reader-engine.md:50 |
-| `Flush.Store` | method | 2 | course/05-storage-and-config.md:158 |
-| `Get.Registry` | method | 3 | course/07-network-and-sources.md:243 |
-| `HTTPError` | type | 1 | course/01-go-foundations.md:92, course/07-network-and-sources.md:138 |
-| `Kind` | type | 4 | course/06-files-and-images.md:43 |
-| `KindCBZ` | const | 4 | course/06-files-and-images.md:43 |
-| `KindFolder` | const | 4 | course/06-files-and-images.md:43 |
-| `KindImage` | const | 4 | course/06-files-and-images.md:43 |
-| `KindPDF` | const | 4 | course/06-files-and-images.md:43 |
-| `KindRAR` | const | 4 | course/06-files-and-images.md:43 |
-| `KindUnknown` | const | 4 | course/06-files-and-images.md:43 |
-| `LTR` | const | 3 | course/10-reader-engine.md:50 |
-| `Next` | func | 1 | course/10-reader-engine.md |
-| `Origin` | type | 13 | course/03-architecture.md:60 |
-| `OriginLocal` | const | 13 | course/03-architecture.md:60 |
-| `OriginRemote` | const | 13 | course/03-architecture.md:60 |
-| `RTL` | const | 3 | course/10-reader-engine.md:50 |
-| `Reading` | type | 1 | course/05-storage-and-config.md:217 |
-| `Registry` | type | 3 | course/07-network-and-sources.md:243 |
-| `Repository` | type | 1 | course/03-architecture.md:164 |
-| `Search` | type | 3 | course/07-network-and-sources.md:293 |
-| `Series` | type | 14 | course/03-architecture.md:60 |
-| `SeriesID` | type | 18 | course/03-architecture.md:60 |
-| `Source` | type | 3 | course/07-network-and-sources.md:25 |
-| `State` | type | 1 | course/10-reader-engine.md:50 |
-| `Status` | type | 16 | course/03-architecture.md:60 |
-| `Store` | type | 5 | course/05-storage-and-config.md:126 |
-| `Subscribe.Events` | method | 1 | course/03-architecture.md:279 |
-| `Theme` | type | 1 | course/05-storage-and-config.md:217, course/reference/fyne-cookbook.md:434 |
-| `Webtoon` | const | 3 | course/10-reader-engine.md:50 |
+| `Config` | type | 1 | course/archive/deep-dives/05-storage-and-config.md:217 |
+| `CoverRef` | type | 13 | course/archive/deep-dives/03-architecture.md:60 |
+| `Direction` | type | 3 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `Downloads` | type | 1 | course/archive/deep-dives/05-storage-and-config.md:217 |
+| `Emit.Events` | method | 1 | course/archive/deep-dives/03-architecture.md:279 |
+| `Error.HTTPError` | method | 1 | course/archive/deep-dives/01-go-foundations.md:92, course/archive/deep-dives/07-network-and-sources.md:138 |
+| `Events` | type | 1 | course/archive/deep-dives/03-architecture.md:279 |
+| `Fit` | type | 4 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `FitCustom` | const | 4 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `FitHeight` | const | 4 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `FitOriginal` | const | 4 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `FitWidth` | const | 4 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `Flush.Store` | method | 2 | course/archive/deep-dives/05-storage-and-config.md:158 |
+| `Get.Registry` | method | 3 | course/archive/deep-dives/07-network-and-sources.md:243 |
+| `HTTPError` | type | 1 | course/archive/deep-dives/01-go-foundations.md:92, course/archive/deep-dives/07-network-and-sources.md:138 |
+| `Kind` | type | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `KindCBZ` | const | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `KindFolder` | const | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `KindImage` | const | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `KindPDF` | const | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `KindRAR` | const | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `KindUnknown` | const | 4 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `LTR` | const | 3 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `Next` | func | 1 | course/archive/deep-dives/10-reader-engine.md |
+| `Origin` | type | 13 | course/archive/deep-dives/03-architecture.md:60 |
+| `OriginLocal` | const | 13 | course/archive/deep-dives/03-architecture.md:60 |
+| `OriginRemote` | const | 13 | course/archive/deep-dives/03-architecture.md:60 |
+| `RTL` | const | 3 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `Reading` | type | 1 | course/archive/deep-dives/05-storage-and-config.md:217 |
+| `Registry` | type | 3 | course/archive/deep-dives/07-network-and-sources.md:243 |
+| `Repository` | type | 1 | course/archive/deep-dives/03-architecture.md:164 |
+| `Search` | type | 3 | course/archive/deep-dives/07-network-and-sources.md:293 |
+| `Series` | type | 14 | course/archive/deep-dives/03-architecture.md:60 |
+| `SeriesID` | type | 18 | course/archive/deep-dives/03-architecture.md:60 |
+| `Source` | type | 3 | course/archive/deep-dives/07-network-and-sources.md:25 |
+| `State` | type | 1 | course/archive/deep-dives/10-reader-engine.md:50 |
+| `Status` | type | 16 | course/archive/deep-dives/03-architecture.md:60 |
+| `Store` | type | 5 | course/archive/deep-dives/05-storage-and-config.md:126 |
+| `Subscribe.Events` | method | 1 | course/archive/deep-dives/03-architecture.md:279 |
+| `Theme` | type | 1 | course/archive/deep-dives/05-storage-and-config.md:217, course/reference/fyne-cookbook.md:434 |
+| `Webtoon` | const | 3 | course/archive/deep-dives/10-reader-engine.md:50 |
 | `WriteAtomic` | func | 1 | course/reference/fyne-cookbook.md:282 |
-| `ZoomAt` | func | 1 | course/10-reader-engine.md |
-| `backoff.Client` | method | 1 | course/07-network-and-sources.md:48 |
-| `chapterV1` | type | 6 | course/05-storage-and-config.md:39 |
-| `fileV1` | type | 6 | course/01-go-foundations.md:241, course/05-storage-and-config.md:39 |
-| `fromV1` | func | 1 | course/05-storage-and-config.md:39 |
-| `imageKind` | func | 1 | course/06-files-and-images.md:43 |
-| `isImageName` | func | 1 | course/06-files-and-images.md:43 |
-| `isJunk` | func | 1 | course/06-files-and-images.md:43 |
-| `progressV1` | type | 6 | course/05-storage-and-config.md:39 |
-| `retryAfter` | func | 1 | course/07-network-and-sources.md:138 |
-| `retryable` | func | 1 | course/07-network-and-sources.md:138 |
-| `seriesV1` | type | 6 | course/01-go-foundations.md:241, course/05-storage-and-config.md:39 |
-| `sniffZip` | func | 1 | course/06-files-and-images.md:43 |
+| `ZoomAt` | func | 1 | course/archive/deep-dives/10-reader-engine.md |
+| `backoff.Client` | method | 1 | course/archive/deep-dives/07-network-and-sources.md:48 |
+| `chapterV1` | type | 6 | course/archive/deep-dives/05-storage-and-config.md:39 |
+| `fileV1` | type | 6 | course/archive/deep-dives/01-go-foundations.md:241, course/archive/deep-dives/05-storage-and-config.md:39 |
+| `fromV1` | func | 1 | course/archive/deep-dives/05-storage-and-config.md:39 |
+| `imageKind` | func | 1 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `isImageName` | func | 1 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `isJunk` | func | 1 | course/archive/deep-dives/06-files-and-images.md:43 |
+| `progressV1` | type | 6 | course/archive/deep-dives/05-storage-and-config.md:39 |
+| `retryAfter` | func | 1 | course/archive/deep-dives/07-network-and-sources.md:138 |
+| `retryable` | func | 1 | course/archive/deep-dives/07-network-and-sources.md:138 |
+| `seriesV1` | type | 6 | course/archive/deep-dives/01-go-foundations.md:241, course/archive/deep-dives/05-storage-and-config.md:39 |
+| `sniffZip` | func | 1 | course/archive/deep-dives/06-files-and-images.md:43 |
 
 ### Scaffold package exports used by snippets
 
 | Name | Course definition |
 |---|---|
-| `domain.Chapter` | course/03-architecture.md:60 |
-| `domain.ChapterID` | course/03-architecture.md:60 |
-| `domain.Event` | course/03-architecture.md:60 |
-| `domain.Page` | course/03-architecture.md:143 |
-| `domain.PageRef` | course/04-domain-model.md:115 |
-| `domain.ParseChapterNumber` | course/04-domain-model.md:101 |
-| `domain.Progress` | course/03-architecture.md:60 |
-| `domain.Series` | course/03-architecture.md:60 |
-| `domain.SeriesID` | course/03-architecture.md:60 |
-| `domain.SourceInfo` | course/03-architecture.md:143 |
-| `errs.ErrNotFound` | course/01-go-foundations.md:109 |
-| `errs.ErrUnsupported` | course/01-go-foundations.md:109 |
-| `httpclient.New` | course/07-network-and-sources.md:48 |
-| `mangadex.New` | course/07-network-and-sources.md |
+| `domain.Chapter` | course/archive/deep-dives/03-architecture.md:60 |
+| `domain.ChapterID` | course/archive/deep-dives/03-architecture.md:60 |
+| `domain.Event` | course/archive/deep-dives/03-architecture.md:60 |
+| `domain.Page` | course/archive/deep-dives/03-architecture.md:143 |
+| `domain.PageRef` | course/archive/deep-dives/04-domain-model.md:115 |
+| `domain.ParseChapterNumber` | course/archive/deep-dives/04-domain-model.md:101 |
+| `domain.Progress` | course/archive/deep-dives/03-architecture.md:60 |
+| `domain.Series` | course/archive/deep-dives/03-architecture.md:60 |
+| `domain.SeriesID` | course/archive/deep-dives/03-architecture.md:60 |
+| `domain.SourceInfo` | course/archive/deep-dives/03-architecture.md:143 |
+| `errs.ErrNotFound` | course/archive/deep-dives/01-go-foundations.md:109 |
+| `errs.ErrUnsupported` | course/archive/deep-dives/01-go-foundations.md:109 |
+| `httpclient.New` | course/archive/deep-dives/07-network-and-sources.md:48 |
+| `mangadex.New` | course/archive/deep-dives/07-network-and-sources.md |
 | `natural.Compare` | course/reference/fyne-cookbook.md:220 |
 | `natural.Less` | course/reference/fyne-cookbook.md:270 |
 
@@ -184,9 +184,9 @@ These are not defined in the course by design. The course says "You write this" 
 
 | Name | Where the course asks for it |
 |---|---|
-| `Next` | course/10-reader-engine.md |
-| `ZoomAt` | course/10-reader-engine.md |
-| `mangadex.New` | course/07-network-and-sources.md |
+| `Next` | course/archive/deep-dives/10-reader-engine.md |
+| `ZoomAt` | course/archive/deep-dives/10-reader-engine.md |
+| `mangadex.New` | course/archive/deep-dives/07-network-and-sources.md |
 
 Support names: **61**; qualified scaffold exports used: **16**; missing: **0**; support.go mismatches: **0**.
 

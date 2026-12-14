@@ -1,4 +1,4 @@
-> **Optional deep dive.** This page is extra background, not part of the 80-lesson path. Start at [START-HERE](START-HERE.md). The path is [the course map](CURRICULUM.md). The working reference app is [course/app](app/).
+> **Archived deep dive.** This page is older background material, not part of the 80-lesson course. It assumes you already finished the course. Read it only after Lesson 80. Start at [START-HERE](../../START-HERE.md). The path is [the course map](../../CURRICULUM.md). The working reference app is [course/app](../../app/).
 
 # Module 08 — Concurrency, performance and the UI thread
 
@@ -103,7 +103,7 @@ In the UI: increment before the request, capture the value, compare when the res
 
 ### Debounce
 
-One implementation lives in the [cookbook](reference/fyne-cookbook.md#debounced-search); do not write a second one. Use 300 ms for search, 1 s for progress saves, 300 ms for config.
+One implementation lives in the [cookbook](../../reference/fyne-cookbook.md#debounced-search); do not write a second one. Use 300 ms for search, 1 s for progress saves, 300 ms for config.
 
 ### Singleflight
 

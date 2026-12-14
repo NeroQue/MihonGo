@@ -429,7 +429,7 @@ Set the close intercept once. Structure shutdown in `App`, not in each window.
 
 ## Theme colours that always look right
 
-This is the single home for the theme. Module 02 explains the rules; do not keep a second copy.
+This is the single home for the theme. Book 2 explains the rules; do not keep a second copy.
 
 ```go
 type Theme struct{ fyne.Theme }

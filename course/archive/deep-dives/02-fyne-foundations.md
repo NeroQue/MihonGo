@@ -1,4 +1,4 @@
-> **Optional deep dive.** This page is extra background, not part of the 80-lesson path. Start at [START-HERE](START-HERE.md). The path is [the course map](CURRICULUM.md). The working reference app is [course/app](app/).
+> **Archived deep dive.** This page is older background material, not part of the 80-lesson course. It assumes you already finished the course. Read it only after Lesson 80. Start at [START-HERE](../../START-HERE.md). The path is [the course map](../../CURRICULUM.md). The working reference app is [course/app](../../app/).
 
 # Module 02 — Fyne from zero
 
@@ -199,7 +199,7 @@ Use `golang.org/x/image/draw` (`draw.CatmullRom`) to resize, or `image/draw` wit
 
 `fyne.Theme` has four methods: `Color(name, variant)`, `Font(style)`, `Icon(name)`, `Size(name)`. Embed `theme.DefaultTheme()` and override only what you must.
 
-The implementation for both variants, including `Size`, `Font` and `Icon`, lives in the [cookbook](reference/fyne-cookbook.md#theme-colours-that-always-look-right). One theme type, one place to change a colour. Do not reprint it in a second file.
+The implementation for both variants, including `Size`, `Font` and `Icon`, lives in the [cookbook](../../reference/fyne-cookbook.md#theme-colours-that-always-look-right). One theme type, one place to change a colour. Do not reprint it in a second file.
 
 Two mistakes to avoid:
 

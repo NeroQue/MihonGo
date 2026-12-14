@@ -161,7 +161,7 @@ total 226 Counter({'file': 149, 'fyne': 59, 'body': 15, 'sketch': 3})
 
 $ python3 tools/gen.py
 generated 147 packages, skipped 2
-SKIP  43 course/06-files-and-images.md                 build-tag excerpt, no Go declarations
+SKIP  43 course/archive/deep-dives/06-files-and-images.md                 build-tag excerpt, no Go declarations
 
 $ gofmt -w gen && go build ./...
 exit: 0

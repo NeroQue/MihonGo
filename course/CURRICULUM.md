@@ -1,6 +1,6 @@
 # The course map
 
-80 lessons in the core path, plus 25 optional improvement labs. One idea per lesson. You type it, run it, see the output, then change it alone. In the 56 main-path lessons (25–80), the change is split into numbered steps so you always know what to do next and how to tell that it worked.
+80 lessons in the core path, plus 25 optional improvement labs. The older intermediate module pages are [archived](archive/README.md); use only the lessons below. One idea per lesson. You type it, run it, see the output, then change it alone. In the 56 main-path lessons (25–80), the change is split into numbered steps so you always know what to do next and how to tell that it worked.
 
 Book 9 is a separate, optional feature pass after Lesson 80. It does not change the core path or its milestones. Each feature lesson has the same six parts and its own runnable lab.
 

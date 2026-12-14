@@ -433,6 +433,33 @@ else:
 if os.path.exists(os.path.join(COURSE, "beginner")):
     fail("old beginner draft still exists: course/beginner")
 
+# Old deep-dive modules are archived. They must not sit in the course root,
+# where a beginner would open one first and meet intermediate material.
+arch = os.path.join(COURSE, "archive", "deep-dives")
+root_modules = sorted(f for f in os.listdir(COURSE)
+                      if re.match(r"\d{2}-[a-z0-9-]+\.md$", f))
+if root_modules:
+    fail("old deep-dive modules are back in the course root: " + ", ".join(root_modules))
+if not os.path.isdir(arch):
+    fail("missing archive: course/archive/deep-dives")
+else:
+    archived = sorted(f for f in os.listdir(arch) if f.endswith(".md"))
+    counts["archived deep dives"] = "%d files, off the lesson path" % len(archived)
+    for f in archived:
+        first = read(os.path.join(arch, f)).split("\n", 1)[0]
+        if "Archived deep dive" not in first:
+            fail("archived page has no archive note: course/archive/deep-dives/%s" % f)
+    arch_readme = os.path.join(COURSE, "archive", "README.md")
+    if not os.path.exists(arch_readme):
+        fail("missing archive map: course/archive/README.md")
+    else:
+        arch_body = read(arch_readme)
+        named = sum(1 for f in archived if f in arch_body)
+        counts["archive map"] = "%d/%d named" % (named, len(archived))
+        for f in archived:
+            if f not in arch_body:
+                fail("archive map does not name %s" % f)
+
 # The reference app is one compiled tree. Every app file named by a lesson must
 # exist in it, and the tree must build and test.
 app = os.path.join(COURSE, "app")

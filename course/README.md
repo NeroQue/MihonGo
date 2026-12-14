@@ -14,6 +14,8 @@ Open [Book 1 — Go from zero](book-1-go/README.md). It starts with the terminal
 
 The full path is in [the course map](CURRICULUM.md).
 
+The old intermediate module pages are in [the archive](archive/README.md). They are background, not lessons. Do not read them first.
+
 ## How a lesson works
 
 Every main-path lesson has four parts: **Type this**, **Run this**, **See this** and **Your turn**.

@@ -1,4 +1,4 @@
-> **Optional deep dive.** This page is extra background, not part of the 80-lesson path. Start at [START-HERE](START-HERE.md). The path is [the course map](CURRICULUM.md). The working reference app is [course/app](app/).
+> **Archived deep dive.** This page is older background material, not part of the 80-lesson course. It assumes you already finished the course. Read it only after Lesson 80. Start at [START-HERE](../../START-HERE.md). The path is [the course map](../../CURRICULUM.md). The working reference app is [course/app](../../app/).
 
 # Module 05 — Storage and settings
 
@@ -27,7 +27,7 @@
 
 Two files are at risk: the library index and the settings. Both get the same treatment: write to a temporary file in the same directory, flush it, close it, rename it over the target. Rename is atomic on every OS you target (same filesystem). A reader either sees the old file or the new one, never a half-written one.
 
-Write it once in `internal/store`. The complete function is in the [cookbook](reference/fyne-cookbook.md#atomic-file-write) so there is one implementation to keep correct. It does these things in this order: create a temp file in the target directory, write, `Sync`, `Close`, `Chmod`, `Rename`, then sync the directory.
+Write it once in `internal/store`. The complete function is in the [cookbook](../../reference/fyne-cookbook.md#atomic-file-write) so there is one implementation to keep correct. It does these things in this order: create a temp file in the target directory, write, `Sync`, `Close`, `Chmod`, `Rename`, then sync the directory.
 
 Points that matter:
 
@@ -248,7 +248,7 @@ Rules:
 
 - **Defaults are a value**, not a side effect: `config.Default()` returns a valid config. `Load` starts from it and overlays the file, so missing keys stay sane.
 - **Validate once**, on load and on update: theme is one of three, directories are absolute, numbers in range. Return a list of problems, not the first.
-- **One owner and one `Update` method**, so the caller cannot set half a state. The one implementation is `ConfigStore.Update` in the cookbook: [Config update, one path](reference/fyne-cookbook.md#config-update-one-path). It copies the value, validates the copy, stores it, marks dirty and schedules one debounced save. Do not write a second version here.
+- **One owner and one `Update` method**, so the caller cannot set half a state. The one implementation is `ConfigStore.Update` in the cookbook: [Config update, one path](../../reference/fyne-cookbook.md#config-update-one-path). It copies the value, validates the copy, stores it, marks dirty and schedules one debounced save. Do not write a second version here.
 
 - **No UI callback on the struct** (F-10). The UI subscribes to a `Changes() <-chan Config` channel or a callback list it owns:
 

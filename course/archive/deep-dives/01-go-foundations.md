@@ -1,4 +1,4 @@
-> **Optional deep dive.** This page is extra background, not part of the 80-lesson path. Start at [START-HERE](START-HERE.md). The path is [the course map](CURRICULUM.md). The working reference app is [course/app](app/).
+> **Archived deep dive.** This page is older background material, not part of the 80-lesson course. It assumes you already finished the course. Read it only after Lesson 80. Start at [START-HERE](../../START-HERE.md). The path is [the course map](../../CURRICULUM.md). The working reference app is [course/app](../../app/).
 
 # Module 01 — Go for a real program
 
@@ -8,7 +8,7 @@
 
 **Builds:** `internal/paths`, `internal/errs`, a bounded worker pool, a `PageSource` interface with three fakes, and your first table test and benchmark.
 
-**Before this module:** finish [Book 1 — Go from zero](book-1-go/README.md), Lessons 1–16, or have the same Go knowledge. If you have never written Go, do those lessons first.
+**Before this module:** finish [Book 1 — Go from zero](../../book-1-go/README.md), Lessons 1–16, or have the same Go knowledge. If you have never written Go, do those lessons first.
 
 ---
 
@@ -310,7 +310,7 @@ Three separate traps in this repo:
 
 Write a natural sort once:
 
-The implementation lives in one place, the [cookbook](reference/fyne-cookbook.md#natural-sort). Split into digit and non-digit runs, compare numbers as numbers. Table-test with real filenames from a few sources.
+The implementation lives in one place, the [cookbook](../../reference/fyne-cookbook.md#natural-sort). Split into digit and non-digit runs, compare numbers as numbers. Table-test with real filenames from a few sources.
 
 **Exercise 1.8** — Implement `natural.Less` and use it in all three page providers. Test: `1, 2, 10`, `001, 01, 1`, `ch1, ch2, ch10`, `cover.jpg` first if you want covers first (decide and document).
 
