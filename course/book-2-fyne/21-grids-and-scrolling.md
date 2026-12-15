@@ -107,7 +107,7 @@ type cover struct {
 
 The field names start with a lower-case letter, so they are private to this package. That is fine here. Nothing outside `main.go` reads them.
 
-`color.Color` is an interface, so any colour type fits the field. `color.NRGBA` is one: four numbers for red, green, blue and alpha, where alpha is how solid the colour is. `A: 0xFF` is fully solid.
+`color.Color` is an [interface](../reference/glossary.md#interface), so any colour type fits the field. `color.NRGBA` is one: four numbers for red, green, blue and alpha, where alpha is how solid the colour is. `A: 0xFF` is fully solid.
 
 ### Step 2: the list holds six of them
 

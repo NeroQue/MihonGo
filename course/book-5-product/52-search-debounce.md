@@ -143,7 +143,7 @@ A debounce is a timer plus a rule for old results. Keep one counter that goes up
 
 - **Every character sends a request:** the timer is recreated but the old one is not stopped, or the search runs outside the callback.
 - **An old result replaces a new one:** compare the captured generation with the current one before you assign results.
-- **The race detector reports the timer:** protect the timer and generation with one mutex, or keep them on one goroutine.
+- **The race detector reports the timer:** protect the timer and generation with one mutex, or keep them on one [goroutine](../reference/glossary.md#goroutine).
 - **A request runs after the screen closes:** call `Stop` in the close path and check a closed flag inside the callback.
 
 ## Next

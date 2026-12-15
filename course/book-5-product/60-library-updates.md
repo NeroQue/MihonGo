@@ -123,7 +123,7 @@ Without the sort, the pass walks the library in title order, reads no `lastCheck
 
 ## Your turn
 
-Keep the update check out of the UI goroutine. A **set** is a map used only to answer "is this ID here?". A **new badge** is a boolean flag on the series row; it says the last check added a chapter the reader has not seen.
+Keep the update check out of the UI [goroutine](../reference/glossary.md#goroutine). A **set** is a map used only to answer "is this ID here?". A **new badge** is a boolean flag on the series row; it says the last check added a chapter the reader has not seen.
 
 1. Make `newChapters` compare chapter IDs with a set, not by position, and run `go test ./internal/updates`. **Check:** a source that returns `2 1 3` against old `1 2` adds only `3`, once.
 2. Add a 500 ms gap between series checks and run `go test ./internal/updates`. One series at a time; a slow source must not start the next series early. **Check:** a log shows at least 500 ms between the end of one check and the start of the next.

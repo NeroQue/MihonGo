@@ -11,7 +11,7 @@ The draft owns three small rules. It is dirty when the current value differs fro
 
 The lab models these rules without a window. The map is sorted before printing because Go map order is random. The same sorted order belongs in the form so the first error does not jump around.
 
-The lab stops at the border between the draft and the store. A real save has two failure points: validation can reject the draft, and the store can reject the write. The draft must stay dirty after either one. Keep the store behind a small interface so a test can return an error without touching the library file.
+The lab stops at the border between the draft and the store. A real save has two failure points: validation can reject the draft, and the store can reject the write. The draft must stay dirty after either one. Keep the store behind a small [interface](../reference/glossary.md#interface) so a test can return an error without touching the library file.
 
 
 ## What you build

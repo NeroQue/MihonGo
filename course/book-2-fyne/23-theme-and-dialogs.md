@@ -17,7 +17,7 @@ Your app already has this shape: `internal/ui/theme.go` holds the accent and the
 
 ## Type this
 
-A theme in Fyne is an interface named `fyne.Theme`. It has four methods: `Color`, `Font`, `Icon`, `Size`. Any type with those four methods is a theme, and Go does not ask for a declaration to prove it.
+A theme in Fyne is an [interface](../reference/glossary.md#interface) named `fyne.Theme`. It has four methods: `Color`, `Font`, `Icon`, `Size`. Any type with those four methods is a theme, and Go does not ask for a declaration to prove it.
 
 The lab defines `yomuTheme`, a struct with no fields. It answers one colour question itself and forwards the other three methods to `theme.DefaultTheme()`. Forwarding matters: the default theme already handles light and dark mode, and a theme that returns fixed colours loses one of the two. Without forwarding, dark mode breaks: the page stays light while the system asks for dark, and the text loses contrast.
 

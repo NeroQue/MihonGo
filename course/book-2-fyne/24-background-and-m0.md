@@ -9,7 +9,7 @@
 
 A window that freezes is worse than a slow window. A folder scan or a download takes time. While it runs, the window must still answer clicks and redraw.
 
-Fyne draws and handles events on one goroutine. A button callback already runs on it, so it may touch widgets. A goroutine you start with `go` does not run there. It must hand its result back before it touches a widget.
+Fyne draws and handles events on one [goroutine](../reference/glossary.md#goroutine). A button callback already runs on it, so it may touch widgets. A goroutine you start with `go` does not run there. It must hand its result back before it touches a widget.
 
 This lesson adds a status bar and a background load to the shell from Lessons 19 to 23. The shell then becomes **M0**: a window with a sidebar, a scrolling cover grid, one accent colour and work that does not block the screen. In Book 2 every screen lives in `main.go`. Book 3 moves the screens into `internal/ui/` and the work helper into `internal/work/`, so keep this file whole for now.
 

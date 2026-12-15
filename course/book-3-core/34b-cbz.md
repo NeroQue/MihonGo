@@ -5,7 +5,7 @@
 
 ## What you build
 
-Scan a CBZ (a renamed ZIP) without extracting it.
+Scan a [CBZ](../reference/glossary.md#cbz) (a renamed ZIP) without extracting it.
 
 ## Type this
 

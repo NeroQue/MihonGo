@@ -27,7 +27,7 @@ Book 3 moves your practice code into packages under `internal/`. These are all t
 | `internal/app` | The ports (interfaces) and the use cases that call them. | Lesson 29 |
 | `internal/library` | The store: the schema, loading, saving and the query methods. | Lessons 30 to 32 |
 | `internal/config` | The config and data folders, and the settings file. | Lesson 33 |
-| `internal/formats` | Reading a folder or a CBZ into page references. | Lesson 34 |
+| `internal/formats` | Reading a folder or a [CBZ](../reference/glossary.md#cbz) into page references. | Lesson 34 |
 | `internal/work` | Background helpers, including the cover cache. | Lesson 35 |
 | `internal/ui` | The Fyne screens and the library grid. | Lesson 36 |
 

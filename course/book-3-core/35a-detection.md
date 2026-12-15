@@ -1,7 +1,7 @@
 # 35a. Format detection by signature
 
 **Time:** 45 min
-**Builds on:** [34b — CBZ](34b-cbz.md).
+**Builds on:** [34b — [CBZ](../reference/glossary.md#cbz)](34b-cbz.md).
 
 ## What you build
 

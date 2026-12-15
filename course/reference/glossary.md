@@ -10,6 +10,7 @@ Terms used in the course. Short definitions, in the sense this project uses them
 
 **CGO** — Go calling C. Fyne needs it for OpenGL/GLFW, so builds need a C compiler and are platform-specific.
 
+<a id="cbz"></a>
 **CBZ / CBR / CB7** — Comic archives: ZIP, RAR, 7z containing images. CBZ is the common one and needs no extraction to read pages.
 
 **Chapter** — One readable unit of a series. Has a number (kept as a string), a title, a page count and a page source.
@@ -67,3 +68,9 @@ Terms used in the course. Short definitions, in the sense this project uses them
 **Zip-slip** — A malicious archive entry like `../../evil` that escapes the extraction directory. Avoiding extraction avoids it; otherwise confine paths.
 
 **Zero value trap** — Relying on a Go zero value that is not meaningful, such as `time.Time{}` serialising as year 1. Use pointers or explicit checks.
+
+<a id="goroutine"></a>
+**Goroutine** — A lightweight thread managed by the Go runtime. Started with the `go` keyword. Many can run on a few OS threads.
+
+<a id="interface"></a>
+**Interface** — A set of method signatures. A type satisfies an interface by implementing its methods. No explicit declaration needed.

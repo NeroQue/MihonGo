@@ -1,7 +1,7 @@
 # 99. OPDS catalog source
 
 **Time:** 60 min
-**Builds on:** [Lesson 39 ,  The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 72 ,  Repository index](../book-7-extend/72-repository-index.md). You need: a Source implementation.
+**Builds on:** [Lesson 39 ,  The Source [[interface](../reference/glossary.md#interface)](../reference/glossary.md#interface)](../book-4-sources/39-source-interface.md) and [Lesson 72 ,  Repository index](../book-7-extend/72-repository-index.md). You need: a Source implementation.
 
 An OPDS server publishes a catalog of books as an Atom feed. The reader fetches the feed, lists the books, and downloads the one the user picks. No scraping, no API key: just XML.
 

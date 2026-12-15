@@ -3,7 +3,7 @@
 **Time:** 60 min
 **Builds on:** [Lesson 48 ,  Library state](../book-5-product/48-library-state.md) and [Lesson 83 ,  Reading events](../book-8-measure/76-reading-events.md). You need: a local store and a remote store.
 
-Two devices, one library. Sync copies changes in both directions and resolves conflicts when both sides changed the same record. The engine must not assume a network: it talks to a `Remote` interface, so tests use an in-memory remote.
+Two devices, one library. Sync copies changes in both directions and resolves conflicts when both sides changed the same record. The engine must not assume a network: it talks to a `Remote` [[interface](../reference/glossary.md#interface)](../reference/glossary.md#interface), so tests use an in-memory remote.
 
 ## What you build
 

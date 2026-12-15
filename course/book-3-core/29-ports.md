@@ -11,7 +11,7 @@ Lesson 28 gave you the data types and the rules that keep them honest. A series 
 
 The screen will need the library from two places. One is a folder on disk. The other is an online source, and Book 4 adds it. If the screen imports the concrete store, each new source must be wired into the screen. The screen would know too much about where data comes from.
 
-The fix is to put the promise in the package that needs it. The app declares the methods it will call: list every series, `Get` one by ID, store a series, read the `Chapter` records of one series, and save. Any type with those methods fits. Go calls that list an **interface**. App designers also call it a **port**, because it is the opening the rest of the app talks through.
+The fix is to put the promise in the package that needs it. The app declares the methods it will call: list every series, `Get` one by ID, store a series, read the `Chapter` records of one series, and save. Any type with those methods fits. Go calls that list an **[interface](../reference/glossary.md#interface)**. App designers also call it a **port**, because it is the opening the rest of the app talks through.
 
 The ports go in `internal/app/ports.go`. The one use case, `Library.AddLocal`, goes in `internal/app/library.go`. Your app may not have that folder yet: make `internal/app` and both files with `package app` before task 4.
 
@@ -230,7 +230,7 @@ Return the `Get` error instead and the first click on a new folder fails, which 
 
 `folderScanner` is a fake. It takes a path, checks that it is not empty, and returns one fixed series. Nothing touches the disk.
 
-A fake like this is useful for two reasons. The output is the same on every machine. And the use case can be tested without a folder of manga. In the app, the real scanner walks the directory and reads `.cbz` files. The port looks the same to `AddLocal`.
+A fake like this is useful for two reasons. The output is the same on every machine. And the use case can be tested without a folder of manga. In the app, the real scanner walks the directory and reads `.[cbz](../reference/glossary.md#cbz)` files. The port looks the same to `AddLocal`.
 
 ## Your turn
 

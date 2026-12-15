@@ -9,7 +9,7 @@
 
 The library screen loads from disk, and reading a folder with 400 archives takes seconds. If that work runs on the UI thread, the window stops drawing and the reader sees a frozen app. The usual reaction is to click again, which starts a second load.
 
-The fix is one worker and one result. A **goroutine** is a function that runs beside `main`. A **channel** carries values between goroutines, and a buffered channel holds a value until the receiver is ready. The worker sends exactly one `Result`, then closes the channel.
+The fix is one worker and one result. A **[goroutine](../reference/glossary.md#goroutine)** is a function that runs beside `main`. A **channel** carries values between goroutines, and a buffered channel holds a value until the receiver is ready. The worker sends exactly one `Result`, then closes the channel.
 
 The continue row is the second half of the lesson. The library can answer "what was I reading" from saved progress, and that answer must appear above the grid without the grid waiting for it. The app file is `internal/ui/library.go`.
 

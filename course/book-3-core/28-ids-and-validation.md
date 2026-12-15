@@ -139,7 +139,7 @@ Hash the cleaned, slash-normalised path and nothing else. Hash the absolute path
 
 ### Step 3: the chapter ID keeps the archive name
 
-`"#" + filepath.ToSlash(filepath.Clean(rel))` gives `local:98a9…411#Chapter 1.cbz`. The hash belongs to the series, so the chapter ID inherits it. Rename the archive and the ID changes, which is correct: it is a different chapter file.
+`"#" + filepath.ToSlash(filepath.Clean(rel))` gives `local:98a9…411#Chapter 1.[cbz](../reference/glossary.md#cbz)`. The hash belongs to the series, so the chapter ID inherits it. Rename the archive and the ID changes, which is correct: it is a different chapter file.
 
 Keep the name in the ID. A chapter numbered only by its position in the folder gets a new ID when one file is added at the top, and the reading progress attached to it is lost.
 

@@ -62,7 +62,7 @@ The `-count=1` flag skips the test cache. Without it, a run can report a pass fr
 
 ### Step 2: the search path proves the sources
 
-Searching two sources and opening a result proves that the interface from Lesson 39 has two real implementations and that the router carries the series ID.
+Searching two sources and opening a result proves that the [interface](../reference/glossary.md#interface) from Lesson 39 has two real implementations and that the router carries the series ID.
 
 A `Search` that returns rows but opens the wrong series is a routing bug, not a source bug. Without this step, both sources can pass their own tests and still be wired to the same button.
 

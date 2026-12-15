@@ -75,7 +75,7 @@ resize the window: the card keeps its size and stays centred
 image := canvas.NewImageFromResource(theme.FyneLogo())
 ```
 
-`theme.FyneLogo()` returns a `fyne.Resource`. A resource is a small interface with two methods: one returns the name, the other returns the bytes. The logo is compiled into the Fyne module, so the call always succeeds.
+`theme.FyneLogo()` returns a `fyne.Resource`. A resource is a small [interface](../reference/glossary.md#interface) with two methods: one returns the name, the other returns the bytes. The logo is compiled into the Fyne module, so the call always succeeds.
 
 The name `image` is your variable, and it also names a standard package. Keep the two apart when you import one. In the app, the field is called `art` or `picture` to avoid confusion.
 

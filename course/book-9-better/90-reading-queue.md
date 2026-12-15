@@ -224,7 +224,7 @@ Build the queue as a model before you add drag handles. A wrong move is easier t
 
 - **The queue reorders itself after a restart:** save the slice, not a map. A map has no stable order. - **The same series appears twice:** check `slices.Contains` before the append, and use `Add` in `Restore`. - **A move drops an item:** remove first, append an empty slot, shift the tail, then write.
 
-Test both directions. - **The first item never changes:** after `Remove`, do not rebuild the queue from `Continue`; that list is sorted by time. - **A finished series stays at the head:** run cleanup before `Next`, and treat missing progress as unfinished only when the series exists. - **The app freezes while opening the next chapter:** start the load in a goroutine and update the window with `fyne.Do`.
+Test both directions. - **The first item never changes:** after `Remove`, do not rebuild the queue from `Continue`; that list is sorted by time. - **A finished series stays at the head:** run cleanup before `Next`, and treat missing progress as unfinished only when the series exists. - **The app freezes while opening the next chapter:** start the load in a [goroutine](../reference/glossary.md#goroutine) and update the window with `fyne.Do`.
 
 
 ## Next

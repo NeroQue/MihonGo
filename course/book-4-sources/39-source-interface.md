@@ -2,7 +2,7 @@
 
 **Time:** 60 min
 
-**Builds on:** [Lesson 29 ,  Ports: Repository and Scanner](../book-3-core/29-ports.md) and [Lesson 27 ,  Series and Chapter](../book-3-core/27-series-and-chapter.md). You need: an interface declared at the consumer, and the `Series` record.
+**Builds on:** [Lesson 29 ,  Ports: Repository and Scanner](../book-3-core/29-ports.md) and [Lesson 27 ,  Series and Chapter](../book-3-core/27-series-and-chapter.md). You need: an [interface](../reference/glossary.md#interface) declared at the consumer, and the `Series` record.
 
 ## What you build
 

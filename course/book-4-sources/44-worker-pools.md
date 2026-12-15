@@ -8,7 +8,7 @@
 ![44-worker-pools](../images/44-worker-pools.png)
 
 Lesson 43 searched two sources one after the other. Two calls at 400 ms each
-cost 800 ms, and the search field waits the whole time. Starting one goroutine
+cost 800 ms, and the search field waits the whole time. Starting one [goroutine](../reference/glossary.md#goroutine)
 per source fixes the wait: the slowest call sets the total.
 
 That fix breaks down at the next size. Scanning a library of 1,000 folders with

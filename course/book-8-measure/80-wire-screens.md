@@ -17,7 +17,7 @@ The models are finished: the manager installs extensions, the theme names its to
 
 Wiring is the one lesson where a model and a widget meet. The rule stays the same: the screen holds the model, the setter changes one field, and a save happens once when the reader asks for it. A widget never owns state.
 
-The lab builds a small `Screen` with a manager interface, an engine address, a store URL, a theme and cards, then prints one line that shows them. The app file is `internal/ui/settings.go`.
+The lab builds a small `Screen` with a manager [interface](../reference/glossary.md#interface), an engine address, a store URL, a theme and cards, then prints one line that shows them. The app file is `internal/ui/settings.go`.
 
 
 ## Type this
@@ -154,7 +154,7 @@ Wire one layer at a time. Run the named test after each layer.
 8. `cmd/yomu/main.go`: start a fake engine, install from the fixture store, search, read one chapter, log three reading events, save, reload, print the stats summary, run the probe with a fixed clock, render the first card and print the first source row. **Check:** the demo prints `stats: 6 pages`, `health: 2 rows, 0 failed` and the checked source row.
 9. Test the settings path through the real manager and a fake engine. Add the store, install, check the source list, remove, then list again. Do not use a live engine. **Check:** the list after install has one row; the list after remove has none.
 10. Run `cd course/app && go test ./...` and `cd course/app && go test -race ./...`. Then run the demo with `cd course/app && go run ./cmd/yomu` and compare every line with `demo.txt`. That folder is the reference copy; run the same two test commands in your app as well. **Check:** both test commands exit 0 in both trees and the diff is empty.
-11. Do not run a network probe on the UI goroutine. Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake engine. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
+11. Do not run a network probe on the UI [goroutine](../reference/glossary.md#goroutine). Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake engine. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
 
 
 ## Check your work

@@ -3,7 +3,7 @@
 **Time:** 75 min
 **Builds on:** [Lesson 31 ,  The store save and queries](../book-3-core/31-store-save-and-query.md) and [Lesson 57 ,  Progress and history](../book-5-product/57-progress-history.md). You need: `Series`, the `Repository` ideas `Put` and `All`, and the history record. The lab uses a small `Series` value so it fits in one file; the same test shape works for `Progress`.
 
-A **table test** is one test function with a list of cases. Each case has a name, an input and the result you want. A **fake** is a small implementation of an interface that behaves like the real thing. It stores data or returns an error you choose.
+A **table test** is one test function with a list of cases. Each case has a name, an input and the result you want. A **fake** is a small implementation of an [interface](../reference/glossary.md#interface) that behaves like the real thing. It stores data or returns an error you choose.
 
 You will test a chapter number parser and a fake repository. The parser is pure logic: text goes in, a number comes out. The fake has no disk and no window, so the test is fast and repeatable.
 

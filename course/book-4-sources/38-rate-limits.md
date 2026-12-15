@@ -16,7 +16,7 @@ You add two pieces to `internal/httpclient/client.go`: an error that keeps the s
 
 ## Type this
 
-Go has a built-in `error` interface. Any type with an `Error() string` method can be an error. A plain string loses the status code, so the caller cannot ask "was this a `429`?". A struct keeps the parts.
+Go has a built-in `error` [interface](../reference/glossary.md#interface). Any type with an `Error() string` method can be an error. A plain string loses the status code, so the caller cannot ask "was this a `429`?". A struct keeps the parts.
 
 `HTTPError` holds the method, the URL and the status, and its `Error` method turns them into one line of text. `retryable` holds the policy: one function, one question, one answer for the whole app. The limiter is `limiter`, and its `take` method either spends a permit or reports how long to wait.
 

@@ -119,4 +119,4 @@ The app builds three paths from one root: the config file, the cache folder and 
 
 ## Next
 
-[Lesson 34 ,  Folders and CBZ](34-folders-and-cbz.md)
+[Lesson 34 ,  Folders and [CBZ](../reference/glossary.md#cbz)](34-folders-and-cbz.md)

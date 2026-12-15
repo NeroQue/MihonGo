@@ -29,7 +29,7 @@ That version fails in a way users notice. Comick answers with a block page. Mang
 
 The program has four names. `Series` is one row of the result list. `namedSource` is a test source: an ID and a `search` function. `result` is one row per source, holding the ID, the series and the error together. `searchAll` walks the sources and builds one `result` for each, in order.
 
-The function field is a lab shortcut. A real source is a type with methods, as in Lesson 39. Here three lines define a source, which keeps the program short and the failure easy to see. The app uses the interface, because its sources live in their own files.
+The function field is a lab shortcut. A real source is a type with methods, as in Lesson 39. Here three lines define a source, which keeps the program short and the failure easy to see. The app uses the [interface](../reference/glossary.md#interface), because its sources live in their own files.
 
 In the app, `Registry.Search` in `internal/sources/source.go` does this and returns one merged list plus a slice of errors. A source that fails costs one warning line, not the whole screen.
 

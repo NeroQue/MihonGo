@@ -113,7 +113,7 @@ show := func(screen fyne.CanvasObject) {
 }
 ```
 
-`show` is a function value stored in a variable. It uses `content` from `main`, so it is a closure. `fyne.CanvasObject` is the interface every drawable thing satisfies: a label, a button, a container.
+`show` is a function value stored in a variable. It uses `content` from `main`, so it is a closure. `fyne.CanvasObject` is the [interface](../reference/glossary.md#interface) every drawable thing satisfies: a label, a button, a container.
 
 The parameter is a `fyne.CanvasObject`, so `show` accepts any screen you can build. That one line is why the same function serves three buttons.
 

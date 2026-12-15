@@ -7,7 +7,7 @@
 
 ![16-context-and-http](../images/16-context-and-http.png)
 
-A source is a web server somewhere else. The reply can arrive in 40 ms or in 40 s. In between, the user gets bored and closes the screen. The goroutine that waits for the reply keeps running, and its result goes to a screen that no longer exists.
+A source is a web server somewhere else. The reply can arrive in 40 ms or in 40 s. In between, the user gets bored and closes the screen. The [goroutine](../reference/glossary.md#goroutine) that waits for the reply keeps running, and its result goes to a screen that no longer exists.
 
 A **context** carries a stop signal and a deadline to the code that is waiting. When the context stops, the HTTP request stops with it. The same context can cross three functions, which is why it is passed as the first parameter.
 

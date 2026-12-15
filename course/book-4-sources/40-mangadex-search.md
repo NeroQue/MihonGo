@@ -2,7 +2,7 @@
 
 **Time:** 75 min
 
-**Builds on:** [Lesson 39 ,  The Source interface](39-source-interface.md). You need: `Source`, `Page[T]`, and `Series`.
+**Builds on:** [Lesson 39 ,  The Source [interface](../reference/glossary.md#interface)](39-source-interface.md). You need: `Source`, `Page[T]`, and `Series`.
 
 ## What you build
 

@@ -99,7 +99,7 @@ func main() {
 
 The channel is unbuffered. `Enqueue` blocks when both workers are busy; that is **backpressure**. A buffered channel would accept work faster than the disk can finish it.
 
-A **PageFetcher** is a small interface with one job: return the bytes for a page. A test can pass a fake fetcher; the app passes the real source. **JobState** is a named value for the job's stage: queued, running, done or failed.
+A **PageFetcher** is a small [interface](../reference/glossary.md#interface) with one job: return the bytes for a page. A test can pass a fake fetcher; the app passes the real source. **JobState** is a named value for the job's stage: queued, running, done or failed.
 
 ## Run this
 
@@ -126,7 +126,7 @@ With a slice and no lock, two workers would read the same index and download one
 
 `Start` runs `worker` in a loop, once per worker in the count, and then returns. Workers live until the channel closes.
 
-A version that started a goroutine per job would ignore the worker count. Every click would open its own connection, and the server would see the burst this lesson exists to prevent, which ends in errors for every job on that chapter.
+A version that started a [goroutine](../reference/glossary.md#goroutine) per job would ignore the worker count. Every click would open its own connection, and the server would see the burst this lesson exists to prevent, which ends in errors for every job on that chapter.
 
 ### Step 3: `WaitGroup` counts jobs, not workers
 

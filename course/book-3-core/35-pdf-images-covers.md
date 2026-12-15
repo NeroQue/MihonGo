@@ -1,7 +1,7 @@
 # 35. PDF, images and covers
 
 **Time:** 90 min
-**Builds on:** [Lesson 34 ,  Folders and CBZ](34-folders-and-cbz.md). You need: the scanner, `PageRef`, and the image names it returns.
+**Builds on:** [Lesson 34 ,  Folders and [CBZ](../reference/glossary.md#cbz)](34-folders-and-cbz.md). You need: the scanner, `PageRef`, and the image names it returns.
 
 ## What you build
 

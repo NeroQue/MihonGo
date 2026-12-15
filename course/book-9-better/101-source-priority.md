@@ -1,7 +1,7 @@
 # 101. Source priority and fallback
 
 **Time:** 75 min
-**Builds on:** [Lesson 43 ,  Aggregated search](../book-4-sources/43-aggregated-search.md) and [Lesson 79 ,  Source health](../book-8-measure/79-source-health.md). You need: two sources, the registry and the `Source` interface.
+**Builds on:** [Lesson 43 ,  Aggregated search](../book-4-sources/43-aggregated-search.md) and [Lesson 79 ,  Source health](../book-8-measure/79-source-health.md). You need: two sources, the registry and the `Source` [interface](../reference/glossary.md#interface).
 
 A search can ask one source, then another. The order is a product choice: the first source is the one you trust most. If it is slow or down, the next source still answers. A **fallback** is that second attempt, not a second copy of the search.
 
@@ -167,7 +167,7 @@ The rank sits in the caller's list because priority is a user setting, not a pro
 
 ### Step 2: a slow source is bounded by the caller's context
 
-`bounded` runs one search in a goroutine and selects on `ctx.Done()` and the result channel. The caller sets the deadline. Without it, a source that never answers holds the search screen until the user closes the app.
+`bounded` runs one search in a [goroutine](../reference/glossary.md#goroutine) and selects on `ctx.Done()` and the result channel. The caller sets the deadline. Without it, a source that never answers holds the search screen until the user closes the app.
 
 The goroutine must send on a buffered channel, or it leaks when the deadline wins. The send blocks forever because nobody reads, and every timed-out search leaves one goroutine behind.
 

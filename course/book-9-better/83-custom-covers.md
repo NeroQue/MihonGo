@@ -199,7 +199,7 @@ For Custom covers, step Step 2: eight bytes are enough to know the family matter
 
 `WriteTemp` then `Rename` follows Lesson 32. Writing over the old file leaves a half-written cover if the process stops, and the card then fails to decode on every start until someone deletes the cache. A rename inside one filesystem is atomic, so a reader sees the old cover or the new one, never a broken file.
 
-For Custom covers, step Step 5: rename, never overwrite in place matters because without it the value is wrong and the program fails. ### Step 6: the `FS` interface exists for the failure
+For Custom covers, step Step 5: rename, never overwrite in place matters because without it the value is wrong and the program fails. ### Step 6: the `FS` [interface](../reference/glossary.md#interface) exists for the failure
 
 `FS` is the four file calls the save needs, and `memFS` records them in order. The interface is not there to look tidy: it lets a test plant a rename error and see the cleanup run, which a real disk cannot do on demand. The `ops` line in the output is that record, and it is the only way to prove the temp file was removed after a failed rename.
 

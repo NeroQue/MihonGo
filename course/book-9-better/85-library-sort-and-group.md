@@ -178,7 +178,7 @@ The comparator must be strict. With `<=` on equal items, both directions return 
 
 Lower-case is enough here. Trimming spaces or removing accents would be a different rule, and one the reader has not asked for. For Library sort and group, step Step 3: `ToLower` before comparing titles matters because without it the value is wrong and the program fails. ### Step 4: sort a copy, not the store
 
-`sorted := append([]Series(nil), library...)` copies the slice, then `sort.SliceStable` reorders the copy. The store still holds its own slice, and the library screen may read it from another goroutine. Sorting the shared slice in place is a data race, and `go test -race` fails on it rather than warning.
+`sorted := append([]Series(nil), library...)` copies the slice, then `sort.SliceStable` reorders the copy. The store still holds its own slice, and the library screen may read it from another [goroutine](../reference/glossary.md#goroutine). Sorting the shared slice in place is a data race, and `go test -race` fails on it rather than warning.
 
 The copy also leaves `library` in its original order, which is what the printed groups are built from. A sort that writes through to the store would make the demo pass today and lose rows tomorrow.
 

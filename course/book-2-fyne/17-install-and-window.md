@@ -9,7 +9,7 @@
 
 Every program so far printed text to the terminal. A manga reader needs a window with a sidebar, a grid of covers and a reader page. Text alone cannot show a cover.
 
-A window like that is a **graphical user interface**, or GUI. A **toolkit** is a library that owns the window, the drawing and the mouse and keyboard for you. Fyne is a GUI toolkit for Go. The same code draws on Windows, macOS and Linux.
+A window like that is a **graphical user [interface](../reference/glossary.md#interface)**, or GUI. A **toolkit** is a library that owns the window, the drawing and the mouse and keyboard for you. Fyne is a GUI toolkit for Go. The same code draws on Windows, macOS and Linux.
 
 Fyne reaches the system graphics driver through **CGO**. CGO is the bridge that lets Go call C code during a build. The driver is C, so your machine needs a C compiler and a few graphics headers before Fyne can compile.
 

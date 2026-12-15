@@ -130,7 +130,7 @@ If you pass `add, label`, the button sits above the label. The arguments are the
 
 ### 6. One goroutine draws everything
 
-Fyne 2.6 and newer run all events and all drawing on one goroutine. Your callback runs on that goroutine, so `SetText` inside it is safe.
+Fyne 2.6 and newer run all events and all drawing on one [goroutine](../reference/glossary.md#goroutine). Your callback runs on that goroutine, so `SetText` inside it is safe.
 
 If you start your own goroutine, do not touch a widget from it. Wrap the UI part in `fyne.Do`, which hands the function back to the drawing goroutine:
 

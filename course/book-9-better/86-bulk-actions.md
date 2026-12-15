@@ -192,7 +192,7 @@ If the single save fails, the store restores the snapshot it took before the bat
 Add the model and the screen in small layers. Run the named check after each layer.
 
 1. Add a `Selection` type in `internal/ui/library.go`. It holds `map[domain.SeriesID]bool`, and it has `Toggle`, `Has`, `Clear` and `IDs`. `IDs` returns a sorted slice. **Check:** a table test toggles one ID twice and sees an empty set both times; a test with three IDs sees them in a fixed order.
-2. Add the action values and a small `BulkAction` interface. An interface is a contract: the screen passes one ID and gets one error, and it does not need to know how the store works. The interface has one method that applies an action to one ID and returns an error. Do not put store calls in the screen. **Check:** a fake action records each ID exactly once.
+2. Add the action values and a small `BulkAction` [interface](../reference/glossary.md#interface). An interface is a contract: the screen passes one ID and gets one error, and it does not need to know how the store works. The interface has one method that applies an action to one ID and returns an error. Do not put store calls in the screen. **Check:** a fake action records each ID exactly once.
 3. Add `Apply` to the screen. It returns a report with `Done` and `Failed`. A failed ID stays selected; a successful ID is removed from the selection. **Check:** a fake backend fails the middle ID, and the report has one failure while the selection still has that ID.
 4. Add an `Undo` value that contains the action and only the successful IDs. Do not call it "rollback"; it is a new action that reverses the first one. **Check:** two successes produce an undo with two IDs, and a failure produces no undo entry for that ID.
 5. Add a `RemovePlan` method to `LibraryScreen` in `internal/ui/library.go`. It returns the count, the first three titles and an `Allowed` flag. A window can show that plan in a dialog. If the count is zero, `Allowed` is false. **Check:** zero selected returns `Allowed: false`; three selected returns `Remove 3 series` as the plan text.
@@ -215,7 +215,7 @@ Add the model and the screen in small layers. Run the named check after each lay
 
 - **The same row toggles on twice:** use the series ID as the map key; do not append to a slice on every click. - **The report says three successes but one row is unchanged:** apply the action to the backend result, not to a copy of the row. Read the row back after saving.
 
-- **Failed rows disappear from the selection:** delete from the set only inside the success branch. - **Undo reverses a row that never changed:** build the undo record from `report.Done`, not from the original selection. - **The app freezes during a bulk download:** start the work in a goroutine and send progress to the UI with `fyne.Do`; never block the button callback.
+- **Failed rows disappear from the selection:** delete from the set only inside the success branch. - **Undo reverses a row that never changed:** build the undo record from `report.Done`, not from the original selection. - **The app freezes during a bulk download:** start the work in a [goroutine](../reference/glossary.md#goroutine) and send progress to the UI with `fyne.Do`; never block the button callback.
 
 - **The save error leaves the library half changed:** save a snapshot before the action and restore it when the single save fails.
 

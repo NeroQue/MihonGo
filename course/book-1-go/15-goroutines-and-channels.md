@@ -9,7 +9,7 @@
 
 One search takes 50 ms. Three searches, one after another, take 180 ms. The three sources do not depend on each other, so the order does not matter. The waiting is the whole cost.
 
-A **goroutine** is a function that runs beside the current one. A **channel** carries values from one goroutine to another. You start three searches at once, each search sends its result into the channel, and `main` collects three results.
+A **[goroutine](../reference/glossary.md#goroutine)** is a function that runs beside the current one. A **channel** carries values from one goroutine to another. You start three searches at once, each search sends its result into the channel, and `main` collects three results.
 
 You build this in `main.go` with a slow fake search. The app uses the same pattern in `internal/work/pool.go`: each source runs in its own goroutine and the results come back through a channel. When you reach Book 4 you will add cancellation, limits and caching to it. Today the goal is one idea: start work at the same time, collect it in one place.
 

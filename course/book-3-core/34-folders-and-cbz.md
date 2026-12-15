@@ -5,7 +5,7 @@
 
 ## What you build
 
-![34-folders-and-cbz](../images/34-folders-and-cbz.png)
+![34-folders-and-[cbz](../reference/glossary.md#cbz)](../images/34-folders-and-cbz.png)
 
 The store has a library folder. A folder on disk can hold one series in two shapes: loose images, or a `.cbz` file, which is a ZIP archive with a different name. Both must give the reader one ordered list of pages.
 

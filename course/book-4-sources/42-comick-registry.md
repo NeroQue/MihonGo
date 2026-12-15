@@ -1,7 +1,7 @@
 # 42. Comick and the registry
 
 **Time:** 75 min
-**Builds on:** [Lesson 39 ,  The Source interface](39-source-interface.md). You need: `Source` and its two methods. This lesson defines `SourceInfo` and the registry.
+**Builds on:** [Lesson 39 ,  The Source [interface](../reference/glossary.md#interface)](39-source-interface.md). You need: `Source` and its two methods. This lesson defines `SourceInfo` and the registry.
 
 ## What you build
 

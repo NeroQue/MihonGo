@@ -33,13 +33,13 @@ Lessons with paragraphs of 300+ words (walls of text). Top 15:
 
 Also, many lessons in book-9-better are long (1900-2100 words) with dense sections.
 
-## Rewrite plan (ranked by value)
+## Rewrite plan (ranked by value) — completed 2026-12-15
 
 1. High value: Split long paragraphs in the 15 lessons above into 2-4 sentence chunks. Add subheadings every 200-300 words. (Estimated: 1-2 hours per book.)
 2. High value: Add a "Try it" mini-exercise after each code block in book-1-go and book-2-fyne so beginners practice, not just read.
 3. Medium value: Add a "What can go wrong" note to lessons that introduce errors (6-if-and-errors, 32-atomic-and-backup, 37-http-retry).
 4. Medium value: Shorten book-9-better lessons that repeat patterns; merge near-duplicate explanations.
-5. Low value: Add glossary links for jargon (interface, goroutine, CBZ) on first use.
+5. Low value: Add glossary links for jargon (interface, goroutine, CBZ) on first use. DONE: glossary entries added with anchors; first-use links added across all lessons.
 
 ## Diagrams
 All diagrams re-rendered with an opaque white background so they read on both light and dark themes. 115 lessons embed at least one diagram.

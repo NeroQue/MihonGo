@@ -3,7 +3,7 @@
 **Time:** 60 min
 **Builds on:** [Lesson 38 ,  The file system](../book-7-extend/74-pages.md) and [Lesson 74 ,  Pages](../book-7-extend/74-pages.md). You need: a zip archive and an XML parser.
 
-An EPUB file is a zip archive with a fixed structure. The reader must find the reading order (the spine) and present each item as a page. Unlike a CBZ, the pages are HTML documents, not images.
+An EPUB file is a zip archive with a fixed structure. The reader must find the reading order (the spine) and present each item as a page. Unlike a [[CBZ](../reference/glossary.md#cbz)](../reference/glossary.md#cbz), the pages are HTML documents, not images.
 
 ## What you build
 

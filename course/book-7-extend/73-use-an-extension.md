@@ -1,7 +1,7 @@
 # 73. Search and chapters
 
 **Time:** 75 min
-**Builds on:** [Lesson 72 ,  The repository index](72-repository-index.md), [Lesson 39 ,  The Source interface](../book-4-sources/39-source-interface.md) and [Lesson 41 ,  MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: the installed store, the source contract and a chapter list.
+**Builds on:** [Lesson 72 ,  The repository index](72-repository-index.md), [Lesson 39 ,  The Source [[interface](../reference/glossary.md#interface)](../reference/glossary.md#interface)](../book-4-sources/39-source-interface.md) and [Lesson 41 ,  MangaDex chapters](../book-4-sources/41-mangadex-chapters.md). You need: the installed store, the source contract and a chapter list.
 
 Search and chapters are the two calls that turn a catalogue into something a reader can open. The engine speaks GraphQL: the app sends one POST with a `query` text and a `variables` map, and the answer holds `data` or `errors`. A `mutation` is a GraphQL request that may change something on the engine, and each source call is one. [The extension reference](../reference/extensions.md) lists every call and its fields. The engine does the scraping, but the answer is JSON with its own field names, and the app has to decode it. A `Series` here is one search hit with an integer ID, while the app's own series IDs are text, so the source string travels with the hit and the two together name a series.
 

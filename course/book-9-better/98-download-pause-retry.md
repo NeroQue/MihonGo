@@ -209,7 +209,7 @@ Keep the state machine small, then connect it to the queue.
 
 Check it before each write, or cancel the request context on pause. - **The job retries forever:** `Attempts` is reset on every retry. Increment it on failure and compare it with the cap before changing to `retrying`. - **A saved job starts itself on load:** the load path calls `Start`.
 
-Load into `paused` and wait for the reader to resume. - **The page count grows after a failed write:** `Done` is updated before the page write succeeds. Write the page, close it, then update `Done`. - **Two workers write the same file:** the UI starts a new goroutine on every click.
+Load into `paused` and wait for the reader to resume. - **The page count grows after a failed write:** `Done` is updated before the page write succeeds. Write the page, close it, then update `Done`. - **Two workers write the same file:** the UI starts a new [goroutine](../reference/glossary.md#goroutine) on every click.
 
 Keep one worker per job ID in the manager and reject a second start.
 

@@ -1,7 +1,7 @@
 # 71. The extension manifest
 
 **Time:** 60 min
-**Builds on:** [Lesson 33 ,  Settings and paths](../book-3-core/33-settings-and-paths.md) and [Lesson 39 ,  The Source interface](../book-4-sources/39-source-interface.md). You need: a config folder and the source contract.
+**Builds on:** [Lesson 33 ,  Settings and paths](../book-3-core/33-settings-and-paths.md) and [Lesson 39 ,  The Source [[interface](../reference/glossary.md#interface)](../reference/glossary.md#interface)](../book-4-sources/39-source-interface.md). You need: a config folder and the source contract.
 
 A Mihon extension is an Android app. It ships as an `.apk` file that you install next to the reader, and the file holds compiled Kotlin code plus a manifest. That manifest names the class the reader must create, and the class does the scraping. A Go program cannot load this code, so the course uses an extension engine: a small Java server that installs the APK and calls the class for you.
 
