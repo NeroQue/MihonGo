@@ -1,14 +1,21 @@
-# Plugin system
+# 98. Plugin system
 
-**Time:** 30 min
+**Time:** 60 min
+**Builds on:** [Lesson 53 ,  Settings draft](../book-5-product/53-settings-draft.md) and [Lesson 71 ,  The extension manifest](../book-7-extend/71-extension-manifest.md). You need: a settings file and a list of extensions.
 
-This is an extra lesson. It shows how to enable and disable features at runtime using a manifest saved to disk.
+A plugin is a feature you can turn on or off without recompiling. The reader ships with built-in plugins, and the user enables the ones they want. State lives on disk, so the choice survives a restart.
 
 ## What you build
 
-A small registry that knows which plugins exist, lets you turn them on or off, stores settings, and persists the state.
+You build a registry that knows which plugins exist, lets you enable, disable and configure them, and persists the state to JSON. Plugins are registered in code; their enabled flag and config are stored on disk.
+
+The app file is `internal/plugins/plugins.go`. It defines `Descriptor`, `Plugin` and `Registry`. Later lessons add a settings screen that calls `Enable` and `Disable`.
+
+Three decisions matter. First, built-ins are declared in code, not loaded from disk: a missing file still lists every built-in, disabled. Second, state is merged with declarations: a new built-in appears on the next start. Third, a disabled plugin's Init is never called.
 
 ## Type this
+
+Start with the descriptor and the plugin state.
 
 ```go
 package main
@@ -22,24 +29,44 @@ import (
 	"sort"
 )
 
+type Descriptor struct {
+	Name        string
+	Version     string
+	Description string
+	Init        func(cfg map[string]any) error
+}
+
 type Plugin struct {
-	Name    string         `json:"name"`
-	Version string         `json:"version"`
-	Enabled bool           `json:"enabled"`
-	Config  map[string]any `json:"config,omitempty"`
+	Name        string         `json:"name"`
+	Version     string         `json:"version"`
+	Description string         `json:"description,omitempty"`
+	Enabled     bool           `json:"enabled"`
+	Config      map[string]any `json:"config,omitempty"`
 }
+```
 
+The registry holds both. Built-ins go in a map; state goes in another map.
+
+```go
 type Registry struct {
-	path    string
-	plugins map[string]Plugin
+	path     string
+	builtins map[string]Descriptor
+	state    map[string]Plugin
 }
+```
 
-func New(path string) (*Registry, error) {
+Creating the registry registers built-ins and loads state. A missing state file is fine.
+
+```go
+func New(path string, builtins []Descriptor) (*Registry, error) {
 	if path == "" {
-		return nil, errors.New("empty path")
+		return nil, errors.New("plugins: empty path")
 	}
 	os.MkdirAll(filepath.Dir(path), 0755)
-	r := &Registry{path: path, plugins: map[string]Plugin{}}
+	r := &Registry{path: path, builtins: map[string]Descriptor{}, state: map[string]Plugin{}}
+	for _, d := range builtins {
+		r.builtins[d.Name] = d
+	}
 	data, err := os.ReadFile(path)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
@@ -52,57 +79,39 @@ func New(path string) (*Registry, error) {
 			return nil, err
 		}
 		for _, p := range f.Plugins {
-			r.plugins[p.Name] = p
+			r.state[p.Name] = p
 		}
 	}
-	// register built-ins
-	for _, name := range []string{"hello"} {
-		if _, ok := r.plugins[name]; !ok {
-			r.plugins[name] = Plugin{Name: name, Version: "1.0", Enabled: false, Config: map[string]any{}}
+	for _, d := range builtins {
+		if _, ok := r.state[d.Name]; !ok {
+			r.state[d.Name] = Plugin{Name: d.Name, Version: d.Version, Description: d.Description, Enabled: false, Config: map[string]any{}}
 		}
 	}
 	return r, nil
 }
+```
 
-func (r *Registry) save() error {
-	type f struct {
-		Plugins []Plugin `json:"plugins"`
-	}
-	out := f{}
-	for _, p := range r.plugins {
-		out.Plugins = append(out.Plugins, p)
-	}
-	sort.Slice(out.Plugins, func(i, j int) bool { return out.Plugins[i].Name < out.Plugins[j].Name })
-	data, _ := json.MarshalIndent(out, "", "  ")
-	tmp := r.path + ".tmp"
-	os.WriteFile(tmp, data, 0644)
-	return os.Rename(tmp, r.path)
-}
+Enabling sets the flag and saves. An unknown name is an error.
 
+```go
 func (r *Registry) Enable(name string) error {
-	p, ok := r.plugins[name]
+	p, ok := r.state[name]
 	if !ok {
-		return fmt.Errorf("unknown %s", name)
+		return fmt.Errorf("plugins: unknown %s", name)
 	}
 	p.Enabled = true
-	r.plugins[name] = p
+	r.state[name] = p
 	return r.save()
 }
+```
 
-func (r *Registry) Disable(name string) error {
-	p, ok := r.plugins[name]
-	if !ok {
-		return fmt.Errorf("unknown %s", name)
-	}
-	p.Enabled = false
-	r.plugins[name] = p
-	return r.save()
-}
+Configuring merges keys into the plugin's config map.
 
+```go
 func (r *Registry) Configure(name string, cfg map[string]any) error {
-	p, ok := r.plugins[name]
+	p, ok := r.state[name]
 	if !ok {
-		return fmt.Errorf("unknown %s", name)
+		return fmt.Errorf("plugins: unknown %s", name)
 	}
 	if p.Config == nil {
 		p.Config = map[string]any{}
@@ -110,26 +119,27 @@ func (r *Registry) Configure(name string, cfg map[string]any) error {
 	for k, v := range cfg {
 		p.Config[k] = v
 	}
-	r.plugins[name] = p
+	r.state[name] = p
 	return r.save()
 }
+```
 
-func (r *Registry) IsEnabled(name string) bool {
-	p, ok := r.plugins[name]
-	return ok && p.Enabled
-}
+Running calls Init only when enabled. A disabled plugin does nothing.
 
-func main() {
-	dir, _ := os.MkdirTemp("", "plugins")
-	path := filepath.Join(dir, "plugins.json")
-	r, _ := New(path)
-	fmt.Println("before:", r.IsEnabled("hello"))
-	r.Enable("hello")
-	r.Configure("hello", map[string]any{"greeting": "hi"})
-	r2, _ := New(path)
-	fmt.Println("after reload:", r2.IsEnabled("hello"))
-	p, _ := r2.plugins["hello"]
-	fmt.Printf("config: %v\n", p.Config["greeting"])
+```go
+func (r *Registry) Run(name string) error {
+	p, ok := r.state[name]
+	if !ok {
+		return fmt.Errorf("plugins: unknown %s", name)
+	}
+	if !p.Enabled {
+		return fmt.Errorf("plugins: disabled %s", name)
+	}
+	d, ok := r.builtins[name]
+	if !ok || d.Init == nil {
+		return nil
+	}
+	return d.Init(p.Config)
 }
 ```
 
@@ -143,9 +153,14 @@ config: hi
 
 ## What you learned
 
-- A plugin is a name plus enabled flag plus config.
-- State persists to JSON and reloads on start.
+- Built-ins are declared in code; state is stored on disk.
+- A new built-in appears on the next start.
 - Enable and disable at runtime without recompiling.
-- Built-ins are registered in code; their state lives on disk.
+- Configure merges keys, so partial updates work.
+- Run never calls a disabled plugin's Init.
+
+## Your task
+
+Create `internal/plugins/plugins.go` with `Descriptor`, `Plugin` and `Registry`. Implement `New`, `List`, `Get`, `Enable`, `Disable`, `Configure`, `Run` and `IsEnabled`. Write tests for: empty path rejected, missing file, round trip, enable and disable unknown, configure, run disabled and enabled, corrupt file, sorted list. Run `go test ./internal/plugins/`.
 EOF
 echo done

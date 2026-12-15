@@ -1,14 +1,21 @@
-# Reading goals
+# 92. Reading goals
 
-**Time:** 30 min
+**Time:** 60 min
+**Builds on:** [Lesson 77 ,  The statistics report](../book-8-measure/77-statistics-report.md) and [Lesson 91 ,  Chapter read state](../book-9-better/91-chapter-read-state.md). You need: page events with timestamps.
 
-This is an extra lesson. It shows how to track a daily or weekly reading goal and report progress without judging a partial day.
+"Twenty pages a day" sounds like one number and hides three decisions: where a day starts, where a week starts, and what a partial day should say before noon. A goal that is judged at ten in the morning is a goal the reader learns to ignore, and then the feature is dead.
 
 ## What you build
 
-A small store that keeps goals (daily or weekly, pages or minutes) and counts reading events into the current window.
+You build a store that keeps goals and reading events. Each goal has a period (daily or weekly), a target number and a unit (pages or minutes). Each event has a time and a page or minute count. The store computes how much of the target is done inside the current window.
+
+The app file is `internal/goals/goals.go`. It defines `Goal`, `Event`, `Store`, `Window` and `Progress`. Later lessons add a screen that calls `Progress` and shows a bar.
+
+Three decisions matter. First, the window depends on the period: a day runs from midnight to midnight, a week runs Monday to Monday. Second, the location is stored on the goal, not read from the computer, so a reader who travels keeps the same day boundary. Third, a partial day reports progress without calling the goal failed.
 
 ## Type this
+
+Start with the data types. A goal is small. An event is one reading session.
 
 ```go
 package main
@@ -26,15 +33,16 @@ import (
 type Period string
 
 const (
-	Daily   Period = "daily"
-	Weekly  Period = "weekly"
+	Daily  Period = "daily"
+	Weekly Period = "weekly"
 )
 
 type Goal struct {
-	ID       string `json:"id"`
-	Period   Period `json:"period"`
-	Target   int    `json:"target"`
-	Unit     string `json:"unit"`
+	ID     string    `json:"id"`
+	Period Period    `json:"period"`
+	Target int       `json:"target"`
+	Unit   string    `json:"unit"`
+	Loc    string    `json:"loc"` // IANA time zone name
 }
 
 type Event struct {
@@ -42,14 +50,11 @@ type Event struct {
 	Minutes int       `json:"minutes"`
 	At      time.Time `json:"at"`
 }
+```
 
-type Report struct {
-	Goal     Goal
-	Done     int
-	Window   string
-	Complete bool
-}
+The store holds goals and events in one JSON file. Loading a missing file gives an empty store, not an error.
 
+```go
 type Store struct {
 	path   string
 	goals  map[string]Goal
@@ -58,30 +63,47 @@ type Store struct {
 
 func New(path string) (*Store, error) {
 	if path == "" {
-		return nil, errors.New("empty path")
+		return nil, errors.New("goals: empty path")
 	}
 	os.MkdirAll(filepath.Dir(path), 0755)
 	s := &Store{path: path, goals: map[string]Goal{}}
 	data, err := os.ReadFile(path)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, os.ErrNotExist) {
+		return s, nil
+	}
+	if err != nil {
 		return nil, err
 	}
-	if err == nil {
-		var f struct {
-			Goals  []Goal  `json:"goals"`
-			Events []Event `json:"events"`
-		}
-		if err := json.Unmarshal(data, &f); err != nil {
-			return nil, err
-		}
-		for _, g := range f.Goals {
-			s.goals[g.ID] = g
-		}
-		s.events = f.Events
+	var f struct {
+		Goals  []Goal  `json:"goals"`
+		Events []Event `json:"events"`
 	}
+	if err := json.Unmarshal(data, &f); err != nil {
+		return nil, err
+	}
+	for _, g := range f.Goals {
+		s.goals[g.ID] = g
+	}
+	s.events = f.Events
 	return s, nil
 }
+```
 
+Adding a goal validates the target. A zero or negative target is meaningless.
+
+```go
+func (s *Store) Add(g Goal) error {
+	if g.ID == "" || g.Target <= 0 {
+		return errors.New("goals: invalid goal")
+	}
+	s.goals[g.ID] = g
+	return s.save()
+}
+```
+
+Saving sorts goals by ID so the file is stable and diffs are small.
+
+```go
 func (s *Store) save() error {
 	type f struct {
 		Goals  []Goal  `json:"goals"`
@@ -97,19 +119,17 @@ func (s *Store) save() error {
 	os.WriteFile(tmp, data, 0644)
 	return os.Rename(tmp, s.path)
 }
+```
 
-func (s *Store) Add(g Goal) error {
-	if g.ID == "" || g.Target <= 0 {
-		return errors.New("invalid goal")
-	}
-	s.goals[g.ID] = g
-	return s.save()
-}
+The window is the core. For a daily goal the window is one calendar day. For a weekly goal it starts on Monday. Use the goal's stored location, not the computer's.
 
+```go
 func (s *Store) Window(g Goal, now time.Time) (time.Time, time.Time) {
-	loc := time.UTC
+	loc, _ := time.LoadLocation(g.Loc)
+	if loc == nil {
+		loc = time.UTC
+	}
 	if g.Period == Weekly {
-		// Monday start
 		wd := now.In(loc).Weekday()
 		days := int(wd - time.Monday)
 		if days < 0 {
@@ -122,7 +142,11 @@ func (s *Store) Window(g Goal, now time.Time) (time.Time, time.Time) {
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, loc)
 	return start, start.AddDate(0, 0, 1)
 }
+```
 
+Progress counts the events inside the window. Events outside the window do not count, even if they are recent.
+
+```go
 func (s *Store) Progress(g Goal, now time.Time) int {
 	start, end := s.Window(g, now)
 	total := 0
@@ -138,23 +162,14 @@ func (s *Store) Progress(g Goal, now time.Time) int {
 	}
 	return total
 }
+```
 
+Logging an event appends it and saves.
+
+```go
 func (s *Store) Log(e Event) error {
 	s.events = append(s.events, e)
 	return s.save()
-}
-
-func main() {
-	dir, _ := os.MkdirTemp("", "goals")
-	s, _ := New(filepath.Join(dir, "goals.json"))
-	s.Add(Goal{ID: "g1", Period: Daily, Target: 20, Unit: "pages"})
-	now := time.Date(2026, 1, 2, 10, 0, 0, 0, time.UTC)
-	s.Log(Event{Pages: 5, At: now})
-	s.Log(Event{Pages: 7, At: now})
-	done := s.Progress(s.goals["g1"], now)
-	fmt.Printf("goal %s: %d/%d pages\n", "g1", done, 20)
-	start, end := s.Window(s.goals["g1"], now)
-	fmt.Printf("window: %s to %s\n", start.Format("2006-01-02"), end.Format("2006-01-02"))
 }
 ```
 
@@ -167,9 +182,14 @@ window: 2026-01-02 to 2026-01-03
 
 ## What you learned
 
-- A goal needs a period and a target; events carry a timestamp.
-- The window depends on the period: a day or a week starting Monday.
+- A goal is a target plus a period plus a unit.
+- The window depends on the period: a day or a Monday-start week.
+- Use the stored location, not the computer's, for day boundaries.
 - Count only events inside the window.
-- Judge the goal at the end of the day, not in the morning.
+- A partial day reports progress; it does not fail the goal.
+
+## Your task
+
+Create `internal/goals/goals.go` with `Goal`, `Event`, `Store`, `Window` and `Progress`. Implement `New`, `Add`, `Log`, `Progress` and `Window`. Write tests for: empty path rejected, round trip, missing file, corrupt file, window for daily and weekly, progress counts only in-window events, and partial day. Run `go test ./internal/goals/`.
 EOF
 echo done

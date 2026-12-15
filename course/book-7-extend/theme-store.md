@@ -1,14 +1,21 @@
-# Theme store
+# 101. Theme store
 
-**Time:** 30 min
+**Time:** 60 min
+**Builds on:** [Lesson 53 ,  Settings draft](../book-5-product/53-settings-draft.md) and [Lesson 20 ,  State and screens](../book-2-fyne/20-state-and-screens.md). You need: a settings screen.
 
-This is an extra lesson. It shows how to remember the user's chosen theme after the app closes. The idea is the same as the settings file: read a JSON file on start, write it when the choice changes.
+A theme is more than a name: it is a full colour set. The user picks one, and the choice must survive a restart. Custom themes let the user build their own palette and share it.
 
 ## What you build
 
-A small store that keeps two things: the name of the selected theme, and a list of custom themes the user made. It loads from disk, saves atomically, and treats a missing file as "use the default."
+You build a store that keeps the selected theme name and a list of custom themes. It persists to JSON, loads on start, and falls back to light when the selection is unknown.
+
+The app file is `internal/themes/themes.go`. It defines `Theme` and `Store`. The UI file `internal/ui/settings.go` calls `SetSelected` and `Selected` through a `*themes.Store` field.
+
+Three decisions matter. First, built-in themes (light, dark) are not stored; only the selection and custom themes are. Second, selecting an unknown theme falls back to light, so a bad file cannot leave the app unstyled. Third, removing a selected custom theme resets the selection to light.
 
 ## Type this
+
+Start with the theme type. Colours are plain hex strings so the model can be tested without a display.
 
 ```go
 package main
@@ -26,27 +33,35 @@ import (
 type Theme struct {
 	Name       string `json:"name"`
 	Background string `json:"background"`
+	Surface    string `json:"surface"`
+	Ink        string `json:"ink"`
+	Muted      string `json:"muted"`
 	Accent     string `json:"accent"`
+	Danger     string `json:"danger"`
+	Radius     int    `json:"radius"`
+	Gap        int    `json:"gap"`
 }
+```
 
-type storeFile struct {
-	Selected string  `json:"selected"`
-	Custom   []Theme `json:"custom,omitempty"`
-}
+The store keeps the selection and a map of custom themes.
 
+```go
 type Store struct {
 	path     string
+	mu       sync.Mutex
 	selected string
 	custom   map[string]Theme
 }
+```
 
+Creating loads the file. A missing file means default selection and no custom themes.
+
+```go
 func New(path string) (*Store, error) {
 	if path == "" {
-		return nil, errors.New("empty path")
+		return nil, errors.New("themes: empty path")
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
-		return nil, err
-	}
+	os.MkdirAll(filepath.Dir(path), 0755)
 	s := &Store{path: path, selected: "light", custom: map[string]Theme{}}
 	data, err := os.ReadFile(path)
 	if errors.Is(err, os.ErrNotExist) {
@@ -55,7 +70,10 @@ func New(path string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
-	var f storeFile
+	var f struct {
+		Selected string  `json:"selected"`
+		Custom   []Theme `json:"custom"`
+	}
 	if err := json.Unmarshal(data, &f); err != nil {
 		return nil, err
 	}
@@ -67,59 +85,70 @@ func New(path string) (*Store, error) {
 	}
 	return s, nil
 }
+```
 
-func (s *Store) save() error {
-	f := storeFile{Selected: s.selected}
-	for _, t := range s.custom {
-		f.Custom = append(f.Custom, t)
-	}
-	sort.Slice(f.Custom, func(i, j int) bool { return f.Custom[i].Name < f.Custom[j].Name })
-	data, err := json.MarshalIndent(f, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := s.path + ".tmp"
-	if err := os.WriteFile(tmp, data, 0644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, s.path)
-}
+Setting the selection validates and saves.
 
-func (s *Store) Selected() string {
-	if s.selected == "" {
-		return "light"
-	}
-	return s.selected
-}
-
+```go
 func (s *Store) SetSelected(name string) error {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return errors.New("empty name")
+		return errors.New("themes: empty name")
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.selected = name
 	return s.save()
 }
+```
 
+Custom themes are added or replaced by name.
+
+```go
 func (s *Store) AddCustom(t Theme) error {
 	if strings.TrimSpace(t.Name) == "" {
-		return errors.New("empty theme name")
+		return errors.New("themes: empty theme name")
 	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
 	s.custom[t.Name] = t
 	return s.save()
 }
+```
 
-func main() {
-	dir, _ := os.MkdirTemp("", "themes")
-	path := filepath.Join(dir, "themes.json")
-	s, _ := New(path)
-	fmt.Println("default:", s.Selected())
-	s.SetSelected("dark")
-	s.AddCustom(Theme{Name: "sepia", Background: "#F5E9D3", Accent: "#8B5A2B"})
-	s2, _ := New(path)
-	fmt.Println("reloaded:", s2.Selected())
-	t, _ := s2.custom["sepia"]
-	fmt.Println("custom:", t.Name, t.Background)
+Removing a custom theme deletes it and resets the selection if needed.
+
+```go
+func (s *Store) RemoveCustom(name string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if _, ok := s.custom[name]; !ok {
+		return nil
+	}
+	delete(s.custom, name)
+	if s.selected == name {
+		s.selected = "light"
+	}
+	return s.save()
+}
+```
+
+Looking up a theme checks custom first, then built-ins.
+
+```go
+func (s *Store) Get(name string) (Theme, bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if t, ok := s.custom[name]; ok {
+		return t, true
+	}
+	switch strings.ToLower(name) {
+	case "light":
+		return Theme{Name: "light", Background: "#F7F3EA", Surface: "#FFFFFF", Ink: "#1E1B16", Muted: "#6F6A61", Accent: "#2F6F62", Danger: "#A33A2A", Radius: 12, Gap: 16}, true
+	case "dark":
+		return Theme{Name: "dark", Background: "#14120F", Surface: "#1E1B17", Ink: "#F4EFE6", Muted: "#A8A094", Accent: "#7BC4B2", Danger: "#E07A66", Radius: 12, Gap: 16}, true
+	}
+	return Theme{}, false
 }
 ```
 
@@ -133,9 +162,14 @@ custom: sepia #F5E9D3
 
 ## What you learned
 
-- A store is just a struct plus a file path.
-- Missing file means "use defaults", not an error.
-- Atomic write: write to `.tmp`, then rename.
-- Custom themes live next to the selection in the same file.
+- Built-ins live in code; the selection and custom themes live on disk.
+- A missing file means defaults, not an error.
+- An unknown selection falls back to light.
+- Removing a selected custom theme resets to light.
+- Custom themes override built-ins by name.
+
+## Your task
+
+Create `internal/themes/themes.go` with `Theme` and `Store`. Implement `New`, `Selected`, `SetSelected`, `AddCustom`, `RemoveCustom`, `Custom`, `Get` and `List`. Wire it into `ui/settings.go` via a `Themes *themes.Store` field used in `SetTheme` and `Theme`. Write tests for: empty path rejected, default selected, set selected, round trip, missing file, corrupt file, add and remove custom, get and list, remove missing. Run `go test ./internal/themes/ ./internal/ui/`.
 EOF
 echo done

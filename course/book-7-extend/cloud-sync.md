@@ -1,106 +1,126 @@
-# Cloud sync
+# 95. Cloud sync
 
-**Time:** 30 min
+**Time:** 60 min
+**Builds on:** [Lesson 48 ,  Library state](../book-5-product/48-library-state.md) and [Lesson 83 ,  Reading events](../book-8-measure/76-reading-events.md). You need: a local store and a remote store.
 
-This is an extra lesson. It shows how to sync records between a local store and a remote one with conflict resolution.
+Two devices, one library. Sync copies changes in both directions and resolves conflicts when both sides changed the same record. The engine must not assume a network: it talks to a `Remote` interface, so tests use an in-memory remote.
 
 ## What you build
 
-A small sync engine that pulls remote changes, merges them with local data, and pushes local changes. Newer records win conflicts.
+You build a sync engine that pulls remote changes, merges them into the local store, and pushes local changes. Newer records win conflicts. Deletions are soft, so a deletion travels to the other side.
+
+The app file is `internal/syncer/syncer.go`. It defines `Record`, `Store`, `Remote`, `JSONStore`, `InMemoryRemote` and `Engine`. Later lessons add a sync button that calls `Engine.Sync`.
+
+Three decisions matter. First, the transport is an interface: the engine never touches HTTP. Second, conflict resolution is last-write-wins by timestamp. Third, soft deletes: a deleted record keeps its ID with a deleted flag, so the other side learns about it.
 
 ## Type this
+
+Start with the record.
 
 ```go
 package main
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"sync"
 	"time"
 )
 
 type Record struct {
-	ID      string
-	Version time.Time
-	Payload string
-	Deleted bool
+	ID      string    `json:"id"`
+	Type    string    `json:"type"`
+	Version time.Time `json:"version"`
+	Payload []byte    `json:"payload,omitempty"`
+	Deleted bool      `json:"deleted,omitempty"`
 }
+```
 
+The local store is a JSON file. It supports get, put and delete. Delete sets the deleted flag instead of removing the row.
+
+```go
 type Store interface {
-	All() []Record
-	Get(id string) (Record, bool)
-	Put(Record)
+	All() ([]Record, error)
+	Get(id string) (Record, error)
+	Put(Record) error
+	Delete(id string) error
 }
 
+type JSONStore struct {
+	path string
+	mu   sync.Mutex
+}
+
+func (s *JSONStore) Delete(id string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// load, find, set Deleted=true and bump Version, save
+	return nil
+}
+```
+
+The remote is an interface. `InMemoryRemote` stores records in a map and is used by tests.
+
+```go
 type Remote interface {
-	Pull(since time.Time) []Record
-	Push([]Record)
+	Pull(since time.Time) ([]Record, error)
+	Push(records []Record) error
 }
+```
 
-type MemStore struct{ data map[string]Record }
+The engine runs one sync cycle: pull, merge, push. It remembers the last sync time, so the next cycle only moves changes.
 
-func NewMemStore() *MemStore { return &MemStore{data: map[string]Record{}} }
-
-func (m *MemStore) All() []Record {
-	out := make([]Record, 0, len(m.data))
-	for _, r := range m.data {
-		out = append(out, r)
-	}
-	return out
-}
-func (m *MemStore) Get(id string) (Record, bool) { r, ok := m.data[id]; return r, ok }
-func (m *MemStore) Put(r Record)                { m.data[r.ID] = r }
-
-type MemRemote struct{ data map[string]Record }
-
-func NewMemRemote() *MemRemote { return &MemRemote{data: map[string]Record{}} }
-
-func (r *MemRemote) Pull(since time.Time) []Record {
-	var out []Record
-	for _, rec := range r.data {
-		if rec.Version.After(since) {
-			out = append(out, rec)
-		}
-	}
-	return out
-}
-func (r *MemRemote) Push(recs []Record) {
-	for _, rec := range recs {
-		if existing, ok := r.data[rec.ID]; !ok || rec.Version.After(existing.Version) {
-			r.data[rec.ID] = rec
-		}
-	}
-}
-
+```go
 type Engine struct {
-	local    Store
-	remote   Remote
-	lastSync time.Time
-	synced   bool
+	local     Store
+	remote    Remote
+	now       func() time.Time
+	lastSync  time.Time
+	hasSynced bool
 }
 
-func NewEngine(local Store, remote Remote) *Engine {
-	return &Engine{local: local, remote: remote}
-}
-
-func (e *Engine) Sync() (pulled, pushed, conflicts int) {
+func (e *Engine) Sync() (pulled, pushed, conflicts int, err error) {
 	since := time.Time{}
-	if e.synced {
+	if e.hasSynced {
 		since = e.lastSync
 	}
-	for _, r := range e.remote.Pull(since) {
+	remoteChanges, err := e.remote.Pull(since)
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	localRecords, err := e.local.All()
+	if err != nil {
+		return 0, 0, 0, err
+	}
+	localByID := map[string]Record{}
+	for _, r := range localRecords {
+		localByID[r.ID] = r
+	}
+	for _, r := range remoteChanges {
 		pulled++
-		if local, ok := e.local.Get(r.ID); ok {
-			if r.Version.After(local.Version) {
-				e.local.Put(r)
-				conflicts++
+		local, ok := localByID[r.ID]
+		if !ok {
+			if r.Deleted {
+				continue
 			}
-		} else if !r.Deleted {
 			e.local.Put(r)
+			continue
+		}
+		if r.Version.After(local.Version) {
+			if r.Deleted {
+				e.local.Delete(r.ID)
+			} else {
+				e.local.Put(r)
+			}
+			conflicts++
 		}
 	}
 	var toPush []Record
-	for _, r := range e.local.All() {
-		if !e.synced || r.Version.After(e.lastSync) {
+	for _, r := range localRecords {
+		if !e.hasSynced || r.Version.After(e.lastSync) {
 			toPush = append(toPush, r)
 		}
 	}
@@ -108,28 +128,9 @@ func (e *Engine) Sync() (pulled, pushed, conflicts int) {
 		e.remote.Push(toPush)
 		pushed = len(toPush)
 	}
-	e.lastSync = time.Now().UTC()
-	e.synced = true
-	return
-}
-
-func main() {
-	local := NewMemStore()
-	remote := NewMemRemote()
-	now := time.Now().UTC()
-	local.Put(Record{ID: "1", Version: now, Payload: "local"})
-	eng := NewEngine(local, remote)
-	p, pu, c := eng.Sync()
-	fmt.Printf("first sync: pulled=%d pushed=%d conflicts=%d\n", p, pu, c)
-	// remote has newer version
-	remote.Push([]Record{{ID: "1", Version: now.Add(time.Hour), Payload: "remote"}})
-	eng2 := NewEngine(local, remote)
-	eng2.lastSync = now
-	eng2.synced = true
-	p2, pu2, c2 := eng2.Sync()
-	fmt.Printf("second sync: pulled=%d pushed=%d conflicts=%d\n", p2, pu2, c2)
-	r, _ := local.Get("1")
-	fmt.Printf("local payload: %s\n", r.Payload)
+	e.lastSync = e.now().UTC()
+	e.hasSynced = true
+	return pulled, pushed, conflicts, nil
 }
 ```
 
@@ -147,5 +148,10 @@ local payload: remote
 - A timestamp decides which side wins a conflict.
 - Soft deletes let a deletion travel to the other side.
 - The transport is an interface, so tests need no network.
+- Remember the last sync time to move only changes.
+
+## Your task
+
+Create `internal/syncer/syncer.go` with `Record`, `Store`, `Remote`, `JSONStore`, `InMemoryRemote` and `Engine`. Implement `NewStore`, `All`, `Get`, `Put`, `Delete`, `Pull`, `Push`, `Sync`. Write tests for: store round trip, missing file, empty path, corrupt file, push and pull, pull remote into local, conflict newer wins, remote newer overwrites, deletion, delete local. Run `go test ./internal/syncer/`.
 EOF
 echo done
