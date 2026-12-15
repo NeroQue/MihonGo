@@ -7,6 +7,8 @@
 
 ## What you build
 
+![reading-goals](../images/reading-goals.png)
+
 You build a store that keeps goals and reading events. Each goal has a period (daily or weekly), a target number and a unit (pages or minutes). Each event has a time and a page or minute count. The store computes how much of the target is done inside the current window.
 
 The app file is `internal/goals/goals.go`. It defines `Goal`, `Event`, `Store`, `Window` and `Progress`. Later lessons add a screen that calls `Progress` and shows a bar.

@@ -7,6 +7,8 @@ A theme is more than a name: it is a full colour set. The user picks one, and th
 
 ## What you build
 
+![theme-store](../images/theme-store.png)
+
 You build a store that keeps the selected theme name and a list of custom themes. It persists to JSON, loads on start, and falls back to light when the selection is unknown.
 
 The app file is `internal/themes/themes.go`. It defines `Theme` and `Store`. The UI file `internal/ui/settings.go` calls `SetSelected` and `Selected` through a `*themes.Store` field.

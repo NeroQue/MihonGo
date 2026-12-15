@@ -7,6 +7,8 @@ An EPUB file is a zip archive with a fixed structure. The reader must find the r
 
 ## What you build
 
+![epub-format](../images/epub-format.png)
+
 You build a format detector and page extractor for EPUB. `Detect` recognises an EPUB by extension or by the presence of `META-INF/container.xml`. `Pages` returns one entry per spine item, in reading order.
 
 The app file is `internal/formats/formats.go`, extended with `KindEPUB`. Later lessons add rendering for XHTML pages.

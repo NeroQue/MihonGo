@@ -7,6 +7,8 @@ A plugin is a feature you can turn on or off without recompiling. The reader shi
 
 ## What you build
 
+![plugin-system](../images/plugin-system.png)
+
 You build a registry that knows which plugins exist, lets you enable, disable and configure them, and persists the state to JSON. Plugins are registered in code; their enabled flag and config are stored on disk.
 
 The app file is `internal/plugins/plugins.go`. It defines `Descriptor`, `Plugin` and `Registry`. Later lessons add a settings screen that calls `Enable` and `Disable`.

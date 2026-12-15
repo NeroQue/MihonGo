@@ -7,6 +7,8 @@ A reader who cannot mark a page is a reader who forgets. Notes, highlights and b
 
 ## What you build
 
+![annotations](../images/annotations.png)
+
 You build a store that keeps every annotation for one chapter in a single JSON file. The file holds two lists: notes and highlights. Each item has an ID, a page number, a body and a creation time. The store loads the file, appends to it, and saves it again.
 
 The app file is `internal/annotations/annotations.go`. It defines `Note`, `Highlight`, `ChapterState` and `Store`. Later lessons add a UI screen that calls `AddNote` and `ListNotes`.

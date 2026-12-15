@@ -7,6 +7,8 @@ A backup that lives only on the device is not a backup. Cloud backup uploads the
 
 ## What you build
 
+![cloud-backup](../images/cloud-backup.png)
+
 You build a store that manages named backups in cloud storage. It uploads bytes under a key, records size and checksum in a local manifest, downloads and verifies, and deletes. The transport is an interface, so tests use an in-memory transport.
 
 The app file is `internal/cloudbackup/cloudbackup.go`. It defines `Backup`, `Transport`, `InMemoryTransport` and `Store`. The app file `cmd/yomu/main.go` calls `Backup` and `Restore` during startup.

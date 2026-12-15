@@ -7,6 +7,8 @@ A reader on a train has no network. Prefetch downloads the next chapters while o
 
 ## What you build
 
+![offline-prefetch](../images/offline-prefetch.png)
+
 You build a cache that stores bytes under a key on disk. It records size and a SHA-256 checksum. On read it verifies the checksum. When full, it evicts the least recently used entry.
 
 The app file is `internal/prefetch/prefetch.go`. It defines `Cache` and `Entry`. Later lessons add a prefetch queue that calls `Cache.Add` for the next chapters.

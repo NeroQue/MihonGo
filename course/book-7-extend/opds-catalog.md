@@ -7,6 +7,8 @@ An OPDS server publishes a catalog of books as an Atom feed. The reader fetches 
 
 ## What you build
 
+![opds-catalog](../images/opds-catalog.png)
+
 You build a source that fetches an OPDS feed, parses the entries, and returns a list of series. Each entry becomes a series with a title, an author and a download URL.
 
 The app file is `internal/sources/opds.go`. It defines `OPDSSource` and implements the `Source` interface. Later lessons add a screen that shows the catalog and downloads a book.
