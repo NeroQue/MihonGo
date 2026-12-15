@@ -5,6 +5,8 @@
 
 ## What you build
 
+![52-search-debounce](../images/52-search-debounce.png)
+
 Lesson 43 gave you a search that asks two sources and merges the answers. Each answer costs a network round trip, and a text field sends one change per key press. Typing `blue` would send four searches, and the last answer to arrive wins, which is often the answer for `blu`.
 
 Two ideas fix this. A **debounce** waits for a short quiet period after the last key press and then runs one search. The second idea is a **generation number**: a counter that rises on every key press, so a result is applied only when its number is still the newest.

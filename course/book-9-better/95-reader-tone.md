@@ -13,6 +13,8 @@ Never rewrite the page image. Draw the tone layer after the image and before the
 
 ## What you build
 
+![95-reader-tone](../images/95-reader-tone.png)
+
 A reader at night wants a dimmer page and a warmer colour, and neither should change the image file. **Tone** is a display setting: a translucent layer drawn over the page, with a brightness and a warmth value.
 
 The values survive a restart, so they live in the config like the theme. The layer is computed from two numbers, so the model is a small struct and one method. Nothing in the model touches pixels on disk.

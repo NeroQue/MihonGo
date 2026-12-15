@@ -6,6 +6,8 @@
 
 ## What you build
 
+![37-http-retry](../images/37-http-retry.png)
+
 Your library reads folders on this machine. Lesson 36 made those folders appear as covers. The next place to get series is a web server, and a web server fails. It is busy, it is restarting, or it asks you to slow down.
 
 If each source writes its own retry code, the app retries in five places with five rules. One of those rules will forget to close a response body, and the app leaks a connection on every failure.

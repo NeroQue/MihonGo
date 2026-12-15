@@ -5,6 +5,8 @@
 
 ## What you build
 
+![22-images-and-covers](../images/22-images-and-covers.png)
+
 Lesson 21 put a coloured rectangle in every card. The colour marks the spot where art belongs. It is not art.
 
 A cover is an image. It comes from bytes. Those bytes arrive in one of two ways. They can be built into the program, or read from a file when the program starts. The first kind is a **resource**. The second kind is a file path, and it fails when the file is missing.

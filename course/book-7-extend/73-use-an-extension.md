@@ -9,6 +9,8 @@ The failure that hurts most is a silent one: a field name that does not match gi
 
 ## What you build
 
+![73-use-an-extension](../images/73-use-an-extension.png)
+
 The search screen needs a list of hits, and the series screen needs the chapters of one hit. The engine returns both from mutations, not queries, because each call can touch the network on the source side.
 
 `internal/engine/queries.go` holds the two calls the app uses, and `internal/domain/domain.go` holds the text IDs that the rest of the app already understands. The file you made in Lesson 71 is where `Search` and `Chapters` go. This lesson builds the client shape that makes those two calls possible, with one place for the request and the error.

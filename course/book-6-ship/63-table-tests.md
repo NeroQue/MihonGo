@@ -9,6 +9,8 @@ You will test a chapter number parser and a fake repository. The parser is pure 
 
 ## What you build
 
+![63-table-tests](../images/63-table-tests.png)
+
 Lesson 28 asked for one table test. This lesson explains why the table is worth the extra lines, and how to write one that fails for a useful reason.
 
 A **table test** is one test function and a slice of cases. Each case has a name, an input and the expected result. The loop runs them all, so a new case costs three lines. The alternative, one test function per case, hides the rule inside a test name and repeats the setup.

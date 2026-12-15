@@ -5,6 +5,8 @@
 
 ## What you build
 
+![92-reading-goals](../images/92-reading-goals.png)
+
 "Twenty pages a day" sounds like one number and hides three decisions: where a day starts, where a week starts, and what a partial day should say before noon.
 
 `Goal` holds the daily count, the weekly count and a location. `Entry` is one reading event with a time and a page count. `dayKey` turns a time into a local date string, and that string is the bucket. `startOfWeek` finds Monday in that location, and `report` adds the entries into today and into this week and says whether the day has ended yet.

@@ -11,6 +11,8 @@ A per-source **timeout** stops one slow source from holding the whole search. Th
 
 ## What you build
 
+![101-source-priority](../images/101-source-priority.png)
+
 Two sources can both answer a search, and they can disagree. A **priority** list says which one the app tries first, and a **fallback** is the second attempt when the first is slow or down.
 
 The result is not only the second list. Two sources often return the same series with different spellings, so the merged answer needs a normalized title and one row per title, with the higher-priority source winning.

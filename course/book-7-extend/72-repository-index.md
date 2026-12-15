@@ -9,6 +9,8 @@ The engine installs from a repository, not from a URL you pass with each install
 
 ## What you build
 
+![72-repository-index](../images/72-repository-index.png)
+
 The settings screen needs three things from the repository: how many entries it holds, which of them are safe to show, and what to send when the user picks one.
 
 `Index` is the decoded array of `Extension` rows, and `Installable` is the filter that drops a row without a package name, an APK name or a positive code. The app sends the rest through `internal/engine/queries.go`: `AddStore` registers the repository address, and `Install` sends `updateExtensions` with `patch: {install: true}`.

@@ -11,6 +11,8 @@ A bulk operation also needs an undo record. An undo record is data, not a promis
 
 ## What you build
 
+![86-bulk-actions](../images/86-bulk-actions.png)
+
 Selecting five series and marking them read is one command with five outcomes. The loop is the easy part. The report is the feature: two succeeded, one was locked, and the reader must see which one failed and why.
 
 The selection is a set of IDs, not a list of rows. A set makes a second click remove the ID, and makes "is this row selected" one lookup. The screen owns the set. It is view state, so it never reaches the store.

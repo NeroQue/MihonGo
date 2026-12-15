@@ -5,6 +5,8 @@
 
 ## What you build
 
+![60-library-updates](../images/60-library-updates.png)
+
 A remote series gets new chapters while you are not looking. The app needs to notice, without asking every source about every series at once, and without marking a series new when nothing changed.
 
 Two small pieces do the work. A **set** answers "have I seen this chapter ID?" in one lookup, and a **batch** is a fixed-size group. Sets make the difference cheap, and batches keep the requests inside the rate limit from Lesson 38.

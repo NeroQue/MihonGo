@@ -5,6 +5,8 @@
 
 ## What you build
 
+![23-theme-and-dialogs](../images/23-theme-and-dialogs.png)
+
 Every widget asks the same questions before it draws. What colour is the background here? What colour is the text? What font, what icon, what padding? The answers come from a **theme**.
 
 Fyne's default theme is grey and blue. Yomu needs its own accent, one colour that marks the action you want the user to take. You will change that one colour and leave every other answer to the default theme.

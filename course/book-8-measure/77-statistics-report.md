@@ -9,6 +9,8 @@ The window ends today. Put every event into a UTC date. UTC is the common clock 
 
 ## What you build
 
+![77-statistics-report](../images/77-statistics-report.png)
+
 A report is a claim about a period. The period must be written down, or the numbers mean nothing. This report covers the last 30 days, ending today, and answers four questions: how many pages, how many minutes, how many days were active, and how long the current streak is.
 
 The hard part is the day. A timestamp is an instant, and a day is a bucket. Two events at 23:50 and 00:10 belong to different days, and the bucket must not depend on the machine's time zone. So every timestamp is converted to UTC and cut to midnight before it is counted.

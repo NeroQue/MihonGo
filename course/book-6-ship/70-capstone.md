@@ -13,6 +13,8 @@ The capstone is not a new feature. It is the app you can defend.
 
 ## What you build
 
+![70-capstone](../images/70-capstone.png)
+
 The app works and the lessons are behind you. A capstone asks you to prove it to another person in ten minutes, without a tour of the code.
 
 A **demo script** is seven stops with one sentence each. Each stop shows one promise the app makes: an empty library, a `.cbz`, right-to-left reading, a webtoon, a search, an offline chapter and a kill-and-resume. A **scope document** says what version 1 does not do, and a **scorecard** says how you know each promise holds.

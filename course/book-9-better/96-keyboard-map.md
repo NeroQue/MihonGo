@@ -11,6 +11,8 @@ In `course/app`, the key handler is `FromKey` in `internal/reader/input.go`. It 
 
 ## What you build
 
+![96-keyboard-map](../images/96-keyboard-map.png)
+
 A shortcut is a promise: one key, one action, every time. With a chain of comparisons the promise is checked by reading the code, and the first duplicate key wins without a word.
 
 The **registry** is a table from key to binding. `Bind` refuses a duplicate key and says which action already owns it. `Help` lists every binding in key order, so the help panel is generated from the same table the reader presses.

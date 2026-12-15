@@ -5,6 +5,8 @@
 
 ## What you build
 
+![46-measure](../images/46-measure.png)
+
 A number you did not measure is a guess. Lesson 45 added a cache with a limit. Nobody knows yet whether that cache saves work in the real search, because nobody counted.
 
 This lesson counts. The program runs a thousand lookups over a hundred keys and prints hits, misses and entries. Those three numbers are the same on every machine, so a reader on Windows and a reader on Linux can compare notes.

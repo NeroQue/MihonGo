@@ -5,6 +5,8 @@
 
 ## What you build
 
+![62-product-checkpoint](../images/62-product-checkpoint.png)
+
 Book 5 added screens, search, the reader, progress, downloads, updates and backup. Each lesson had its own check, and each check passed on the day it was written. A product checkpoint asks a different question: do the parts still work together after all of them changed?
 
 This lesson has no new lab program. The lab is the app. You run three commands that must exit `0`, then walk five paths by hand, and you write what you saw in `docs/QA.md`. A path that fails is a bug in an earlier lesson, and this is the moment to fix it, before Book 6 adds packaging on top.

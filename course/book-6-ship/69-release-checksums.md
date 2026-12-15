@@ -9,6 +9,8 @@ You will tag the release, let CI build three binaries, and put a checksum file n
 
 ## What you build
 
+![69-release-checksums](../images/69-release-checksums.png)
+
 A release is a tag, three binaries and a file that proves each binary is the one you built. The tag says which version this is, the binaries are built by a server and not by your laptop, and the checksum file lets a user check the download.
 
 The workflow runs when a tag starting with `v` is pushed. That condition matters: a release built from whatever happened to be on a laptop cannot be reproduced. A tag names one commit, and the same commit can be built again by anyone.

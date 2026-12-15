@@ -5,6 +5,8 @@
 
 ## What you build
 
+![29-ports](../images/29-ports.png)
+
 Lesson 28 gave you the data types and the rules that keep them honest. A series has an ID you can trust. A chapter knows which series it belongs to. An empty title is refused before it reaches the screen.
 
 The screen will need the library from two places. One is a folder on disk. The other is an online source, and Book 4 adds it. If the screen imports the concrete store, each new source must be wired into the screen. The screen would know too much about where data comes from.

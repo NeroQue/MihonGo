@@ -11,6 +11,8 @@ The matching rule must be easy to explain. This lesson gives a title prefix the 
 
 ## What you build
 
+![97-command-palette](../images/97-command-palette.png)
+
 The app has more actions than the reader can remember. A **command palette** is one searchable list of everything the app can do, opened from one key.
 
 A command has an ID, a title, optional keywords, an enabled rule and a reason. A disabled command stays in the list with its reason. Hiding it makes the reader think the feature does not exist, and they go looking for a setting instead.

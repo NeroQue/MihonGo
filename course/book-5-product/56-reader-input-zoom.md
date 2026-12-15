@@ -5,6 +5,8 @@
 
 ## What you build
 
+![56-reader-input-zoom](../images/56-reader-input-zoom.png)
+
 The reader has a page index. This lesson gives it actions: turn the page, zoom in, pan sideways. The goal is that every input in the app becomes one of a few named actions, and the state function is the only place that changes.
 
 That split is what keeps a keyboard and a touch screen consistent. A right arrow key and a tap on the right edge both send `NextPage`. A test can then prove the behaviour of a page turn without a window, and a new input device only needs a new mapping.

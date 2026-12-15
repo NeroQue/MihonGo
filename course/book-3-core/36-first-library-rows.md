@@ -5,6 +5,8 @@
 
 ## What you build
 
+![36-first-library-rows](../images/36-first-library-rows.png)
+
 You have a store, a scanner, a cover rule and a settings file. Nothing shows them yet. This lesson puts the first real data on a screen, and it starts with a function that has no window in it.
 
 A **row** is what one card needs: a title, a chapter count and a percent read. `Rows()` builds rows from the store. It is pure in the useful sense: same store, same strings, no Fyne, no network. You can test it in a terminal, and the grid in `internal/ui/library.go` only turns strings into cards.

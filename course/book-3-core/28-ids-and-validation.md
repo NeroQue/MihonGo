@@ -5,6 +5,8 @@
 
 ## What you build
 
+![28-ids-and-validation](../images/28-ids-and-validation.png)
+
 Your series has a title, but no stable name. Rename the folder and the title changes, and a save that used the title as a key now points at nothing. An **ID** is a name that survives a rename, a restart and a move between machines.
 
 A local series gets an ID from its absolute folder path. A **hash** is a fixed-length fingerprint of some text: the same text always gives the same fingerprint, and a different path gives a different one. You take a hash of the clean path, so `/books/Blue Hour/` and `/books/Blue Hour` give one ID, not two.

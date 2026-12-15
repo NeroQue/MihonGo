@@ -5,6 +5,8 @@
 
 ## What you build
 
+![21-grids-and-scrolling](../images/21-grids-and-scrolling.png)
+
 Lesson 20 ended with a window that swaps the centre of the screen. The centre still shows one line: `Your series appear here.` A real library shows covers, many of them, side by side.
 
 Covers do not fit every window. At 900 pixels wide you may fit four cards in a row. At 500 pixels you fit two. The row has to wrap when the window narrows. The window can also be shorter than the covers. Then the covers must scroll instead of being cut off at the bottom edge.

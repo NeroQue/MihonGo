@@ -5,6 +5,8 @@
 
 ## What you build
 
+![42-comick-registry](../images/42-comick-registry.png)
+
 Lesson 39 gave the app one `Source` with two methods. Lessons 40 and 41 filled
 in MangaDex behind it. Comick is the second source, and the first real cost of
 having more than one.

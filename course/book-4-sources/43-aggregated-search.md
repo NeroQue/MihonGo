@@ -5,6 +5,8 @@
 
 ## What you build
 
+![43-aggregated-search](../images/43-aggregated-search.png)
+
 Lesson 42 gave the app a list of sources. A search field now has to ask all of
 them and show one list of series. The first version is tempting: loop over the
 sources, and return on the first error.

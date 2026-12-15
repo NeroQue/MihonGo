@@ -13,6 +13,8 @@ The lab below keeps the data in memory. It marshals the series to JSON, unmarsha
 
 ## What you build
 
+![81-series-metadata](../images/81-series-metadata.png)
+
 The library knows a title and a chapter list. It does not know whether you finished the series, what you thought of it, or when you started. Those facts are small, personal, and edited by hand, so they belong in one value beside the series.
 
 `SeriesMeta` holds a status, a list of tags, a note and two dates. Every series gets one, even if all the fields are empty. The value carries a `Version`, and that number is what makes an old save file readable by a new build.

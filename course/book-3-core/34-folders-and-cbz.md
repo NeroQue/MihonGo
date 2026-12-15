@@ -5,6 +5,8 @@
 
 ## What you build
 
+![34-folders-and-cbz](../images/34-folders-and-cbz.png)
+
 The store has a library folder. A folder on disk can hold one series in two shapes: loose images, or a `.cbz` file, which is a ZIP archive with a different name. Both must give the reader one ordered list of pages.
 
 Order is the whole problem. `os.ReadDir` returns names sorted by text, so `10.jpg` comes before `2.jpg`. A reader that trusts that order shows page ten second. You sort by the number inside the name instead, and fall back to text when a name has no number.

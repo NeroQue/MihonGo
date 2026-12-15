@@ -5,6 +5,8 @@
 
 ## What you build
 
+![27-series-and-chapter](../images/27-series-and-chapter.png)
+
 Your notes from Lesson 26 show one type doing too much. The original stores a series, a chapter and a page list in a single value, so every screen has to know which fields matter today. A type with three jobs is hard to change and easy to misuse. The lab separates them into `Series`, `Chapter` and `PageRef`, plus two ID types from Lesson 28's pattern.
 
 `PageRef` is the small one: it names a page by index and path and never holds the image bytes. Without these types, every screen invents its own record, and the store cannot check one screen's record against another's.

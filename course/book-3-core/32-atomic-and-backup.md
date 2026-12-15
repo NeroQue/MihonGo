@@ -5,6 +5,8 @@
 
 ## What you build
 
+![32-atomic-and-backup](../images/32-atomic-and-backup.png)
+
 Lesson 31 gave the store a `Save` method that returns the bytes of `fileV1`. The next step writes those bytes to a path, and the obvious way is wrong.
 
 `os.WriteFile(path, data, 0o644)` opens the target and cuts it to zero length before it writes anything. For a few milliseconds the file on disk is empty. If the power goes off, the app crashes or the user kills the process in that window, the library is gone. The old contents are already destroyed, and the new contents never arrived.

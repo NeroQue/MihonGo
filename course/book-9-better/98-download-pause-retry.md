@@ -11,6 +11,8 @@ A **state machine** is a set of named states and the moves allowed between them.
 
 ## What you build
 
+![98-download-pause-retry](../images/98-download-pause-retry.png)
+
 A download can stop for three reasons: the reader paused it, the connection failed, or the app closed. A single boolean cannot say which one happened, and a retry then restarts a chapter that was already half written.
 
 A **state machine** is a small set of states and the moves allowed between them. `queued` goes to `running`, `running` goes to `paused`, `retrying` or `done`, and an illegal move returns an error that names the current state. The saved offset is what makes a retry cheap.

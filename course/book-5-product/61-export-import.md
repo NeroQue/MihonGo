@@ -5,6 +5,8 @@
 
 ## What you build
 
+![61-export-import](../images/61-export-import.png)
+
 A reader who has spent a year adding series wants a copy they can move to another machine. A backup is a JSON file with a name and a version, holding the series, the chapters and the reading progress.
 
 Import is the harder half. The file can come from an older version, from a different library, or from the same library twice. Merging must add what is new, keep what exists, and never create a second copy of a series that is already there.

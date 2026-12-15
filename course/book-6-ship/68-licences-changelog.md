@@ -9,6 +9,8 @@ The reference app has no third-party modules. That is a fact to record, not a re
 
 ## What you build
 
+![68-licences-changelog](../images/68-licences-changelog.png)
+
 An app you publish is a package with legal parts and human parts. The legal part is a licence for your code and a notice for every third-party module you ship. The human part is a changelog that says what changed between versions.
 
 This lesson produces three files and an ADR. `go list -m all` is the source of truth for the notice, and the changelog entry for `1.0.0` is the last thing a user reads before downloading.

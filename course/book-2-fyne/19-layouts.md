@@ -5,6 +5,8 @@
 
 ## What you build
 
+![19-layouts](../images/19-layouts.png)
+
 A window with one label in the middle is not a reader. A reader has a bar across the top, a list of places down the left side, and the current screen in the rest of the space.
 
 A **layout** is a container that gives its children a size and a position. You do not set `x` and `y` on widgets. You pick a layout, pass the children in a known order, and the layout arranges them every time the window changes size.

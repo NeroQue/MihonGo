@@ -4,6 +4,8 @@
 
 ## What you build
 
+![01-terminal](../images/01-terminal.png)
+
 A terminal is a text window. You type a command and press Enter. The computer runs the command and prints the answer in the same window. There are no buttons, no icons and no menus.
 
 The whole course runs here. Go has no program you can double-click. It has commands, and you type them. A command is a short name such as `ls`. Some commands take one more word, called an argument, and some take a flag that starts with a dash.

@@ -5,6 +5,8 @@
 
 ## What you build
 
+![30-store-schema](../images/30-store-schema.png)
+
 Lesson 28 gave you real types: `SeriesID` is a string with rules, `Series` carries an `AddedAt` time, and nothing invalid gets past a constructor. Lesson 29 gave you the ports, so the app can ask for data without knowing where it comes from.
 
 The data lives in memory, so it dies with the process. A reader who adds ten series and closes the window loses all ten.

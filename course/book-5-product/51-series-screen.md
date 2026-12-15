@@ -5,6 +5,8 @@
 
 ## What you build
 
+![51-series-screen](../images/51-series-screen.png)
+
 The library screen opens a series. The series screen has one job: list the chapters of that series and offer the actions that make sense for it.
 
 The actions differ by origin. Files on this disk belong to a local series, so Read is always available and Download has nothing to fetch. A series that lives on a remote source has no files yet, so Read must fetch pages and Download can save them for later. A single button list for both cases either offers a download that does nothing or hides a download the reader needs.

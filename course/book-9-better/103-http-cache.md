@@ -11,6 +11,8 @@ If the network fails while the copy is stale, **stale-if-error** can show the ol
 
 ## What you build
 
+![103-http-cache](../images/103-http-cache.png)
+
 A source answers the same search many times a day. A **cache** stores the response, and a **time to live** (TTL) says how long the stored copy is fresh. Inside the TTL the app answers from memory and sends nothing.
 
 A stale copy is still useful. The server can answer `304 Not Modified` when the client sends the `ETag` or `Last-Modified` value it already has. The body does not travel, and the copy becomes fresh again for another TTL.

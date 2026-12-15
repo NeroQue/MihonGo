@@ -5,6 +5,8 @@
 
 ## What you build
 
+![94-reader-prefetch](../images/94-reader-prefetch.png)
+
 A page turn shows a blank frame while the next image loads. Loading every page when the chapter opens fixes that and costs memory for 200 images the reader may never see.
 
 `Plan` is the policy: given the current page, the total and how far ahead to look, it returns the pages worth loading. It never includes the current page, never passes the last page, and returns nothing at the end of the chapter.

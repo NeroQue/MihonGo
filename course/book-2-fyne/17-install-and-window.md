@@ -5,6 +5,8 @@
 
 ## What you build
 
+![17-install-and-window](../images/17-install-and-window.png)
+
 Every program so far printed text to the terminal. A manga reader needs a window with a sidebar, a grid of covers and a reader page. Text alone cannot show a cover.
 
 A window like that is a **graphical user interface**, or GUI. A **toolkit** is a library that owns the window, the drawing and the mouse and keyboard for you. Fyne is a GUI toolkit for Go. The same code draws on Windows, macOS and Linux.

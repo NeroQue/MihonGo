@@ -5,6 +5,8 @@
 
 ## What you build
 
+![47-router](../images/47-router.png)
+
 By the end of Book 2 the window has a sidebar and three screens. Lesson 20 swapped them with a function call. That worked while there were three, and it stops working now. The reader opens a series from the library, then a chapter from the series, then presses Back twice and must land on the library with the same filter it had before.
 
 One function per screen cannot remember that path. This lesson adds a **router**: a small value that holds the path and answers where the reader is now.

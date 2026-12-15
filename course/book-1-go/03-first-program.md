@@ -5,6 +5,8 @@
 
 ## What you build
 
+![03-first-program](../images/03-first-program.png)
+
 A Go program is a text file with a `.go` name. The computer cannot run that text. It needs a binary: a file of machine instructions the processor understands.
 
 The `go` command does both jobs. `go run` compiles the text into a temporary binary and starts it. You see the output and nothing else.

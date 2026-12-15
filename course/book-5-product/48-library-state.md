@@ -5,6 +5,8 @@
 
 ## What you build
 
+![48-library-state](../images/48-library-state.png)
+
 The library screen from Lesson 36 shows every series in the store, in the order the store gives them. That order comes from a map, so it changes between runs. The reader cannot find anything in a list that moves.
 
 This lesson gives the screen one state and one pure function. The state holds every series the reader owns. The function takes that state plus a query, a filter and a sort key, and returns the list to draw. Nothing else changes the drawing.

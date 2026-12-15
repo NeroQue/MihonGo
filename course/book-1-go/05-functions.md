@@ -5,6 +5,8 @@
 
 ## What you build
 
+![05-functions](../images/05-functions.png)
+
 Lesson 4 ended with one `main` that printed one chapter. A library has many chapters. Every chapter needs the same line of text, so the same print code repeats.
 
 Copy that code ten times and one change becomes ten edits. You will miss a line.

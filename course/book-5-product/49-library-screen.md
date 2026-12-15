@@ -5,6 +5,8 @@
 
 ## What you build
 
+![49-library-screen](../images/49-library-screen.png)
+
 Lesson 48 gave you a state model with a full list, a shown list and an `apply` function. The model is right and nothing draws it. This lesson turns the model into rows on a screen.
 
 A screen that shows an empty grid while it loads looks broken, and a screen that shows the same empty grid when the folder has no images looks broken in a different way. The reader cannot tell the two apart. So the screen renders one of four states, and each state has its own sentence.

@@ -11,6 +11,8 @@ The history also needs a clear button. A query can contain a private title. Do n
 
 ## What you build
 
+![87-search-history](../images/87-search-history.png)
+
 A reader searches for the same three words every week. Typing them again is work the app can remove. A **history** is a short, bounded list of recent queries, newest first, shown under an empty search field.
 
 It is not a log. A log grows without limit and is read once. The history keeps ten or twenty entries, drops the oldest, and moves a repeated query to the front instead of storing it twice.

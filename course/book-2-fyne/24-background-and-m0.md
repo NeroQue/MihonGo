@@ -5,6 +5,8 @@
 
 ## What you build
 
+![24-background-and-m0](../images/24-background-and-m0.png)
+
 A window that freezes is worse than a slow window. A folder scan or a download takes time. While it runs, the window must still answer clicks and redraw.
 
 Fyne draws and handles events on one goroutine. A button callback already runs on it, so it may touch widgets. A goroutine you start with `go` does not run there. It must hand its result back before it touches a widget.

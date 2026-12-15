@@ -13,6 +13,8 @@ Notifications have a limit. If ten chapters arrive, do not show ten system notif
 
 ## What you build
 
+![104-update-feed](../images/104-update-feed.png)
+
 The library checks for new chapters. A chapter list is a fact; the reader wants an event: this series changed, this chapter arrived, and here is when the app learned it.
 
 The **feed** is that list of events, newest first, with a read flag. Each event is keyed by the series and the chapter, so the same chapter does not appear twice when two checks see it. The chapter stays in the series record; the event is only the notification.

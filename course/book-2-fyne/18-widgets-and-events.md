@@ -5,6 +5,8 @@
 
 ## What you build
 
+![18-widgets-and-events](../images/18-widgets-and-events.png)
+
 The window from Lesson 17 shows text and does nothing else. A reader needs buttons that answer a click.
 
 A **widget** is a canvas object with behaviour. A label is a widget. A button is a widget. An **event** is something the user does: a click, a key press, a resize. A function that runs because of an event is a **callback**.

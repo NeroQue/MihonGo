@@ -5,6 +5,8 @@
 
 ## What you build
 
+![57-progress-history](../images/57-progress-history.png)
+
 The reader knows the page. Now the app has to remember it after the window closes, and answer two different questions. Continue asks "what was I reading, newest first, unfinished only". History asks "everything I read, newest first".
 
 Those two questions read the same records and must not disagree. One record per series is enough for Continue: a reader who jumps between chapters of one series still wants that series in one place. History wants the same records, including finished ones, so it is one sorted list with a filter.

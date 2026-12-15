@@ -9,6 +9,8 @@ Two engine habits make this call different from the last one. Some extensions bu
 
 ## What you build
 
+![74-pages](../images/74-pages.png)
+
 The reader needs an ordered list of addresses, and the download queue needs to know how many pages to expect. Both come from one mutation, `fetchChapterPages`, which returns a string list.
 
 `internal/engine/queries.go` holds `Pages` for the app, and `internal/domain/domain.go` holds the page reference the queue accepts. The lesson builds the decode and the address rules, because a bad page list breaks the reader on its first screen.

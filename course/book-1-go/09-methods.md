@@ -5,6 +5,8 @@
 
 ## What you build
 
+![09-methods](../images/09-methods.png)
+
 Lesson 8 ended with `fmt.Printf("Chapter %d: %s (%d pages)\n", ...)` inside the loop in `main`. The type and the way it is printed lived in different places.
 
 One print does not need a method. The reader will print a chapter in the library grid, on the series screen and in the reader. Then the same format string sits in three files, and a change to the label means finding all three.

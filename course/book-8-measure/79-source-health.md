@@ -9,6 +9,8 @@ The check is not a new source. It is a probe. It does not download a chapter or 
 
 ## What you build
 
+![79-source-health](../images/79-source-health.png)
+
 An extension can stop working without telling anyone. The site changes a path, a key expires, or the source blocks this app. The search screen then returns nothing, and the reader cannot tell an empty result from a dead source.
 
 A **health check** makes one small request per source and records the outcome. The record has a name, a version, a result, a time and an error. The screen turns that record into one row per source. Nothing is cached as "healthy" for good: each check replaces the last one.

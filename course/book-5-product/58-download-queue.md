@@ -5,6 +5,8 @@
 
 ## What you build
 
+![58-download-queue](../images/58-download-queue.png)
+
 A chapter has 20 pages and each page is a request. Fetching them one at a time on the UI thread freezes the window, and fetching all of them at once opens 20 connections to a server that asks you to slow down.
 
 A **queue** holds work until a **worker** takes it. Two workers can fetch two pages at the same time, and the queue keeps the rest in order. A `sync.WaitGroup` counts jobs that are still running, so the program can wait for all of them without sleeping.

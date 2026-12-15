@@ -5,6 +5,8 @@
 
 ## What you build
 
+![02-install-go](../images/02-install-go.png)
+
 Go is a language and a set of tools. One command, `go`, compiles your files, runs them, formats them and tests them.
 
 The tools are not on your computer yet. You install them once. After that the terminal finds `go` by name, from any folder.

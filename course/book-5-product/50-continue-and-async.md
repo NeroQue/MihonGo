@@ -5,6 +5,8 @@
 
 ## What you build
 
+![50-continue-and-async](../images/50-continue-and-async.png)
+
 The library screen loads from disk, and reading a folder with 400 archives takes seconds. If that work runs on the UI thread, the window stops drawing and the reader sees a frozen app. The usual reaction is to click again, which starts a second load.
 
 The fix is one worker and one result. A **goroutine** is a function that runs beside `main`. A **channel** carries values between goroutines, and a buffered channel holds a value until the receiver is ready. The worker sends exactly one `Result`, then closes the channel.

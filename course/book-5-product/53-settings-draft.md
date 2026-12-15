@@ -5,6 +5,8 @@
 
 ## What you build
 
+![53-settings-draft](../images/53-settings-draft.png)
+
 Settings are the first screen where a wrong click has a cost. If every control writes to the config file as it changes, a reader who tries four themes writes four files, and a reader who closes the window after a mistake has already saved it.
 
 So the screen keeps two copies. `current` is what the app runs with. `draft` is what the controls edit. Apply moves the draft into current and saves once. Cancel throws the draft away and copies current back.

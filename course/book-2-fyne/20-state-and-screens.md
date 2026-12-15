@@ -5,6 +5,8 @@
 
 ## What you build
 
+![20-state-and-screens](../images/20-state-and-screens.png)
+
 The shell from Lesson 19 has three buttons that do nothing. A reader clicks `Search` and expects a search screen, not the library.
 
 A **screen** is one view the user can be on: the library, the search page, the settings page. Only one is visible at a time. You need two things to switch between them. A place that holds the current screen, and a function that puts another screen there.

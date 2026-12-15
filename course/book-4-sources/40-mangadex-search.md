@@ -6,6 +6,8 @@
 
 ## What you build
 
+![40-mangadex-search](../images/40-mangadex-search.png)
+
 Lesson 39 gave you the shape the search screen holds: one `Source` with a `Search` method. Now a real server has to fit that shape.
 
 MangaDex answers with JSON that has its own names: `data`, `attributes`, `relationships`, and a title that is a map keyed by language. If that JSON reaches the screen, every screen learns MangaDex's names, and a second source brings a second set.

@@ -13,6 +13,8 @@ The scheduler must not hold a lock while the network call runs. Take the due lis
 
 ## What you build
 
+![102-health-scheduler](../images/102-health-scheduler.png)
+
 One health check tells you a source worked five minutes ago. A **scheduler** decides when each source is checked again, and it must do that without hitting every source at the same second.
 
 Each source gets three values: `Last`, `Next` and `Failures`. A healthy source waits the normal interval. A failing source waits longer after each failure, up to a cap. A jitter term spreads the checks, and the jitter is a function of the source ID so a test can predict it.

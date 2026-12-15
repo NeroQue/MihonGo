@@ -5,6 +5,8 @@
 
 ## What you build
 
+![33-settings-and-paths](../images/33-settings-and-paths.png)
+
 Lesson 32 left you with a store that saves and loads one JSON file without losing it to a crash. The store is ready. It has nowhere to live.
 
 If the app writes `library.json` into the folder you started it from, that file moves when you start the app somewhere else. Run it from your home folder and the library is there. Run it from `Downloads` and the library is empty. The data did not change. The working directory did. The **working directory** is the folder the terminal is in when a program starts.

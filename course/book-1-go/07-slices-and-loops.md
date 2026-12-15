@@ -5,6 +5,8 @@
 
 ## What you build
 
+![07-slices-and-loops](../images/07-slices-and-loops.png)
+
 Until now every value had its own name: `title`, `pages`, `first`. That works for one chapter. A series has fifty.
 
 A **slice** is an ordered list of values of one type. A **loop** visits each item in the list. Together they replace the copy and paste that a list of fifty chapters would need.

@@ -6,6 +6,8 @@
 
 ## What you build
 
+![39-source-interface](../images/39-source-interface.png)
+
 Lesson 38 left you with an HTTP client that retries and waits. The app can now fetch a page. The next question is who asks for it.
 
 Three places can give you series: a folder on this machine, MangaDex, and Comick. Each one answers with its own JSON, its own IDs and its own idea of a page. If the search screen knows all three, it needs three branches and a fourth when a new source arrives. Every branch is a place for a bug.

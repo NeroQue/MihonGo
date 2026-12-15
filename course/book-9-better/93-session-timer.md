@@ -5,6 +5,8 @@
 
 ## What you build
 
+![93-session-timer](../images/93-session-timer.png)
+
 The statistics need seconds. A **session** is a length of time, not a pair of wall-clock stamps: a clock change, a sleep or a crash between two stamps invents an hour nobody read.
 
 `Session` holds the active total, the mark of the last activity and an idle limit. `Start` records a mark, `Touch` moves it on a page turn, `Tick` adds the time since the mark and caps an idle gap, and `Duration` returns the total without reading the clock.

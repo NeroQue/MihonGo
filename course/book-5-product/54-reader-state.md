@@ -5,6 +5,8 @@
 
 ## What you build
 
+![54-reader-state](../images/54-reader-state.png)
+
 The reader shows one page at a time. The page number is the only state that matters, and every way of turning a page has to agree on it: a tap, an arrow key, a swipe and the progress bar.
 
 Without one function per movement, each control changes the page number itself and four controls means four edge cases. A tap past the last page must stop. A swipe back at page zero must stop. A progress bar dragged to the end must not produce page 200 of 20.

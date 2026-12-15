@@ -13,6 +13,8 @@ This is a small design system, not a new screen. You pick the tokens once and ev
 
 ## What you build
 
+![75-design-pass](../images/75-design-pass.png)
+
 Every screen works and the app looks like a prototype. A design pass is not a rewrite of the layout. It is a small set of decisions applied in one place: a background, a surface, one ink colour, one muted colour, one accent, one radius and one gap.
 
 The reason to do it at the end is that the theme needs every screen to exist. The reason to do it in one file is that a colour written in five screens drifts. `Theme` holds the values, `Light` and `Dark` return two sets, and the Fyne view converts hex strings once.

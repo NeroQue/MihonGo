@@ -5,6 +5,8 @@
 
 ## What you build
 
+![45-cancel-and-cache](../images/45-cancel-and-cache.png)
+
 Lesson 44 left you with a pool of workers that take jobs from a channel. The pool has one fault. When the reader closes a search screen, the jobs keep running. Each job still counts a result nobody will read. The app feels busy while the screen is gone.
 
 The second fault is memory. A thumbnail cache that only adds entries grows until the process runs out of memory. Every cache needs a limit and a rule for what leaves when the limit is reached.

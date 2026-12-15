@@ -5,6 +5,8 @@
 
 ## What you build
 
+![88-duplicate-merge](../images/88-duplicate-merge.png)
+
 Two rows can describe one series: one from a folder, one from a source, with titles that differ by case, spaces or punctuation. The reader sees two covers for one story and opens the wrong one.
 
 Merging is three steps, and mixing them is how data is lost. **Detection** groups rows that look the same. **Planning** chooses the row to keep and says what moves. **Applying** moves the chapters, tags and progress, then removes the other rows and saves once.

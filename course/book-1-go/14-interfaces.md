@@ -5,6 +5,8 @@
 
 ## What you build
 
+![14-interfaces](../images/14-interfaces.png)
+
 Right now `main` holds a chapter in a variable. The next version loads it from a file. After that it comes from a web server. Each new place needs its own branch in `main`, and every branch needs a test.
 
 An **interface** is a list of methods that a type must have. `main` asks for the list, not for one type. A memory store, a file store and a test store can all answer it. `main` keeps working when the storage changes.

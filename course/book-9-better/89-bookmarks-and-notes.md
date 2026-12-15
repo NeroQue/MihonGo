@@ -5,6 +5,8 @@
 
 ## What you build
 
+![89-bookmarks-and-notes](../images/89-bookmarks-and-notes.png)
+
 Progress remembers one page. A bookmark remembers a page the reader wants to find again, and a note remembers why. They are different records with different lifetimes: progress changes on every page turn, and a bookmark stays until the reader removes it.
 
 A bookmark is a strong reference to one page: series, chapter and page. A page number alone is useless across chapters, and a chapter alone cannot reopen the exact page. A chapter can also be replaced or shortened, so the reference needs a check against the current length.

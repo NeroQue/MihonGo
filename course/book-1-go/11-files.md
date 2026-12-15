@@ -5,6 +5,8 @@
 
 ## What you build
 
+![11-files](../images/11-files.png)
+
 Close the program and everything it held is gone. A reader who adds a series, closes the window and opens it again must find the series there.
 
 Memory cannot do that. A **file** can. A file is a named block of bytes on the disk, and it survives the program that wrote it.

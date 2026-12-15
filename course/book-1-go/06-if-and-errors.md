@@ -5,6 +5,8 @@
 
 ## What you build
 
+![06-if-and-errors](../images/06-if-and-errors.png)
+
 Lesson 5 gave you a function that always works. Real input is not so kind. A title can be empty. A chapter can have zero pages. A chapter number can be `0` or `-3`.
 
 A program that crashes on bad input loses the reader's work, so Go gives functions a second result for failure. The type is `error`. The caller decides what to do with it: print a message, ask again, or skip that chapter.

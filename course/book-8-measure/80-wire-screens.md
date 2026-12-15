@@ -9,6 +9,8 @@ Do not keep a second copy of the installed list or the theme name. Read them fro
 
 ## What you build
 
+![80-wire-screens](../images/80-wire-screens.png)
+
 The models are finished: the manager installs extensions, the theme names its tokens, the card builds its lines, and the health check reports on sources. None of them is on a screen.
 
 Wiring is the one lesson where a model and a widget meet. The rule stays the same: the screen holds the model, the setter changes one field, and a save happens once when the reader asks for it. A widget never owns state.

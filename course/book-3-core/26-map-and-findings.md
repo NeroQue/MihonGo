@@ -5,6 +5,8 @@
 
 ## What you build
 
+![26-map-and-findings](../images/26-map-and-findings.png)
+
 You have a working reader on your machine and no idea how it is organised. That is normal. This lesson turns it into a list you can use: one line for each package, saying the one job it owns.
 
 A **package** is a folder of Go files that compile together. The package name is the last part of its import path, so `internal/library` is the package `library`. A **map** here means a written list of packages, not the Go map type you will meet in Lesson 30.

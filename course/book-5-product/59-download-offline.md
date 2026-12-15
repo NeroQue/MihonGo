@@ -5,6 +5,8 @@
 
 ## What you build
 
+![59-download-offline](../images/59-download-offline.png)
+
 The queue fetches pages. A fetch can stop halfway: the laptop sleeps, the network drops, the user closes the window. The next start must fetch only the pages that are missing, and the reader must know whether a chapter is complete before it opens from the download folder.
 
 "Missing" needs a real definition. A file that exists but is empty is not a page. A file that is still being written is not a page either. So a page counts as present only when `os.Stat` finds it and its size is greater than zero.

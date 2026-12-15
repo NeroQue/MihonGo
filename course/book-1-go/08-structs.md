@@ -5,6 +5,8 @@
 
 ## What you build
 
+![08-structs](../images/08-structs.png)
+
 Lesson 7 built a list of titles. A title is one fact about a chapter. The reader also needs the chapter number and the page count.
 
 You could keep three slices: one for numbers, one for titles, one for pages. That works until one item is added to two of them and not the third. The lists drift apart and the screen shows the wrong page count.

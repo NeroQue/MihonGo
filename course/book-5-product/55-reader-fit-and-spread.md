@@ -5,6 +5,8 @@
 
 ## What you build
 
+![55-reader-fit-and-spread](../images/55-reader-fit-and-spread.png)
+
 A page of 1000×2000 pixels almost never matches the window. Something has to scale it, and the choice of scale is a reading preference, not a detail: some readers want the whole page visible, some want the page as wide as the window, and some want the original size.
 
 A spread puts two pages side by side. For a left-to-right book the pairs run `(0,1)`, `(2,3)`, and so on. A cover usually sits alone, so the pairs shift by one and the story still opens as `(2,3)`. A webtoon is one tall strip, so there are no pairs at all.

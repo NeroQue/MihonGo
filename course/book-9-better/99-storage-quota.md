@@ -11,6 +11,8 @@ A **dry run** computes what would be removed without deleting it. The reader can
 
 ## What you build
 
+![99-storage-quota](../images/99-storage-quota.png)
+
 A disk fills one chapter at a time. A **quota** is a byte limit for the download folder, and the app must reach it without deleting a chapter the reader is reading or downloading.
 
 The rule has three parts. `usage` sums the bytes on disk. `evict` picks the least recently used file that is not protected. `evict` stops when the total is under the quota or when nothing is left to remove.

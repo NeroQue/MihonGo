@@ -5,6 +5,8 @@
 
 ## What you build
 
+![12-json](../images/12-json.png)
+
 Lesson 11 saved one line of text. To load it back, the program would have to split the line, count the fields and turn `"20"` into a number. That works until a title contains a colon, and then the split breaks.
 
 **JSON** is a text format for structured data. A value has named keys, so nothing depends on the position of a field or on a separator that a title might contain.

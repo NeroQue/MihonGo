@@ -9,6 +9,8 @@ You will feed a parser many strings and then test paging state. No window, no ne
 
 ## What you build
 
+![64-fuzz-fyne-tests](../images/64-fuzz-fyne-tests.png)
+
 A table test proves the inputs you thought of. A **fuzz test** tries inputs you did not think of: random bytes, long strings, digits, control characters. Go runs the target thousands of times and stops at the first panic.
 
 The lab parser reads a page number by hand, one digit at a time. That loop is the kind of code a fuzzer breaks: an empty string, a digit at the edge of the integer range, a byte that is not a digit.

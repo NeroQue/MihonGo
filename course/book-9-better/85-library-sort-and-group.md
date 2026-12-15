@@ -15,6 +15,8 @@ The lab sorts five series, prints the groups and shows the fallback for an unkno
 
 ## What you build
 
+![85-library-sort-and-group](../images/85-library-sort-and-group.png)
+
 The library list has one order: whatever the store returned. A reader with 200 series cannot find anything in it, and the order can change between two loads because the store walks a map.
 
 Sorting fixes the reading order, but only when the comparison answers every pair. Two series can share a status, an unread count and a title. Without one more field, their order depends on the input, and the list jumps under the cursor on reload. The series ID decides that case, and it never changes.

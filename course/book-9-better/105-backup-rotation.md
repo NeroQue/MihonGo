@@ -13,6 +13,8 @@ A restore test is part of the feature. Read the newest backup into a temporary s
 
 ## What you build
 
+![105-backup-rotation](../images/105-backup-rotation.png)
+
 A backup you cannot restore is not a backup. Two parts make the file trustworthy: a **checksum** that proves the bytes did not change, and a **rotation** that keeps the last few copies instead of every copy ever written.
 
 The checksum is the SHA-256 of the backup bytes, stored beside the file. Verification recomputes it and compares. Rotation sorts by creation time, keeps the newest `keep` files and returns the rest for deletion.

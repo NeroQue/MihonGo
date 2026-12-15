@@ -5,6 +5,8 @@
 
 ## What you build
 
+![35-pdf-images-covers](../images/35-pdf-images-covers.png)
+
 Lesson 34 gave you page names from a folder and from an archive. It trusted the extension. That trust is misplaced. A `.cbz` can be a PNG with a new name, and a `.pdf` can be a renamed ZIP. The reader must look at the bytes.
 
 Every format has a **signature**: a few fixed bytes at the start of the file. A PDF starts with `%PDF`. A ZIP starts with `PK`, then two bytes. A PNG starts with an eight-byte header. Signatures do not lie, because the program that wrote the file had to write them to be read.

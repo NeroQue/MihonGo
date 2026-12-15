@@ -5,6 +5,8 @@
 
 ## What you build
 
+![31-store-save-and-query](../images/31-store-save-and-query.png)
+
 Lesson 30 gave the store a shape on disk and a loader that refuses the wrong version. The store still cannot write a file, and it has no protection against two callers at once.
 
 The screen changes that. A click on "Add folder" runs on the Fyne event goroutine. A background scan that refreshes covers runs on its own goroutine. Both can reach the store in the same second. A Go map is not safe for that. Two writes at the same time can stop the program with `fatal error: concurrent map writes`, and no `recover` catches it.

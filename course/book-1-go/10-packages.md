@@ -5,6 +5,8 @@
 
 ## What you build
 
+![10-packages](../images/10-packages.png)
+
 One `main.go` holds the type, two methods and the loop. That was fine at ten lines.
 
 Book 2 adds a window with a grid of cards. The window code needs `Chapter` as well. If `Chapter` stays inside `main.go`, the window cannot use it without copying the type.

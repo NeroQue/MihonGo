@@ -5,6 +5,8 @@
 
 ## What you build
 
+![91-chapter-read-state](../images/91-chapter-read-state.png)
+
 A chapter can look read for three reasons: the reader reached the last page, the reader decided it by hand, or an imported record says so. One boolean cannot tell them apart, and a progress save then silently undoes a manual choice.
 
 `Chapter` holds three inputs. `LastPage` says where the reader stopped, `Mark` says what the reader decided, and `FinishedAt` says when it became read. `Unset` is the zero value of `Mark`, so an old record loads as "no decision" rather than "read".

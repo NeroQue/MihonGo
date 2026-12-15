@@ -6,6 +6,8 @@
 
 ## What you build
 
+![38-rate-limits](../images/38-rate-limits.png)
+
 Lesson 37 gave you one loop that retries `429` and `5xx`. Two questions are still open. Which failures deserve a retry? And what happens when the app itself sends requests too fast?
 
 A `404` is permanent: the URL is wrong, and a second request wastes a round trip. A `429` is temporary. A `503` is temporary. The client must tell them apart, and it must wait before it sends, not after a server complains.

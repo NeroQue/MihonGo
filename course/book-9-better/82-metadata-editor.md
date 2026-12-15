@@ -15,6 +15,8 @@ The lab stops at the border between the draft and the store. A real save has two
 
 ## What you build
 
+![82-metadata-editor](../images/82-metadata-editor.png)
+
 Editing metadata is the same problem as editing settings, with one addition: several fields can be wrong at once, and the reader must see all of them.
 
 So the editor keeps three things. `saved` is what the store has. `current` is what the form shows. `errors` is a map from field name to message. Save validates `current`, writes once, and only then copies it into `saved`. Cancel copies `saved` back.

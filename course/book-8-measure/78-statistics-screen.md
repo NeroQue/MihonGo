@@ -11,6 +11,8 @@ The stats screen shows one summary, the last active days and the top series. It 
 
 ## What you build
 
+![78-statistics-screen](../images/78-statistics-screen.png)
+
 The report is numbers. The screen is sentences. `Blue Hour · 7 pages · 2 min · 1 chapter` is a row a person reads without decoding a table.
 
 Keeping the row building out of Fyne is what makes the screen testable.

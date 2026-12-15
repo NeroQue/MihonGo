@@ -9,6 +9,8 @@ An event is not a second library. It is a short log. The library stays the sourc
 
 ## What you build
 
+![76-reading-events](../images/76-reading-events.png)
+
 Progress answers one question: where am I now. It cannot answer "how much did I read last week", because a save overwrites the previous page. The record that answers that question is a list of small events.
 
 An **event** is one reading session: which series, which chapter, how many pages, how many seconds, and when. Events are added, never edited. A report is then a function over the list. That direction matters: a summary written at save time can be wrong after an import or a clock change, while events can be recounted at any time.

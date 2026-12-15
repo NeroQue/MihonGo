@@ -5,6 +5,8 @@
 
 ## What you build
 
+![25-read-the-original](../images/25-read-the-original.png)
+
 Every program you have written so far fits on one screen. A reader app does not. It has a window, a library, two online sources and a store, and the parts talk to each other. You need a picture of the whole before you add to it.
 
 The course repository you cloned in [Start here](../START-HERE.md) also holds the original MihonGo app. A **repository** is a project folder plus its full history. You clone it, build it, run it, and use it for ten minutes. You do not copy its code.

@@ -5,6 +5,8 @@
 
 ## What you build
 
+![13-tests](../images/13-tests.png)
+
 `Chapter.Label` takes three values and returns one string. You check it by running the program and reading the line. That works for one chapter. It stops working when a change touches a value you forgot about: a title with a comma, a chapter with zero pages, a number that arrives as text.
 
 A **test** is a program that calls your code and compares the result with the answer you wrote down. Go runs every test with one command. When a test fails, it prints the function name, the line and both values, so you know what broke before you open the file.

@@ -13,6 +13,8 @@ This lab cleans a small library, applies one `and` rule, one `or` rule and one e
 
 ## What you build
 
+![84-tags-and-smart-shelves](../images/84-tags-and-smart-shelves.png)
+
 Tags come from people, so the same tag arrives spelled four ways. A filter that compares raw strings misses three of them. The fix is to normalize once, when the tag enters the store, and to keep one spelling from then on.
 
 A **smart shelf** is a saved query with a name, a list of tags and a mode. `and` needs every tag, `or` needs at least one. The mode is part of the saved value, and an unknown mode is an error rather than a silent `or`.

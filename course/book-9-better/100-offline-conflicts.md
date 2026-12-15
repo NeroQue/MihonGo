@@ -9,6 +9,8 @@ Two guards make the case safe. An idempotency key makes a replay harmless: the s
 
 ## What you build
 
+![100-offline-conflicts](../images/100-offline-conflicts.png)
+
 A reader marks a chapter read on the train with no network. Later the phone that also runs the app marks it unread. Both changes reach the store, and one of them must lose without being silently dropped.
 
 An **operation** is one change with a base version: what the client believed the record was. The server compares `Base` with its own version. A match applies the change and bumps the version. A mismatch returns `conflict` with the current version, and the client decides.

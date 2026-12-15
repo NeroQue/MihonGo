@@ -9,6 +9,8 @@ The **linker** is the last build step: it joins compiled packages into the binar
 
 ## What you build
 
+![67-version-info](../images/67-version-info.png)
+
 A bug report that says `latest version` cannot be checked. The binary has to say which build it is, and the answer must come from the build, not from a hand edit.
 
 This lesson gives the app three package variables that a release can stamp: the version, the commit, the build date. About and the log at startup read them.

@@ -11,6 +11,8 @@ The archive keeps the executable bit and the file name. A user extracts it, runs
 
 ## What you build
 
+![66-package-app](../images/66-package-app.png)
+
 A reader who wants your app does not have Go, and should not need it. You ship one file they can download and run. This lesson builds that file and wraps it in an archive with a name that says which system it runs on.
 
 The build has three flags you have not used. `-trimpath` removes your home folder from the binary, so an error message shows a module path and not `/home/you/...`. `-ldflags "-s -w"` drops the debug tables and makes the binary smaller. `-o dist/yomu` puts the result where you can find it.

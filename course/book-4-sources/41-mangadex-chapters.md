@@ -5,6 +5,8 @@
 
 ## What you build
 
+![41-mangadex-chapters](../images/41-mangadex-chapters.png)
+
 Lesson 40 turned one MangaDex search answer into a list of `Series`. A series
 page needs a second call: the chapter list for one series ID. That answer has
 the same outer shape, so you already know how to read it.

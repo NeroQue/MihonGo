@@ -13,6 +13,8 @@ The lab uses a small in-memory filesystem. It validates the header, writes a tem
 
 ## What you build
 
+![83-custom-covers](../images/83-custom-covers.png)
+
 The cover on a card comes from the first page of the series. A reader who has a better image wants to choose it, and a file from the reader's disk is not a file the app can trust.
 
 A **candidate** is a name and its bytes. Before the app copies it, the candidate passes three checks: the size, the real format and the image header. The format comes from the first bytes, not from the extension. A GIF named `cover.png` is refused because the bytes say GIF.

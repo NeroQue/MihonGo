@@ -5,6 +5,8 @@
 
 ## What you build
 
+![15-goroutines-and-channels](../images/15-goroutines-and-channels.png)
+
 One search takes 50 ms. Three searches, one after another, take 180 ms. The three sources do not depend on each other, so the order does not matter. The waiting is the whole cost.
 
 A **goroutine** is a function that runs beside the current one. A **channel** carries values from one goroutine to another. You start three searches at once, each search sends its result into the channel, and `main` collects three results.

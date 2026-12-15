@@ -5,6 +5,8 @@
 
 ## What you build
 
+![90-reading-queue](../images/90-reading-queue.png)
+
 History answers "what did I read". A **queue** answers "what do I read next", and the order is the whole feature. A list rebuilt from timestamps is a second history with a different label.
 
 `Queue` keeps a slice of series IDs, and the head of that slice is the next series to open. `Add` appends one ID and refuses a duplicate or a full queue. `Move` puts an ID at another position. `Remove` deletes one, `Next` returns the head with a boolean, and `List` returns a copy.

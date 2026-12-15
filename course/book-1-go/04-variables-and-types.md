@@ -5,6 +5,8 @@
 
 ## What you build
 
+![04-variables-and-types](../images/04-variables-and-types.png)
+
 A **variable** is a name for a value. A **type** says what kind of value it is: text, a whole number, a true or false value, a decimal.
 
 Go checks types before the program starts. A number cannot hide inside a text variable, and the compiler says so before anything runs. That check catches a large share of beginner mistakes.
