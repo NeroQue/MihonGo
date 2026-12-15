@@ -1,0 +1,918 @@
+[
+  [
+    1,
+    1,
+    "The terminal",
+    "book-1-go/01-terminal.md",
+    "20 min",
+    [],
+    ""
+  ],
+  [
+    2,
+    1,
+    "Install Go",
+    "book-1-go/02-install-go.md",
+    "30 min",
+    [
+      1
+    ],
+    ""
+  ],
+  [
+    3,
+    1,
+    "Your first program",
+    "book-1-go/03-first-program.md",
+    "30 min",
+    [
+      2
+    ],
+    ""
+  ],
+  [
+    4,
+    1,
+    "Variables and types",
+    "book-1-go/04-variables-and-types.md",
+    "30 min",
+    [
+      3
+    ],
+    ""
+  ],
+  [
+    5,
+    1,
+    "Functions",
+    "book-1-go/05-functions.md",
+    "30 min",
+    [
+      4
+    ],
+    ""
+  ],
+  [
+    6,
+    1,
+    "If and errors",
+    "book-1-go/06-if-and-errors.md",
+    "40 min",
+    [
+      5
+    ],
+    ""
+  ],
+  [
+    7,
+    1,
+    "Slices and loops",
+    "book-1-go/07-slices-and-loops.md",
+    "40 min",
+    [
+      6
+    ],
+    ""
+  ],
+  [
+    8,
+    1,
+    "Structs",
+    "book-1-go/08-structs.md",
+    "40 min",
+    [
+      7
+    ],
+    ""
+  ],
+  [
+    9,
+    1,
+    "Methods",
+    "book-1-go/09-methods.md",
+    "30 min",
+    [
+      8
+    ],
+    ""
+  ],
+  [
+    10,
+    1,
+    "Packages",
+    "book-1-go/10-packages.md",
+    "45 min",
+    [
+      9
+    ],
+    ""
+  ],
+  [
+    11,
+    1,
+    "Files",
+    "book-1-go/11-files.md",
+    "40 min",
+    [
+      10
+    ],
+    ""
+  ],
+  [
+    12,
+    1,
+    "JSON",
+    "book-1-go/12-json.md",
+    "45 min",
+    [
+      11
+    ],
+    ""
+  ],
+  [
+    13,
+    1,
+    "Tests",
+    "book-1-go/13-tests.md",
+    "45 min",
+    [
+      12
+    ],
+    ""
+  ],
+  [
+    14,
+    1,
+    "Interfaces",
+    "book-1-go/14-interfaces.md",
+    "40 min",
+    [
+      13
+    ],
+    ""
+  ],
+  [
+    15,
+    1,
+    "Goroutines and channels",
+    "book-1-go/15-goroutines-and-channels.md",
+    "45 min",
+    [
+      14
+    ],
+    ""
+  ],
+  [
+    16,
+    1,
+    "Context and HTTP",
+    "book-1-go/16-context-and-http.md",
+    "45 min",
+    [
+      15
+    ],
+    ""
+  ],
+  [
+    17,
+    2,
+    "Install Fyne and open a window",
+    "book-2-fyne/17-install-and-window.md",
+    "45 min",
+    [
+      16
+    ],
+    ""
+  ],
+  [
+    18,
+    2,
+    "Widgets and events",
+    "book-2-fyne/18-widgets-and-events.md",
+    "40 min",
+    [
+      17
+    ],
+    ""
+  ],
+  [
+    19,
+    2,
+    "Layouts",
+    "book-2-fyne/19-layouts.md",
+    "45 min",
+    [
+      18
+    ],
+    ""
+  ],
+  [
+    20,
+    2,
+    "State and screens",
+    "book-2-fyne/20-state-and-screens.md",
+    "40 min",
+    [
+      19
+    ],
+    ""
+  ],
+  [
+    21,
+    2,
+    "Grids and scrolling",
+    "book-2-fyne/21-grids-and-scrolling.md",
+    "45 min",
+    [
+      20
+    ],
+    ""
+  ],
+  [
+    22,
+    2,
+    "Images and covers",
+    "book-2-fyne/22-images-and-covers.md",
+    "45 min",
+    [
+      21
+    ],
+    ""
+  ],
+  [
+    23,
+    2,
+    "Theme and dialogs",
+    "book-2-fyne/23-theme-and-dialogs.md",
+    "40 min",
+    [
+      22
+    ],
+    ""
+  ],
+  [
+    24,
+    2,
+    "Background work and M0",
+    "book-2-fyne/24-background-and-m0.md",
+    "45 min",
+    [
+      23
+    ],
+    "M0 Skeleton"
+  ],
+  [
+    25,
+    3,
+    "Build and run the original",
+    "book-3-core/25-read-the-original.md",
+    "45 min",
+    [
+      16
+    ],
+    ""
+  ],
+  [
+    26,
+    3,
+    "Map the original and write findings",
+    "book-3-core/26-map-and-findings.md",
+    "60 min",
+    [
+      25
+    ],
+    ""
+  ],
+  [
+    27,
+    3,
+    "Series and Chapter",
+    "book-3-core/27-series-and-chapter.md",
+    "60 min",
+    [
+      26
+    ],
+    ""
+  ],
+  [
+    28,
+    3,
+    "IDs, validation and dates",
+    "book-3-core/28-ids-and-validation.md",
+    "45 min",
+    [
+      27
+    ],
+    ""
+  ],
+  [
+    29,
+    3,
+    "Ports: Repository and Scanner",
+    "book-3-core/29-ports.md",
+    "60 min",
+    [
+      27
+    ],
+    ""
+  ],
+  [
+    30,
+    3,
+    "The store schema and load",
+    "book-3-core/30-store-schema.md",
+    "75 min",
+    [
+      28
+    ],
+    ""
+  ],
+  [
+    31,
+    3,
+    "The store save and queries",
+    "book-3-core/31-store-save-and-query.md",
+    "75 min",
+    [
+      30
+    ],
+    ""
+  ],
+  [
+    32,
+    3,
+    "Atomic writes and backup",
+    "book-3-core/32-atomic-and-backup.md",
+    "60 min",
+    [
+      31
+    ],
+    ""
+  ],
+  [
+    33,
+    3,
+    "Settings and paths",
+    "book-3-core/33-settings-and-paths.md",
+    "60 min",
+    [
+      30
+    ],
+    ""
+  ],
+  [
+    34,
+    3,
+    "Folders and CBZ",
+    "book-3-core/34-folders-and-cbz.md",
+    "90 min",
+    [
+      29
+    ],
+    ""
+  ],
+  [
+    35,
+    3,
+    "PDF, images and covers",
+    "book-3-core/35-pdf-images-covers.md",
+    "90 min",
+    [
+      34
+    ],
+    ""
+  ],
+  [
+    36,
+    3,
+    "The first library rows",
+    "book-3-core/36-first-library-rows.md",
+    "90 min",
+    [
+      29,
+      31,
+      33,
+      35
+    ],
+    "M1 Library"
+  ],
+  [
+    37,
+    4,
+    "One HTTP client: retry",
+    "book-4-sources/37-http-retry.md",
+    "60 min",
+    [
+      16
+    ],
+    ""
+  ],
+  [
+    38,
+    4,
+    "Rate limits and errors",
+    "book-4-sources/38-rate-limits.md",
+    "60 min",
+    [
+      37
+    ],
+    ""
+  ],
+  [
+    39,
+    4,
+    "The Source interface",
+    "book-4-sources/39-source-interface.md",
+    "60 min",
+    [
+      29
+    ],
+    ""
+  ],
+  [
+    40,
+    4,
+    "MangaDex search",
+    "book-4-sources/40-mangadex-search.md",
+    "75 min",
+    [
+      39
+    ],
+    ""
+  ],
+  [
+    41,
+    4,
+    "MangaDex chapters",
+    "book-4-sources/41-mangadex-chapters.md",
+    "75 min",
+    [
+      40
+    ],
+    ""
+  ],
+  [
+    42,
+    4,
+    "Comick and the registry",
+    "book-4-sources/42-comick-registry.md",
+    "75 min",
+    [
+      39
+    ],
+    ""
+  ],
+  [
+    43,
+    4,
+    "Aggregated search",
+    "book-4-sources/43-aggregated-search.md",
+    "60 min",
+    [
+      41,
+      42
+    ],
+    ""
+  ],
+  [
+    44,
+    4,
+    "Worker pools",
+    "book-4-sources/44-worker-pools.md",
+    "60 min",
+    [
+      15
+    ],
+    ""
+  ],
+  [
+    45,
+    4,
+    "Cancellation and caches",
+    "book-4-sources/45-cancel-and-cache.md",
+    "75 min",
+    [
+      44
+    ],
+    ""
+  ],
+  [
+    46,
+    4,
+    "Measure and checkpoint",
+    "book-4-sources/46-measure.md",
+    "60 min",
+    [
+      43,
+      45
+    ],
+    ""
+  ],
+  [
+    47,
+    5,
+    "The router",
+    "book-5-product/47-router.md",
+    "60 min",
+    [
+      24
+    ],
+    ""
+  ],
+  [
+    48,
+    5,
+    "Library state and filter",
+    "book-5-product/48-library-state.md",
+    "60 min",
+    [
+      36,
+      47
+    ],
+    ""
+  ],
+  [
+    49,
+    5,
+    "The library screen",
+    "book-5-product/49-library-screen.md",
+    "75 min",
+    [
+      48
+    ],
+    ""
+  ],
+  [
+    50,
+    5,
+    "Continue reading and async load",
+    "book-5-product/50-continue-and-async.md",
+    "60 min",
+    [
+      49
+    ],
+    ""
+  ],
+  [
+    51,
+    5,
+    "The series screen",
+    "book-5-product/51-series-screen.md",
+    "75 min",
+    [
+      49
+    ],
+    ""
+  ],
+  [
+    52,
+    5,
+    "Search debounce",
+    "book-5-product/52-search-debounce.md",
+    "60 min",
+    [
+      43,
+      47
+    ],
+    "M2 Sources"
+  ],
+  [
+    53,
+    5,
+    "Settings drafts",
+    "book-5-product/53-settings-draft.md",
+    "45 min",
+    [
+      33,
+      47
+    ],
+    ""
+  ],
+  [
+    54,
+    5,
+    "Reader state and paging",
+    "book-5-product/54-reader-state.md",
+    "75 min",
+    [
+      27
+    ],
+    ""
+  ],
+  [
+    55,
+    5,
+    "Fit, spreads and webtoon",
+    "book-5-product/55-reader-fit-and-spread.md",
+    "75 min",
+    [
+      54
+    ],
+    ""
+  ],
+  [
+    56,
+    5,
+    "Reader input and zoom",
+    "book-5-product/56-reader-input-zoom.md",
+    "60 min",
+    [
+      55
+    ],
+    ""
+  ],
+  [
+    57,
+    5,
+    "Progress and history",
+    "book-5-product/57-progress-history.md",
+    "60 min",
+    [
+      50,
+      54
+    ],
+    "M3 Reader"
+  ],
+  [
+    58,
+    5,
+    "Downloads: the queue",
+    "book-5-product/58-download-queue.md",
+    "75 min",
+    [
+      41,
+      57
+    ],
+    ""
+  ],
+  [
+    59,
+    5,
+    "Downloads: offline and resume",
+    "book-5-product/59-download-offline.md",
+    "60 min",
+    [
+      58
+    ],
+    "M4 Offline"
+  ],
+  [
+    60,
+    5,
+    "Library updates",
+    "book-5-product/60-library-updates.md",
+    "45 min",
+    [
+      51
+    ],
+    ""
+  ],
+  [
+    61,
+    5,
+    "Export and import",
+    "book-5-product/61-export-import.md",
+    "60 min",
+    [
+      31,
+      57
+    ],
+    ""
+  ],
+  [
+    62,
+    5,
+    "Product checkpoint",
+    "book-5-product/62-product-checkpoint.md",
+    "45 min",
+    [
+      47,
+      48,
+      49,
+      50,
+      51,
+      52,
+      53,
+      54,
+      55,
+      56,
+      57,
+      58,
+      59,
+      60,
+      61
+    ],
+    "M5 Product"
+  ],
+  [
+    63,
+    6,
+    "Table tests and fakes",
+    "book-6-ship/63-table-tests.md",
+    "75 min",
+    [
+      57
+    ],
+    ""
+  ],
+  [
+    64,
+    6,
+    "Fuzz and Fyne tests",
+    "book-6-ship/64-fuzz-fyne-tests.md",
+    "75 min",
+    [
+      63
+    ],
+    ""
+  ],
+  [
+    65,
+    6,
+    "CI on three systems",
+    "book-6-ship/65-ci.md",
+    "60 min",
+    [
+      64
+    ],
+    "M6 Hardened"
+  ],
+  [
+    66,
+    6,
+    "Package the app",
+    "book-6-ship/66-package-app.md",
+    "75 min",
+    [
+      65
+    ],
+    ""
+  ],
+  [
+    67,
+    6,
+    "Version and build info",
+    "book-6-ship/67-version-info.md",
+    "45 min",
+    [
+      66
+    ],
+    ""
+  ],
+  [
+    68,
+    6,
+    "Licences and changelog",
+    "book-6-ship/68-licences-changelog.md",
+    "45 min",
+    [
+      67
+    ],
+    ""
+  ],
+  [
+    69,
+    6,
+    "Release and checksums",
+    "book-6-ship/69-release-checksums.md",
+    "60 min",
+    [
+      68
+    ],
+    "M7 Shipped"
+  ],
+  [
+    70,
+    6,
+    "Capstone",
+    "book-6-ship/70-capstone.md",
+    "2 weeks",
+    [
+      69
+    ],
+    ""
+  ],
+  [
+    71,
+    7,
+    "The extension manifest",
+    "book-7-extend/71-extension-manifest.md",
+    "60 min",
+    [
+      33,
+      39
+    ],
+    ""
+  ],
+  [
+    72,
+    7,
+    "The repository index",
+    "book-7-extend/72-repository-index.md",
+    "75 min",
+    [
+      71
+    ],
+    ""
+  ],
+  [
+    73,
+    7,
+    "Search and chapters",
+    "book-7-extend/73-use-an-extension.md",
+    "75 min",
+    [
+      72,
+      39,
+      41
+    ],
+    ""
+  ],
+  [
+    74,
+    7,
+    "Pages from an extension",
+    "book-7-extend/74-pages.md",
+    "45 min",
+    [
+      73,
+      41
+    ],
+    ""
+  ],
+  [
+    75,
+    7,
+    "A design pass",
+    "book-7-extend/75-design-pass.md",
+    "60 min",
+    [
+      36,
+      49,
+      53
+    ],
+    "M8 Extendable"
+  ],
+  [
+    76,
+    8,
+    "Reading events",
+    "book-8-measure/76-reading-events.md",
+    "60 min",
+    [
+      30,
+      32
+    ],
+    ""
+  ],
+  [
+    77,
+    8,
+    "The statistics report",
+    "book-8-measure/77-statistics-report.md",
+    "75 min",
+    [
+      57,
+      76
+    ],
+    ""
+  ],
+  [
+    78,
+    8,
+    "The statistics screen",
+    "book-8-measure/78-statistics-screen.md",
+    "60 min",
+    [
+      75,
+      77
+    ],
+    ""
+  ],
+  [
+    79,
+    8,
+    "Source health",
+    "book-8-measure/79-source-health.md",
+    "60 min",
+    [
+      72,
+      73
+    ],
+    ""
+  ],
+  [
+    80,
+    8,
+    "Wire the screens",
+    "book-8-measure/80-wire-screens.md",
+    "75 min",
+    [
+      72,
+      75,
+      78,
+      79
+    ],
+    "M9 Measured"
+  ]
+]

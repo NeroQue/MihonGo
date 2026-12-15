@@ -1,0 +1,29 @@
+scan: Blue Hour, 1 chapter, 2 pages
+cover: true
+loaded: Blue Hour, 1 chapter
+stats: 6 pages · 3 min · 3-day streak
+progress: 1 for Blue Hour
+search: 1 result, 0 error
+reader: 1/3
+router: series, back true
+library rows: 1
+series row: Chapter 1 | 2 pages | read 2/2
+search screen: 1 result
+engine: ok, 1 source
+extension: MangaDex 1.4.207
+extension search: 2 found, 0 errors
+chapters: 1, pages: 3
+theme: dark, accent #7BC4B2
+card: Blue Hour | 1 chapter · 50%
+settings: light
+sources: 1 installed
+health: 2 rows, 0 failed
+health row: MangaDex · 1.4.207 · ok · checked 2026-01-15 12:00 UTC
+source: MangaDex · 1.4.207 · ok · checked 2026-01-15 12:00 UTC
+engine: unreachable, 0 source
+backup: 1 series, 1 chapter
+updates: 2 new chapter
+download: done, 2 pages
+cache: 5 bytes
+http retries: 2
+version: dev (none, unknown)

@@ -1,0 +1,6 @@
+{
+  "preferred_open_compounds": [
+    "use case"
+  ],
+  "note": "Add a compound here in its open form, for example \"end to end\", when the course prefers it open. PROSE011 then fails a hyphenated use."
+}
