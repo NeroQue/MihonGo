@@ -11,7 +11,9 @@ Dates use the layout `2006-01-02`. Store a date as text, not a timestamp. A read
 
 The lab below keeps the data in memory. It marshals the series to JSON, unmarshals it, and compares the important fields. That is the same round trip the store performs. The real store still owns the file, the atomic write, and the backup.
 
+
 ## What you build
+
 
 ![81-series-metadata](../images/81-series-metadata.png)
 
@@ -20,6 +22,7 @@ The library knows a title and a chapter list. It does not know whether you finis
 `SeriesMeta` holds a status, a list of tags, a note and two dates. Every series gets one, even if all the fields are empty. The value carries a `Version`, and that number is what makes an old save file readable by a new build.
 
 The app files are `internal/domain/domain.go` and `internal/library/store.go`. The lab migrates a record with no version, validates a good one and rejects a bad status.
+
 
 ## Type this
 
@@ -130,7 +133,7 @@ func main() {
 	meta.Migrate()
 	fmt.Println("valid:", meta.Validate() == nil)
 
-	series := Series{ID: "blue-hour", Title: "Blue Hour", Meta: meta}
+series := Series{ID: "blue-hour", Title: "Blue Hour", Meta: meta}
 	data, err := json.Marshal(series)
 	if err != nil {
 		panic(err)
@@ -143,7 +146,7 @@ func main() {
 	fmt.Printf("round trip: %s | %s | %d tags | v%d\n",
 		loaded.Title, loaded.Meta.Status, len(loaded.Meta.Tags), loaded.Meta.Version)
 
-	bad := SeriesMeta{Version: 1, Status: StatusCompleted,
+bad := SeriesMeta{Version: 1, Status: StatusCompleted,
 		Started: "2026-02-10", Finished: "2026-01-01"}
 	fmt.Println("bad:", bad.Validate())
 }
@@ -153,13 +156,17 @@ func main() {
 
 `Validate` runs after `Migrate`. If it ran first, every old record would fail because its version is still zero. That order matters in the store too: decode, migrate, validate, then keep or reject.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 valid: true
@@ -167,7 +174,9 @@ round trip: Blue Hour | ongoing | 2 tags | v1
 bad: finished before start
 ```
 
+
 ## How it works
+
 
 ### Step 1: the version is a promise about the shape
 
@@ -191,7 +200,9 @@ bad: finished before start
 
 ### Step 6: the round trip is the test
 
-`main` marshals the record, unmarshals it back and compares the fields. That is the cheapest proof that the struct tags, the dates and the empty slices survive a save. A test that only builds a record in memory never touches the tags, so a wrong tag passes every check and loses the field on the next load. For Series metadata, step Step 6: the round trip is the test matters because without it the value is wrong and the program fails. ## Your turn
+`main` marshals the record, unmarshals it back and compares the fields. That is the cheapest proof that the struct tags, the dates and the empty slices survive a save. A test that only builds a record in memory never touches the tags, so a wrong tag passes every check and loses the field on the next load.
+
+For Series metadata, step Step 6: the round trip is the test matters because without it the value is wrong and the program fails. ## Your turn
 
 Add the model first, then connect it to the store and screen. Keep each task small and run the named check before you start the next one.
 
@@ -204,6 +215,7 @@ Add the model first, then connect it to the store and screen. Keep each task sma
 7. Save a series, restart the store, and read it again. Check the title, status, tags and dates. Also check that the chapter list did not change. **Check:** the round trip preserves every field and the same chapter count.
 8. Run `go test ./...` and `go test -race ./...` in `course/app`. Then run the demo and compare it with `demo.txt`. **Check:** both test commands exit 0 and the diff is empty.
 
+
 ## Check your work
 
 - [ ] An old record loads as version 1 without losing its chapters.
@@ -212,14 +224,25 @@ Add the model first, then connect it to the store and screen. Keep each task sma
 - [ ] Empty dates are not shown as year one.
 - [ ] The screen reads metadata from the store, not from a second copy.
 
+
 ## If it fails
 
-- **Every old record says `version 0 needs migration`:** the loader validates before it migrates. Decode, migrate, then validate.
-- **A valid date is rejected:** the layout is probably `02/01/2006` or `2006/01/02`. Use the exact reference layout `2006-01-02`.
-- **Tags become nil after a reload:** JSON omitted an empty slice. Run `Migrate` after unmarshal and set an empty slice.
-- **The finish date is accepted before the start date:** compare parsed values with `finish.Before(start)`, not the date strings.
-- **The UI prints `0001-01-01`:** a zero `time.Time` reached the label. Keep the stored date as text or check `IsZero` before formatting.
+- **Every old record says `version 0 needs migration`:** the loader validates before it migrates. Decode, migrate, then validate. - **A valid date is rejected:** the layout is probably `02/01/2006` or `2006/01/02`. Use the exact reference layout `2006-01-02`. - **Tags become nil after a reload:** JSON omitted an empty slice.
+
+Run `Migrate` after unmarshal and set an empty slice. - **The finish date is accepted before the start date:** compare parsed values with `finish.Before(start)`, not the date strings. - **The UI prints `0001-01-01`:** a zero `time.Time` reached the label. Keep the stored date as text or check `IsZero` before formatting.
+
 
 ## Next
 
 [Lesson 82 ,  Metadata editor](82-metadata-editor.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

@@ -9,7 +9,9 @@ Do not store the selection as a list of rows. Store a set of series IDs. A set m
 
 A bulk operation also needs an undo record. An undo record is data, not a promise: it names the action and the IDs that succeeded. You can offer "Undo" only when that record exists.
 
+
 ## What you build
+
 
 ![86-bulk-actions](../images/86-bulk-actions.png)
 
@@ -22,6 +24,7 @@ A **bulk action** is one command applied to many series. `Action` names the comm
 `Undo` is data, not a promise. It carries the command and the IDs that changed, nothing else. The caller decides whether an opposite command exists: marking read can be undone, a download cannot.
 
 The app files are `internal/ui/library.go` for the selection and the report, and `internal/app/library.go` for the single save at the end. The lab runs three IDs against a `Backend` that locks one of them.
+
 
 ## Type this
 
@@ -117,7 +120,7 @@ func main() {
 	backend := Backend{locked: "locked-series"}
 	initial := len(bulk.Selected())
 
-	report, undo := bulk.Apply(MarkRead, backend)
+report, undo := bulk.Apply(MarkRead, backend)
 	fmt.Printf("selected=%d\n", initial)
 	fmt.Printf("mark: done=%d failed=%d\n", len(report.Done), len(report.Failed))
 	for _, failure := range report.Failed {
@@ -129,13 +132,17 @@ func main() {
 ```
 
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 selected=3
@@ -145,7 +152,9 @@ undo=mark-read 2 items
 still-selected=locked-series
 ```
 
+
 ## How it works
+
 
 ### Step 1: `Bulk` holds a set, not a slice
 
@@ -177,6 +186,7 @@ The store applies every change through `store.Save` once at the end, following t
 
 If the single save fails, the store restores the snapshot it took before the batch, and the screen puts the affected IDs back into the selection.
 
+
 ## Your turn
 
 Add the model and the screen in small layers. Run the named check after each layer.
@@ -190,6 +200,7 @@ Add the model and the screen in small layers. Run the named check after each lay
 7. Save once after a successful bulk change. The save boundary is `internal/app/library.go`: the screen passes the changed IDs to the library owner, and that owner writes the store. If the save fails, put the failed IDs back in the selection and show the error. **Check:** a fake saver returns an error and the selection still contains the affected IDs.
 8. Add an undo action that calls the opposite action for each ID in the undo record. Undo is a new action, not a rollback; if it fails partway, keep the remaining IDs in the record. After a successful undo, clear the record. **Check:** undo of two mark-read IDs calls the backend twice and then reports no undo available.
 
+
 ## Check your work
 
 - [ ] Selection is a set of IDs, not a slice of rows.
@@ -199,15 +210,27 @@ Add the model and the screen in small layers. Run the named check after each lay
 - [ ] The library saves once after the action, not once per row.
 - [ ] A saver error leaves the screen able to retry.
 
+
 ## If it fails
 
-- **The same row toggles on twice:** use the series ID as the map key; do not append to a slice on every click.
-- **The report says three successes but one row is unchanged:** apply the action to the backend result, not to a copy of the row. Read the row back after saving.
-- **Failed rows disappear from the selection:** delete from the set only inside the success branch.
-- **Undo reverses a row that never changed:** build the undo record from `report.Done`, not from the original selection.
-- **The app freezes during a bulk download:** start the work in a goroutine and send progress to the UI with `fyne.Do`; never block the button callback.
+- **The same row toggles on twice:** use the series ID as the map key; do not append to a slice on every click. - **The report says three successes but one row is unchanged:** apply the action to the backend result, not to a copy of the row. Read the row back after saving.
+
+- **Failed rows disappear from the selection:** delete from the set only inside the success branch. - **Undo reverses a row that never changed:** build the undo record from `report.Done`, not from the original selection. - **The app freezes during a bulk download:** start the work in a goroutine and send progress to the UI with `fyne.Do`; never block the button callback.
+
 - **The save error leaves the library half changed:** save a snapshot before the action and restore it when the single save fails.
+
 
 ## Next
 
 [Lesson 87 ,  Search history and suggestions](87-search-history.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

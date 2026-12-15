@@ -7,7 +7,9 @@ The models only matter when the screens use them. The settings screen must call 
 
 Do not keep a second copy of the installed list or the theme name. Read them from the manager and `ThemeByName`.
 
+
 ## What you build
+
 
 ![80-wire-screens](../images/80-wire-screens.png)
 
@@ -16,6 +18,7 @@ The models are finished: the manager installs extensions, the theme names its to
 Wiring is the one lesson where a model and a widget meet. The rule stays the same: the screen holds the model, the setter changes one field, and a save happens once when the reader asks for it. A widget never owns state.
 
 The lab builds a small `Screen` with a manager interface, an engine address, a store URL, a theme and cards, then prints one line that shows them. The app file is `internal/ui/settings.go`.
+
 
 ## Type this
 
@@ -94,27 +97,33 @@ func main() {
 
 The screen owns the engine address, the store URL and the theme name. It does not own the installed list. That list comes from the manager. A **manager** is the object that talks to the engine: it adds the store, installs one package and lists what the engine reports. If you install a package twice, the engine decides whether that is an update or no change.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 engine=http://127.0.0.1:4567 store=https://repo.test/index.min.json theme=dark sources=1 cards=1
 ```
 
+
 ## How it works
+
 
 ### Step 1: the screen holds an interface, not a struct
 
-`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen can install and remove without a network or a disk. If `Screen` held the concrete manager type instead, no test could run without a real engine, and the wiring would only be checked by eye in a window. Step Step 1: the screen holds an interface, not a struct 
+`Manager` is the three methods the screen calls. A test passes `memoryManager` and the screen can install and remove without a network or a disk. If `Screen` held the concrete manager type instead, no test could run without a real engine, and the wiring would only be checked by eye in a window. Step Step 1: the screen holds an interface, not a struct
 
 ### Step 2: a setter changes one field
 
-`SetRepository` and `SetTheme` each write one field and nothing else. They do not save. The reader presses Apply, and the settings draft from Lesson 53 writes the whole config once. A setter that saved would write the file on every keystroke, which is slow and leaves half-typed values on disk, so Apply no longer means anything. Step Step 2: a setter changes one field 
+`SetRepository` and `SetTheme` each write one field and nothing else. They do not save. The reader presses Apply, and the settings draft from Lesson 53 writes the whole config once. A setter that saved would write the file on every keystroke, which is slow and leaves half-typed values on disk, so Apply no longer means anything. Step Step 2: a setter changes one field
 
 ### Step 3: the guard says what is missing
 
@@ -126,11 +135,11 @@ engine=http://127.0.0.1:4567 store=https://repo.test/index.min.json theme=dark s
 
 ### Step 5: one layer per task
 
-Each task wires one layer, then runs one build or test. Wiring three layers at once and then debugging a blank window is the slow path, because the blank screen does not say which layer broke. The check after each task is the only signal you get. `Remove` follows the same shape as `Install`: guard, call, refresh, print. Step Step 5: one layer per task 
+Each task wires one layer, then runs one build or test. Wiring three layers at once and then debugging a blank window is the slow path, because the blank screen does not say which layer broke. The check after each task is the only signal you get. `Remove` follows the same shape as `Install`: guard, call, refresh, print. Step Step 5: one layer per task
 
 ### Step 6: one path for install and remove
 
-`Install` and `Remove` each check their input, call the manager, then refresh the count. Written as two different shapes, one of them forgets the refresh, and the screen shows an old number while the state behind it is correct. The lab calls both once, so the printed count proves the refresh ran after each call. Step Step 6: one path for install and remove 
+`Install` and `Remove` each check their input, call the manager, then refresh the count. Written as two different shapes, one of them forgets the refresh, and the screen shows an old number while the state behind it is correct. The lab calls both once, so the printed count proves the refresh ran after each call. Step Step 6: one path for install and remove
 ## Your turn
 
 Wire one layer at a time. Run the named test after each layer.
@@ -147,6 +156,7 @@ Wire one layer at a time. Run the named test after each layer.
 10. Run `cd course/app && go test ./...` and `cd course/app && go test -race ./...`. Then run the demo with `cd course/app && go run ./cmd/yomu` and compare every line with `demo.txt`. That folder is the reference copy; run the same two test commands in your app as well. **Check:** both test commands exit 0 in both trees and the diff is empty.
 11. Do not run a network probe on the UI goroutine. Call `InstallExtension`, `RemoveExtension` or `Sources` from a separate goroutine; when the call returns, send the rows back to the UI with `fyne.Do` if you built a Fyne window. The reference app has no window, so test the model call in a goroutine with a slow fake engine. **Check:** the caller does not block while the fake probe runs, and the rows arrive after it returns.
 
+
 ## Check your work
 
 - [ ] The settings screen has one source of truth: the manager.
@@ -156,6 +166,7 @@ Wire one layer at a time. Run the named test after each layer.
 - [ ] The demo is deterministic; two runs print the same output.
 - [ ] No test contacts a real network.
 
+
 ## If it fails
 
 - **The source list is empty:** check that `Installed()` asks the engine, not a local slice in the screen.
@@ -164,6 +175,18 @@ Wire one layer at a time. Run the named test after each layer.
 - **The card theme is light after choosing dark:** call `SetTheme` before `Load`, or make `Load` keep the chosen theme.
 - **The demo test fails on one line:** print the output, find the first different line, and fix that layer before changing the expected file.
 
+
 ## Next
 
 [Lesson 81 ,  Series metadata](../book-9-better/81-series-metadata.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

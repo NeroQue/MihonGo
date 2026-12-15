@@ -3,7 +3,9 @@
 **Time:** 75 min
 **Builds on:** [Lesson 49 ,  The library screen](../book-5-product/49-library-screen.md), [Lesson 50 ,  Continue reading and async load](../book-5-product/50-continue-and-async.md) and [Lesson 57 ,  Progress and history](../book-5-product/57-progress-history.md). You need: library rows, chapter counts and the progress record with its `UpdatedAt` field.
 
+
 ## What you build
+
 
 ![88-duplicate-merge](../images/88-duplicate-merge.png)
 
@@ -18,6 +20,7 @@ Progress is the saved record from Lesson 57, and its `UpdatedAt` field says whic
 The plan stays visible before it runs. The reader must see the primary title, the chapters that move, and the rows that go away. A merge is not a place for a silent guess, because the removed row takes its progress with it.
 
 The app file is `internal/library/store.go`. The lab builds a plan for three rows, applies it, and applies it a second time to show that nothing changes.
+
 
 ## Type this
 
@@ -147,7 +150,7 @@ func main() {
 	fmt.Printf("primary=%s merged-chapters=%d tags=%s remove=%s\n",
 		plan.Primary.ID, plan.Chapters, strings.Join(plan.Tags, ", "), strings.Join(plan.Remove, ", "))
 
-	state := make(map[string]Series)
+state := make(map[string]Series)
 	for _, s := range rows {
 		state[s.ID] = s
 	}
@@ -162,13 +165,17 @@ The primary is the record holding the most chapters. A tie falls back to the ID,
 
 `Apply` compares the merged value with the current primary and checks that every removed row is gone. If both conditions are true, it returns zero. That is idempotency: a retry after a save error does not count as a second change.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 groups=1 key=blue hour|ana
@@ -177,7 +184,9 @@ applied=1
 again=0
 ```
 
+
 ## How it works
+
 
 ### Step 1: the key folds what a person ignores
 
@@ -207,6 +216,7 @@ Chapters, tags and progress move to the primary ID, the other records are remove
 
 `Apply` checks for an empty `Remove` list first. Applying the same plan twice then finds nothing to remove and changes nothing, which is why the demo prints `again=0` instead of a second set of moved chapters.
 
+
 ## Your turn
 
 Build detection first, then show the plan, then apply it. Do not merge automatically.
@@ -220,6 +230,7 @@ Build detection first, then show the plan, then apply it. Do not merge automatic
 7. Apply the plan in one save and make apply idempotent. Write the backup before the change, update the primary, delete the removed rows and their progress, then save. If the save fails, restore the backup; a second apply returns zero changes and does not touch the store. **Check:** a fake saver that fails leaves the original three rows intact, and a second apply sees one save, not two.
 8. Add a confirmation screen in `internal/ui/library.go`. It shows the primary title, the chapter total, the tag union and the rows that will disappear. **Check:** cancel changes nothing; confirm calls apply once.
 
+
 ## Check your work
 
 - [ ] The duplicate key uses normalized title and author.
@@ -229,15 +240,25 @@ Build detection first, then show the plan, then apply it. Do not merge automatic
 - [ ] One progress record survives, and it is the chosen one.
 - [ ] A failed save restores the original rows.
 
+
 ## If it fails
 
-- **Two different authors merge:** the key must include the author. Do not key on title alone.
-- **The primary changes between runs:** sort ties by ID, not by map order.
-- **A chapter points at a deleted series:** update `SeriesID` for every chapter before deleting the old rows.
-- **Tags disappear after merge:** start with a set and union all rows; do not copy only the primary tags.
-- **The second apply deletes another row:** check that removed IDs are absent before returning zero, and never reuse the removal list as a delete list without validation.
-- **A failed save leaves half a merge:** save a backup first and restore it on error. Do not delete rows before the new state is written.
+- **Two different authors merge:** the key must include the author. Do not key on title alone. - **The primary changes between runs:** sort ties by ID, not by map order. - **A chapter points at a deleted series:** update `SeriesID` for every chapter before deleting the old rows. - **Tags disappear after merge:** start with a set and union all rows; do not copy only the primary tags.
+
+- **The second apply deletes another row:** check that removed IDs are absent before returning zero, and never reuse the removal list as a delete list without validation. - **A failed save leaves half a merge:** save a backup first and restore it on error. Do not delete rows before the new state is written.
+
 
 ## Next
 
 [Lesson 89 ,  Bookmarks and notes](89-bookmarks-and-notes.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

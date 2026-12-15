@@ -9,7 +9,9 @@ The lab uses a byte stream, so one `Offset` number shows the saved position. The
 
 A **state machine** is a set of named states and the moves allowed between them. Here the states are `queued`, `running`, `paused`, `retrying`, `done` and `failed`. The allowed moves are deliberately narrow. A job cannot pause before it starts, and it cannot resume after it is done. An invalid move returns an error, so the UI can show the real state instead of guessing.
 
+
 ## What you build
+
 
 ![98-download-pause-retry](../images/98-download-pause-retry.png)
 
@@ -18,6 +20,7 @@ A download can stop for three reasons: the reader paused it, the connection fail
 A **state machine** is a small set of states and the moves allowed between them. `queued` goes to `running`, `running` goes to `paused`, `retrying` or `done`, and an illegal move returns an error that names the current state. The saved offset is what makes a retry cheap.
 
 The app file is `internal/downloads/manager.go`. The lab moves a job through five states and prints the offset after each step.
+
 
 ## Type this
 
@@ -122,13 +125,17 @@ func main() {
 
 `Advance` does nothing unless the job is running. That one guard prevents a paused job from growing when a late response arrives. `Fail` returns a wait in seconds but does not sleep. The scheduler, not the job, owns the timer.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 running 40/100 attempts=0
@@ -137,7 +144,9 @@ retry wait=2s
 done 100/100 attempts=1
 ```
 
+
 ## How it works
+
 
 ### Step 1: six states, and each one is a fact
 
@@ -169,6 +178,7 @@ The check is not only about speed. A chapter that fails at page 40 of 41 and res
 
 Returning the wait instead of sleeping keeps `Fail` testable. A test calls `Fail` twice and compares 2 and 4 seconds; with a real `time.Sleep` the test takes six seconds and proves less.
 
+
 ## Your turn
 
 Keep the state machine small, then connect it to the queue.
@@ -182,6 +192,7 @@ Keep the state machine small, then connect it to the queue.
 7. Add a test with a fetcher that fails twice and succeeds on the third attempt. Assert the page files are not duplicated. **Check:** the chapter directory has one file per page and the page count equals the expected total, not the sum of the retries.
 8. Run `go test ./...`, `go test -race ./internal/downloads`, and download one chapter with a fake fetcher. **Check:** both commands exit 0 and the job reaches `done` with a non-zero attempts count.
 
+
 ## Check your work
 
 - [ ] Every state move is explicit and tested.
@@ -191,15 +202,29 @@ Keep the state machine small, then connect it to the queue.
 - [ ] Pause does not leave a second worker running.
 - [ ] The final file has no duplicated bytes.
 
+
 ## If it fails
 
-- **The retry starts at page one:** the downloader loops from zero and ignores `Done`. Start at `Done`, skip files that already exist, and assert the first requested page in a fake fetch.
-- **Pause says paused but bytes keep arriving:** the worker checks the state only once at the start. Check it before each write, or cancel the request context on pause.
-- **The job retries forever:** `Attempts` is reset on every retry. Increment it on failure and compare it with the cap before changing to `retrying`.
-- **A saved job starts itself on load:** the load path calls `Start`. Load into `paused` and wait for the reader to resume.
-- **The page count grows after a failed write:** `Done` is updated before the page write succeeds. Write the page, close it, then update `Done`.
-- **Two workers write the same file:** the UI starts a new goroutine on every click. Keep one worker per job ID in the manager and reject a second start.
+- **The retry starts at page one:** the downloader loops from zero and ignores `Done`. Start at `Done`, skip files that already exist, and assert the first requested page in a fake fetch. - **Pause says paused but bytes keep arriving:** the worker checks the state only once at the start.
+
+Check it before each write, or cancel the request context on pause. - **The job retries forever:** `Attempts` is reset on every retry. Increment it on failure and compare it with the cap before changing to `retrying`. - **A saved job starts itself on load:** the load path calls `Start`.
+
+Load into `paused` and wait for the reader to resume. - **The page count grows after a failed write:** `Done` is updated before the page write succeeds. Write the page, close it, then update `Done`. - **Two workers write the same file:** the UI starts a new goroutine on every click.
+
+Keep one worker per job ID in the manager and reject a second start.
+
 
 ## Next
 
 [Lesson 99 ,  Storage quota](99-storage-quota.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

@@ -13,7 +13,9 @@ The lab models these rules without a window. The map is sorted before printing b
 
 The lab stops at the border between the draft and the store. A real save has two failure points: validation can reject the draft, and the store can reject the write. The draft must stay dirty after either one. Keep the store behind a small interface so a test can return an error without touching the library file.
 
+
 ## What you build
+
 
 ![82-metadata-editor](../images/82-metadata-editor.png)
 
@@ -22,6 +24,7 @@ Editing metadata is the same problem as editing settings, with one addition: sev
 So the editor keeps three things. `saved` is what the store has. `current` is what the form shows. `errors` is a map from field name to message. Save validates `current`, writes once, and only then copies it into `saved`. Cancel copies `saved` back.
 
 The app file is `internal/ui/series.go`. The lab edits a title, an author and a status, shows the dirty flag and collects two errors in one pass.
+
 
 ## Type this
 
@@ -128,17 +131,17 @@ func (d *Draft) Cancel() {
 func main() {
 	draft := NewDraft(Meta{Title: "Blue Hour", Author: "R. Vale", Status: "ongoing"})
 
-	draft.SetTitle("")
+draft.SetTitle("")
 	draft.SetStatus("reading")
 	fmt.Println("dirty after edit:", draft.Dirty())
 	draft.Validate()
 	fmt.Println("errors:", strings.Join(draft.ErrorList(), "; "))
 
-	saved, errors := draft.Save()
+saved, errors := draft.Save()
 	fmt.Println("save blocked:", len(errors) > 0)
 	fmt.Println("saved title:", saved.Title)
 
-	draft.SetTitle("Blue Hour")
+draft.SetTitle("Blue Hour")
 	draft.SetStatus("ongoing")
 	saved, errors = draft.Save()
 	if len(errors) > 0 {
@@ -155,13 +158,17 @@ func main() {
 
 `Cancel` does not call the store. It only copies the saved value back. A cancel that writes is a save with a different button label.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 dirty after edit: true
@@ -172,11 +179,15 @@ saved: Blue Hour | ongoing
 dirty after cancel: false
 ```
 
+
 ## How it works
+
 
 ### Step 1: `Dirty` is a comparison, not a flag
 
-`d.current != d.saved` compares two structs, and Go compares every field inside them, including the strings and slices. A separate `dirty bool` has to be set in every setter and cleared in every save, and one missed setter leaves a Save button enabled on an unchanged form. The comparison cannot drift from the data, because it is the data. The cost is that the field must be fully comparable, which is why the editor works on values and not on pointers.
+`d.current != d.saved` compares two structs, and Go compares every field inside them, including the strings and slices. A separate `dirty bool` has to be set in every setter and cleared in every save, and one missed setter leaves a Save button enabled on an unchanged form. The comparison cannot drift from the data, because it is the data.
+
+The cost is that the field must be fully comparable, which is why the editor works on values and not on pointers.
 
 ### Step 2: a setter clears its own error
 
@@ -188,7 +199,9 @@ dirty after cancel: false
 
 ### Step 4: rune count, not byte count
 
-`len([]rune(author)) > 80` counts characters. `len(author)` counts bytes, and a name with an accent costs two bytes per letter. A limit of 80 bytes rejects a 41-letter name, and the message then says the wrong thing about a name that fits the screen. Convert once in the check, not in the stored value, so the saved record keeps its original text. For Metadata editor, step Step 4: rune count, not byte count matters because without it the value is wrong and the program fails. ### Step 5: save writes once
+`len([]rune(author)) > 80` counts characters. `len(author)` counts bytes, and a name with an accent costs two bytes per letter. A limit of 80 bytes rejects a 41-letter name, and the message then says the wrong thing about a name that fits the screen. Convert once in the check, not in the stored value, so the saved record keeps its original text.
+
+For Metadata editor, step Step 4: rune count, not byte count matters because without it the value is wrong and the program fails. ### Step 5: save writes once
 
 `Save` validates, then writes the whole record. A save per field writes the file three times for one edit, and a crash between two writes leaves a record with a new title and an old author, which is wrong in a way no later test notices. One write also gives one place to handle a failure: if the write returns an error, the map gains an entry and `current` stays different from `saved`.
 
@@ -207,6 +220,7 @@ Build the model first. Then bind it to the form. Do not connect a key press dire
 7. Add a cancel action to the screen model. Cancel restores every field, clears the error map and leaves the store untouched. **Check:** change two fields, cancel, and read back the original values with zero store calls.
 8. Run the metadata tests, then the full app tests and the demo diff. **Check:** validation, store failure and cancel tests pass; the full suite exits 0; the demo is unchanged.
 
+
 ## Check your work
 
 - [ ] Typing changes the draft, not the saved value.
@@ -215,14 +229,27 @@ Build the model first. Then bind it to the form. Do not connect a key press dire
 - [ ] Cancel restores all fields and clears all errors.
 - [ ] A successful save writes once and updates the saved value.
 
+
 ## If it fails
 
-- **The store saves on every key press:** the entry callback calls `Save` directly. Point it at a setter that only changes the draft.
-- **Only one error appears:** `Validate` returns on its first bad field. Fill the map for every field, then return it.
-- **The typed value disappears after a failed save:** the handler reloads the form from the saved value. Keep the draft on failure and show the errors.
-- **Cancel leaves one field changed:** `Cancel` copies field by field and misses one. Assign the whole saved struct, then replace the error map.
-- **A valid draft still reports an error:** trim only for validation, but compare the original current value when checking dirty state. Do not trim the reader's input in place.
+- **The store saves on every key press:** the entry callback calls `Save` directly. Point it at a setter that only changes the draft. - **Only one error appears:** `Validate` returns on its first bad field. Fill the map for every field, then return it. - **The typed value disappears after a failed save:** the handler reloads the form from the saved value.
+
+Keep the draft on failure and show the errors. - **Cancel leaves one field changed:** `Cancel` copies field by field and misses one. Assign the whole saved struct, then replace the error map. - **A valid draft still reports an error:** trim only for validation, but compare the original current value when checking dirty state.
+
+Do not trim the reader's input in place.
+
 
 ## Next
 
 [Lesson 83 ,  Custom covers](83-custom-covers.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

@@ -9,7 +9,9 @@ The registry is data, not a chain of `if` statements. A registry is one table th
 
 In `course/app`, the key handler is `FromKey` in `internal/reader/input.go`. It turns a key name into an action. The model has no Fyne window; the screen model in `internal/ui/series.go` is where the help rows become text. Keep the registry in the reader package so tests can use it without a window.
 
+
 ## What you build
+
 
 ![96-keyboard-map](../images/96-keyboard-map.png)
 
@@ -18,6 +20,7 @@ A shortcut is a promise: one key, one action, every time. With a chain of compar
 The **registry** is a table from key to binding. `Bind` refuses a duplicate key and says which action already owns it. `Help` lists every binding in key order, so the help panel is generated from the same table the reader presses.
 
 The app file is `internal/reader/input.go`. The lab binds four keys, tries a duplicate and prints the help table.
+
 
 ## Type this
 
@@ -98,13 +101,17 @@ func main() {
 
 The `byKey` map makes the duplicate check O(1). `Help` sorts the keys, so the panel does not jump around after a map read. The failed bind does not change the map. That last detail matters: a rejected shortcut must leave the old one working.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 conflict: toggle-help conflicts with page-down on Space
@@ -114,7 +121,9 @@ Right | next | Next page
 Space | page-down | Page down
 ```
 
+
 ## How it works
+
 
 ### Step 1: the key is the map key, the action is the value
 
@@ -146,6 +155,7 @@ Sorting also gives the reader a way to scan: arrow keys together, letters togeth
 
 If `Registry` called the reader directly, the test would need a window, and the help panel would need the same call path. The two would drift, and the panel would list a key that the handler no longer routes.
 
+
 ## Your turn
 
 Wire the registry into the reader, one layer at a time. Stop at each check.
@@ -158,6 +168,7 @@ Wire the registry into the reader, one layer at a time. Stop at each check.
 6. Add a conflict test table in `internal/reader` with these cases: same key twice, empty key, empty action, and a valid rebind that removes the old key first. **Check:** every case returns the expected error or binding, and no test opens a window.
 7. Run `go test ./...` and `go test -race ./internal/reader ./internal/ui`. Then call `FromKey` for Left, Right, Space and the help key, apply each action to a `reader.State`, and read `SeriesScreen.HelpRows`. **Check:** both commands exit 0, the index follows the RTL setting, and the help rows list exactly those keys.
 
+
 ## Check your work
 
 - [ ] One registry owns both key lookup and the help rows.
@@ -167,15 +178,27 @@ Wire the registry into the reader, one layer at a time. Stop at each check.
 - [ ] Config overrides round-trip and reject unknown actions.
 - [ ] The full test suite and the race detector pass.
 
+
 ## If it fails
 
-- **The help panel has a key that does nothing:** the view still has a second switch or a hard-coded key. Delete it and call `Lookup` for every key event.
-- **Right and Left are reversed in RTL mode:** the registry maps physical keys to actions, but the reader still decides direction. Apply the RTL swap after lookup, not before it.
-- **A bad override replaces the working key:** validate the whole map into a temporary value first. Assign it to `Config` only after every override passes.
-- **The help panel order changes between runs:** you iterate over a map without sorting. Sort the keys before you build the rows.
-- **The test passes but the screen ignores the key:** the screen still calls `FromKey` directly or has its own switch. Make the screen call the registry lookup, and keep one direction helper in the reader package.
-- **A rebind removes the old key but not the old action:** delete the old key entry and insert the new one in the same validated step; do not keep two entries for one action.
+- **The help panel has a key that does nothing:** the view still has a second switch or a hard-coded key. Delete it and call `Lookup` for every key event. - **Right and Left are reversed in RTL mode:** the registry maps physical keys to actions, but the reader still decides direction.
+
+Apply the RTL swap after lookup, not before it. - **A bad override replaces the working key:** validate the whole map into a temporary value first. Assign it to `Config` only after every override passes. - **The help panel order changes between runs:** you iterate over a map without sorting.
+
+Sort the keys before you build the rows. - **The test passes but the screen ignores the key:** the screen still calls `FromKey` directly or has its own switch. Make the screen call the registry lookup, and keep one direction helper in the reader package. - **A rebind removes the old key but not the old action:** delete the old key entry and insert the new one in the same validated step; do not keep two entries for one action.
+
 
 ## Next
 
 [Lesson 97 ,  Command palette](97-command-palette.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

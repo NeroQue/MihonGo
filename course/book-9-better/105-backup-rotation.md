@@ -11,7 +11,9 @@ Before an import, verify the checksum. If it does not match, stop. Do not parse 
 
 A restore test is part of the feature. Read the newest backup into a temporary store, import it, and check a few known rows. Do this before you delete the old copies. A rotation that removes the only good copy is worse than no rotation.
 
+
 ## What you build
+
 
 ![105-backup-rotation](../images/105-backup-rotation.png)
 
@@ -20,6 +22,7 @@ A backup you cannot restore is not a backup. Two parts make the file trustworthy
 The checksum is the SHA-256 of the backup bytes, stored beside the file. Verification recomputes it and compares. Rotation sorts by creation time, keeps the newest `keep` files and returns the rest for deletion.
 
 The app file is `internal/backup/backup.go`. The lab verifies its newest backup, corrupts the copy it kept and rotates three copies down to two.
+
 
 ## Type this
 
@@ -95,14 +98,14 @@ func main() {
 		items[i].Sum = Checksum(items[i].Data)
 	}
 
-	newest := items[len(items)-1]
+newest := items[len(items)-1]
 	fmt.Println("verify newest before rotate:", newest.Verify())
 	if !newest.Verify() {
 		fmt.Println("stop: newest backup is corrupt")
 		return
 	}
 
-	kept, removed := Rotate(items, 2)
+kept, removed := Rotate(items, 2)
 	for _, backup := range kept {
 		fmt.Println("kept:", backup.Name)
 	}
@@ -110,7 +113,7 @@ func main() {
 		fmt.Println("removed:", backup.Name)
 	}
 
-	kept[0].Data = []byte("three!")
+kept[0].Data = []byte("three!")
 	_, err := Restore(kept, kept[0].Name)
 	fmt.Println("restore corrupt:", err)
 	restored, err := Restore(kept, "backup-12:01")
@@ -128,13 +131,17 @@ The newest checksum is checked before `Rotate` runs. If that check failed, the p
 
 The last line prints `restore ok: backup-12:01 <nil>`. The `%v` of a nil error is `<nil>`. If you print `err` with `%v`, that is the exact text; an empty string is not the same.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 verify newest before rotate: true
@@ -145,7 +152,9 @@ restore corrupt: backup: checksum mismatch
 restore ok: backup-12:01 <nil>
 ```
 
+
 ## How it works
+
 
 ### Step 1: the checksum covers the bytes, not the path
 
@@ -173,6 +182,7 @@ Task 4 imports a `Rotate` result into an empty library and compares the counts. 
 
 A rotation tested only by listing files proves the wrong thing. The list can be perfect while every copy fails to load, and nobody finds out until the library is gone.
 
+
 ## Your turn
 
 Add one safety layer at a time.
@@ -188,28 +198,36 @@ Add one safety layer at a time.
 
 Do not store the checksum inside the same file you are checking unless the manifest covers the whole file. A file cannot contain its own unchanged checksum and still detect a change to that checksum.
 
+
 ## Check your work
 
-- [ ] The newest backup is verified before rotation starts.
-- [ ] The newest backups are the ones kept.
-- [ ] The checksum matches the exact bytes written.
-- [ ] A changed byte fails verification before import.
-- [ ] The real store is unchanged by a failed restore.
-- [ ] A zero retention value keeps at least one backup.
-- [ ] A restore test reads real rows from a temporary copy.
-- [ ] The oldest backup is removed only after the newest one is verified.
+- [ ] The newest backup is verified before rotation starts. - [ ] The newest backups are the ones kept. - [ ] The checksum matches the exact bytes written. - [ ] A changed byte fails verification before import. - [ ] The real store is unchanged by a failed restore.
+
+- [ ] A zero retention value keeps at least one backup. - [ ] A restore test reads real rows from a temporary copy. - [ ] The oldest backup is removed only after the newest one is verified.
+
 
 ## If it fails
 
-- **The checksum never matches:** one side hashes the JSON text and the other hashes the file with a trailing newline. Hash the exact bytes you write, or write the same normalized bytes on both sides.
-- **Rotation deletes before it verifies:** the call to `Rotate` comes before `Verify`. Verify the newest file, return on failure, and only then call the function that removes old names.
-- **Rotation removes the newest backup:** the sort is oldest first and the keep slice takes the head. Sort newest first before slicing.
-- **A zero keep deletes everything:** `keep` is used directly as a slice bound. Treat values below one as one.
-- **Import parses a corrupt file:** the checksum check is after `json.Unmarshal`, or the sidecar is not read. Verify before decoding.
-- **The old data is gone after a failed restore:** the test imported into the real store. Restore into a temporary store and swap only after the import and checks pass.
-- **The sidecar is missing:** a backup without a checksum cannot be verified. Do not treat it as valid; report the missing file and keep the current data.
+- **The checksum never matches:** one side hashes the JSON text and the other hashes the file with a trailing newline. Hash the exact bytes you write, or write the same normalized bytes on both sides. - **Rotation deletes before it verifies:** the call to `Rotate` comes before `Verify`. Verify the newest file, return on failure, and only then call the function that removes old names.
+
+- **Rotation removes the newest backup:** the sort is oldest first and the keep slice takes the head. Sort newest first before slicing. - **A zero keep deletes everything:** `keep` is used directly as a slice bound. Treat values below one as one. - **Import parses a corrupt file:** the checksum check is after `json.Unmarshal`, or the sidecar is not read.
+
+Verify before decoding. - **The old data is gone after a failed restore:** the test imported into the real store. Restore into a temporary store and swap only after the import and checks pass. - **The sidecar is missing:** a backup without a checksum cannot be verified. Do not treat it as valid; report the missing file and keep the current data.
+
 - **The restore says `%!v(MISSING)`:** the print has the wrong number of arguments. Print the name and the error as separate values.
+
 
 ## Next
 
 The course ends here. Every lesson is listed in [the curriculum](../CURRICULUM.md), and the optional deep dives are in [the archive](../archive/README.md). Go back to the checklist in [progress/checklist.md](../progress/checklist.md) and mark what you can demo without notes.
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

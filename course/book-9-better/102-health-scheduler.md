@@ -11,7 +11,9 @@ When a probe fails, wait longer before the next try. This is **backoff**. A fail
 
 The scheduler must not hold a lock while the network call runs. Take the due list, release the lock, probe, then record each result. Otherwise one slow source blocks every row and every button.
 
+
 ## What you build
+
 
 ![102-health-scheduler](../images/102-health-scheduler.png)
 
@@ -20,6 +22,7 @@ One health check tells you a source worked five minutes ago. A **scheduler** dec
 Each source gets three values: `Last`, `Next` and `Failures`. A healthy source waits the normal interval. A failing source waits longer after each failure, up to a cap. A jitter term spreads the checks, and the jitter is a function of the source ID so a test can predict it.
 
 The app keeps the scheduler in the engine package, beside the probe from Lesson 79. The lab adds two sources, records one success and one failure, and prints the next check time for each.
+
 
 ## Type this
 
@@ -147,7 +150,7 @@ func main() {
 	s.Add("alpha", base)
 	s.Add("beta", base)
 
-	printDue(s, []string{"beta", "alpha"}, base)
+printDue(s, []string{"beta", "alpha"}, base)
 	s.Record("alpha", true, base)
 	s.Record("beta", false, base)
 	fmt.Println(s.Line("alpha"))
@@ -162,13 +165,17 @@ The first failure waits two intervals. The second waits four, and so on, until `
 
 In the app, a ticker asks for due sources every few seconds. It must pass a context to each probe and skip the next tick while that probe is still running. Two probes for one source would race on the same entry.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 due 2026-01-15 12:00:00 UTC: alpha, beta
@@ -177,7 +184,9 @@ beta: failed 1 next 2026-01-15 12:02:02 UTC last 2026-01-15 12:00:00 UTC
 due 2026-01-15 12:01:01 UTC: alpha
 ```
 
+
 ## How it works
+
 
 ### Step 1: `Next` is stored, so restarts do not reset the plan
 
@@ -209,6 +218,7 @@ The list of due sources is sorted by ID. A map range would check them in a diffe
 
 `Due` copies the ids and returns a new slice, so the caller cannot delete from the scheduler's map by accident. A source removed from the returned slice stays scheduled, and the health report still shows it.
 
+
 ## Your turn
 
 Keep the scheduler separate from the probe. The scheduler answers "when is this source due?". The probe answers "what happened when I called it?". Do not put both responsibilities in one type.
@@ -222,26 +232,36 @@ Keep the scheduler separate from the probe. The scheduler answers "when is this 
 7. Add tests with a fixed clock: success, failure, cap, jitter and a source that is not due. **Check:** `cd course/app && go test ./internal/engine ./internal/ui` passes without a network.
 8. Run the app's health path twice with the fixed clock. **Check:** both runs print the same next and last times.
 
+
 ## Check your work
 
-- [ ] A new source is due once, then waits for its interval.
-- [ ] A failed source waits longer, up to the cap.
-- [ ] A success resets the failure count.
-- [ ] Two runs with the same clock produce the same times.
-- [ ] A source that was never checked says `never`.
-- [ ] No probe holds the scheduler lock during the call.
-- [ ] A slow probe cannot start twice for the same source.
+- [ ] A new source is due once, then waits for its interval. - [ ] A failed source waits longer, up to the cap. - [ ] A success resets the failure count. - [ ] Two runs with the same clock produce the same times. - [ ] A source that was never checked says `never`.
+
+- [ ] No probe holds the scheduler lock during the call. - [ ] A slow probe cannot start twice for the same source.
+
 
 ## If it fails
 
-- **Every source is due on every tick:** `Record` never updates `Next`, or the loop ignores `Due` and probes the full list. Probe only the returned IDs.
-- **The next time changes on each run:** jitter uses an unseeded random source or the current clock. Pass the ID and a stored seed; keep the clock injected.
-- **The failure wait never grows:** the backoff is reset before it is used, or the loop starts from the wrong count. Compute from `Failures`, then assign it.
-- **The wait grows without limit:** cap it with `MaxBackoff` after the doubling loop.
-- **The UI freezes while a source is down:** the probe runs inside the button or under the scheduler lock. Move the call outside the lock and update the row with `fyne.Do`.
-- **A source has two probes at once:** the ticker does not track in-flight IDs. Mark one in flight, skip it on the next tick, and clear the mark when the result is recorded.
-- **The time is different for two users:** format a UTC time. Do not print a local zone without its offset.
+- **Every source is due on every tick:** `Record` never updates `Next`, or the loop ignores `Due` and probes the full list. Probe only the returned IDs. - **The next time changes on each run:** jitter uses an unseeded random source or the current clock. Pass the ID and a stored seed; keep the clock injected.
+
+- **The failure wait never grows:** the backoff is reset before it is used, or the loop starts from the wrong count. Compute from `Failures`, then assign it. - **The wait grows without limit:** cap it with `MaxBackoff` after the doubling loop. - **The UI freezes while a source is down:** the probe runs inside the button or under the scheduler lock.
+
+Move the call outside the lock and update the row with `fyne.Do`. - **A source has two probes at once:** the ticker does not track in-flight IDs. Mark one in flight, skip it on the next tick, and clear the mark when the result is recorded. - **The time is different for two users:** format a UTC time.
+
+Do not print a local zone without its offset.
+
 
 ## Next
 
 [Lesson 103 ,  HTTP cache](103-http-cache.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

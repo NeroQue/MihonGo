@@ -9,7 +9,9 @@ A stale copy is not useless. The server may reply `304 Not Modified`. That means
 
 If the network fails while the copy is stale, **stale-if-error** can show the old body with a warning. Use this only for temporary failures: a timeout, a connection error or a 5xx. A 404 or a 401 is an answer; do not hide it behind old data.
 
+
 ## What you build
+
 
 ![103-http-cache](../images/103-http-cache.png)
 
@@ -18,6 +20,7 @@ A source answers the same search many times a day. A **cache** stores the respon
 A stale copy is still useful. The server can answer `304 Not Modified` when the client sends the `ETag` or `Last-Modified` value it already has. The body does not travel, and the copy becomes fresh again for another TTL.
 
 The app files are `internal/httpclient/client.go` and the client from Lesson 37. The lab loads one URL three times with a fixed clock and prints whether each call used the network.
+
 
 ## Type this
 
@@ -68,7 +71,7 @@ func (c *Cache) Load(url string, ttl time.Duration, fetch func(Validators) (Resp
 		return entry.Body, "fresh", nil
 	}
 
-	response, err := fetch(Validators{ETag: entry.ETag, LastModified: entry.LastModified})
+response, err := fetch(Validators{ETag: entry.ETag, LastModified: entry.LastModified})
 	if err != nil {
 		if ok {
 			return entry.Body, "stale-if-error", nil
@@ -76,7 +79,7 @@ func (c *Cache) Load(url string, ttl time.Duration, fetch func(Validators) (Resp
 		return nil, "error", err
 	}
 
-	switch response.Status {
+switch response.Status {
 	case 304:
 		if !ok || len(entry.Body) == 0 {
 			return nil, "error", errors.New("cache: 304 without a saved body")
@@ -135,7 +138,7 @@ func main() {
 		}
 	}
 
-	load := func(label string) {
+load := func(label string) {
 		body, state, err := cache.Load("https://example.test/chapters", time.Minute, fetch)
 		if err != nil {
 			fmt.Printf("%s %s %v\n", label, state, err)
@@ -144,7 +147,7 @@ func main() {
 		fmt.Printf("%s %s %s\n", label, state, body)
 	}
 
-	load(stamp(now))
+load(stamp(now))
 	now = base.Add(30 * time.Second)
 	load(stamp(now))
 	now = base.Add(90 * time.Second)
@@ -163,13 +166,17 @@ The TTL starts when the body is stored or when a 304 confirms it. It does not st
 
 The fetch function returns an error for a temporary failure. A production client decides which status codes count as temporary. Keep that decision in one function and test it.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 12:00 fetched v1
@@ -180,7 +187,9 @@ go run main.go
 fetches=4
 ```
 
+
 ## How it works
+
 
 ### Step 1: the clock is injected
 
@@ -210,6 +219,7 @@ No entry, an expired entry with a `200`, and a `304` all end with a usable body.
 
 `Cache` keeps the stale body when the fetch fails, so the reader sees the page with a warning instead of an empty screen. Deleting the old entry on a failed fetch turns a short network problem into a missing chapter.
 
+
 ## Your turn
 
 Add the cache without changing the public source behavior.
@@ -223,6 +233,7 @@ Add the cache without changing the public source behavior.
 7. Add a small cap and eviction rule. A cache that grows without a limit is a memory leak. **Check:** an entry beyond the cap is removed and a later request fetches again.
 8. `internal/sources/source.go`: give the source a small client interface that exposes the cached `Get`, then call it from `Pages` or `Search`. The interface lets a test pass a fake client and lets the app pass the real one; the source does not depend on cache internals. Do not build a second cache in the source; the source names the URL and the client owns the saved response. **Check:** two source calls inside the TTL make one fake HTTP request and return the same page list.
 
+
 ## Check your work
 
 - [ ] A fresh entry makes no request.
@@ -233,16 +244,29 @@ Add the cache without changing the public source behavior.
 - [ ] The cache has a size limit.
 - [ ] Tests use a fake transport, not a live site.
 
+
 ## If it fails
 
-- **Every request still goes out:** the cache is checked after `Do`, or the entry key is built differently on read and write. Check before the request and use one key function.
-- **A 304 returns an empty page:** you replaced the body with the 304 body. A 304 has no body; keep the old entry and update only the time and validators.
-- **The cache never expires:** `ExpiresAt` is zero or is set from the wrong clock. Use the injected clock and add the TTL to the stored time.
-- **A 404 shows an old chapter list:** stale-if-error is too broad. Return the error for every 4xx except the cases you explicitly allow.
-- **Two users see each other's data:** the key ignores the account or the authorization scope. Include the identity in the key, or disable the cache for that request.
-- **Memory keeps growing:** no maximum and no eviction. Add a cap and remove the least recently used entry.
-- **The test sleeps for a minute:** the test uses the real clock. Inject `Now` and move it forward.
+- **Every request still goes out:** the cache is checked after `Do`, or the entry key is built differently on read and write. Check before the request and use one key function. - **A 304 returns an empty page:** you replaced the body with the 304 body. A 304 has no body; keep the old entry and update only the time and validators.
+
+- **The cache never expires:** `ExpiresAt` is zero or is set from the wrong clock. Use the injected clock and add the TTL to the stored time. - **A 404 shows an old chapter list:** stale-if-error is too broad. Return the error for every 4xx except the cases you explicitly allow.
+
+- **Two users see each other's data:** the key ignores the account or the authorization scope. Include the identity in the key, or disable the cache for that request. - **Memory keeps growing:** no maximum and no eviction. Add a cap and remove the least recently used entry. - **The test sleeps for a minute:** the test uses the real clock.
+
+Inject `Now` and move it forward.
+
 
 ## Next
 
 [Lesson 104 ,  Update feed](104-update-feed.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

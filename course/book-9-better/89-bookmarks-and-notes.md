@@ -3,7 +3,9 @@
 **Time:** 75 min
 **Builds on:** [Lesson 54 ,  Reader state and paging](../book-5-product/54-reader-state.md). You need: a series ID, a chapter ID, the current page and the page count.
 
+
 ## What you build
+
 
 ![89-bookmarks-and-notes](../images/89-bookmarks-and-notes.png)
 
@@ -18,6 +20,7 @@ A note is plain text. Trim it, cap it, and show it as text. Rendering HTML from 
 Orphans are not errors. A chapter that shrank leaves a bookmark on a page that no longer exists. The cleanup removes it and reports the keys, so the screen can say what went.
 
 The app files are `internal/domain/domain.go` and `internal/reader/state.go`. The lab adds three bookmarks, rejects one bad page, reads one back, then cleans up an orphan.
+
 
 ## Type this
 
@@ -118,13 +121,13 @@ func main() {
 	must(store.Set(Bookmark{Ref: Ref{"s1", "c2", 1}, Note: ""}, 2))
 	fmt.Printf("saved=%d\n", store.Len())
 
-	err := store.Set(Bookmark{Ref: Ref{"s1", "c1", 0}}, 3)
+err := store.Set(Bookmark{Ref: Ref{"s1", "c1", 0}}, 3)
 	fmt.Printf("invalid=%v\n", err)
 
-	b, _ := store.Get(Ref{"s1", "c1", 2})
+b, _ := store.Get(Ref{"s1", "c1", 2})
 	fmt.Printf("updated=%d note=%s\n", store.Len(), b.Note)
 
-	removed := store.Cleanup(map[string]int{"c1": 3})
+removed := store.Cleanup(map[string]int{"c1": 3})
 	fmt.Printf("orphans=%d removed=%s\n", len(removed), strings.Join(removed, ", "))
 	fmt.Printf("remaining=%d\n", store.Len())
 }
@@ -134,13 +137,17 @@ func main() {
 
 `Cleanup` receives the current page count for each chapter that still exists. A missing chapter or a page past the end is removed. It returns the removed keys so the UI can show a short notice.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 saved=2
@@ -150,7 +157,9 @@ orphans=1 removed=s1/c2/1
 remaining=1
 ```
 
+
 ## How it works
+
 
 ### Step 1: `Validate` refuses a page that cannot exist
 
@@ -188,6 +197,7 @@ The `valid` map is the source of truth for which chapters still exist. A chapter
 
 The two records also save at different times. Progress may be written on a timer; a bookmark is written on the click, because losing it is visible immediately.
 
+
 ## Your turn
 
 Keep the bookmark store small and make cleanup explicit. Do not hide a removed bookmark without telling the user.
@@ -201,6 +211,7 @@ Keep the bookmark store small and make cleanup explicit. Do not hide a removed b
 7. Save bookmarks in the same record file as progress, through `internal/progress/store.go`, under a new versioned field. A versioned field is a field added with a zero value that old files do not contain; the loader must treat that absence as an empty list. Load old files without that field without failing. **Check:** a file from the previous version loads with zero bookmarks.
 8. Run `go test ./...` and `go test -race ./...`. Then open a chapter, add a note, close the app, reopen it and check the note. **Check:** both commands exit 0 and the note survives the restart.
 
+
 ## Check your work
 
 - [ ] A bookmark is identified by series, chapter and page.
@@ -210,15 +221,25 @@ Keep the bookmark store small and make cleanup explicit. Do not hide a removed b
 - [ ] Cleanup returns the removed keys.
 - [ ] A removed chapter does not leave a visible broken row.
 
+
 ## If it fails
 
-- **The same page creates two rows:** the key must include all three fields; do not key on page alone.
-- **Page 12 still appears after the chapter shrinks to 10:** run cleanup with the new page count and save the result.
-- **The note contains HTML:** set the label's text directly; do not parse the note as markup.
-- **A bookmark opens the wrong page:** the UI may use zero-based indexes. Convert once at the boundary and keep the model one-based.
-- **Old files fail to load:** add the bookmark field with a zero value and initialize its map after decoding.
-- **The bookmark button shows the old state:** refresh it from the store after the save, not from a local boolean.
+- **The same page creates two rows:** the key must include all three fields; do not key on page alone. - **Page 12 still appears after the chapter shrinks to 10:** run cleanup with the new page count and save the result. - **The note contains HTML:** set the label's text directly; do not parse the note as markup.
+
+- **A bookmark opens the wrong page:** the UI may use zero-based indexes. Convert once at the boundary and keep the model one-based. - **Old files fail to load:** add the bookmark field with a zero value and initialize its map after decoding. - **The bookmark button shows the old state:** refresh it from the store after the save, not from a local boolean.
+
 
 ## Next
 
 [Lesson 90 ,  Reading queue](90-reading-queue.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

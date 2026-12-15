@@ -9,7 +9,9 @@ This lesson uses a simple policy. Sum the bytes. If the total is over the quota,
 
 A **dry run** computes what would be removed without deleting it. The reader can read the list and the freed bytes before the real cleanup. The dry run and the real run must use the same snapshot; otherwise the list can describe a different disk state.
 
+
 ## What you build
+
 
 ![99-storage-quota](../images/99-storage-quota.png)
 
@@ -18,6 +20,7 @@ A disk fills one chapter at a time. A **quota** is a byte limit for the download
 The rule has three parts. `usage` sums the bytes on disk. `evict` picks the least recently used file that is not protected. `evict` stops when the total is under the quota or when nothing is left to remove.
 
 The app file is `internal/downloads/manager.go`. The lab evicts from three files and prints the names it removed and the bytes left.
+
 
 ## Type this
 
@@ -91,13 +94,17 @@ func main() {
 
 The loop recalculates usage after each removal. That is slower than subtracting, but the rule is easier to check and harder to get wrong. The tie-break on ID makes the result repeatable when two items have the same last-used time.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 usage: 900/500
@@ -106,7 +113,9 @@ remaining: [{blue-hour 200 3 true}]
 freed: 700
 ```
 
+
 ## How it works
+
 
 ### Step 1: usage counts regular files only
 
@@ -138,6 +147,7 @@ Task 1 measures first, and the deletion follows. A version that deletes while it
 
 Recomputing `usage` after each removal costs a second walk over a short list. Subtracting the removed size is faster and wrong the first time a size was counted twice, so the simple version earns its cost here.
 
+
 ## Your turn
 
 Measure first. Delete only after the measurement is visible.
@@ -151,6 +161,7 @@ Measure first. Delete only after the measurement is visible.
 7. In `internal/ui/settings.go`, show used bytes, quota and the three largest items. Refresh after a download completes or a chapter is removed. **Check:** the numbers change after a real cleanup and match the disk.
 8. Run `go test ./...`, `go test -race ./internal/downloads`, and a dry run against a copied download folder. **Check:** both commands exit 0, the real run frees at least the reported bytes, and every protected file still exists.
 
+
 ## Check your work
 
 - [ ] Usage counts files, not folders or temporary files.
@@ -160,15 +171,27 @@ Measure first. Delete only after the measurement is visible.
 - [ ] A quota that cannot be met returns an error and deletes nothing.
 - [ ] The settings screen shows used, quota and the largest items.
 
+
 ## If it fails
 
-- **Usage is much larger than the folder:** the walk adds directory sizes or counts the same file twice. Count only regular files and skip the temp suffix.
-- **A protected file disappears:** protection is stored on the file or checked after the choice. Build a protected ID set and check it while choosing the candidate.
-- **The dry run removes a different file:** the two paths sort differently, or the dry run sees a changing disk. Take one snapshot of sizes and times, then use it for both.
-- **Cleanup frees space but the quota is still exceeded:** the loop removes one item and stops. Recompute usage until it fits or no candidate remains.
-- **The app deletes a chapter that is open:** the open chapter ID is not passed to the manager. Add it to the protected set before cleanup starts.
-- **The displayed number is stale:** the settings screen caches the total. Recompute after each download or removal, or invalidate the cached value.
+- **Usage is much larger than the folder:** the walk adds directory sizes or counts the same file twice. Count only regular files and skip the temp suffix. - **A protected file disappears:** protection is stored on the file or checked after the choice. Build a protected ID set and check it while choosing the candidate.
+
+- **The dry run removes a different file:** the two paths sort differently, or the dry run sees a changing disk. Take one snapshot of sizes and times, then use it for both. - **Cleanup frees space but the quota is still exceeded:** the loop removes one item and stops.
+
+Recompute usage until it fits or no candidate remains. - **The app deletes a chapter that is open:** the open chapter ID is not passed to the manager. Add it to the protected set before cleanup starts. - **The displayed number is stale:** the settings screen caches the total. Recompute after each download or removal, or invalidate the cached value.
+
 
 ## Next
 
 [Lesson 100 ,  Offline conflicts](100-offline-conflicts.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

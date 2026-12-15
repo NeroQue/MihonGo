@@ -3,7 +3,9 @@
 **Time:** 60 min
 **Builds on:** [Lesson 57 ,  Progress and history](../book-5-product/57-progress-history.md). You need: series IDs, chapter progress and the `Continue` list.
 
+
 ## What you build
+
 
 ![90-reading-queue](../images/90-reading-queue.png)
 
@@ -16,6 +18,7 @@ Moving an item changes its position and nothing else. Progress lives in the prog
 The queue has a cap. An unbounded queue becomes a second library, and "next up" stops meaning anything after forty adds. Twenty is a reading plan; no limit is a list.
 
 `Restore` loads a saved order and runs every ID through `Add`, so a saved duplicate or an over-long file is filtered by the same rules as a click. The app file is `internal/progress/store.go`.
+
 
 ## Type this
 
@@ -112,17 +115,17 @@ func main() {
 	fmt.Printf("queue=%s\n", strings.Join(q.List(), ", "))
 	fmt.Printf("duplicate=%t\n", duplicate)
 
-	if err := q.Move(2, 0); err != nil {
+if err := q.Move(2, 0); err != nil {
 		fmt.Println("move:", err)
 	}
 	fmt.Printf("moved=%s\n", strings.Join(q.List(), ", "))
 
-	next, ok := q.Next()
+next, ok := q.Next()
 	fmt.Printf("next=%s ok=%t\n", next, ok)
 	q.Remove(next)
 	fmt.Printf("after-remove=%s\n", strings.Join(q.List(), ", "))
 
-	q.Restore([]string{"one", "two", "three"})
+q.Restore([]string{"one", "two", "three"})
 	fmt.Printf("restored=%s\n", strings.Join(q.List(), ", "))
 }
 ```
@@ -131,13 +134,17 @@ func main() {
 
 `Move` removes the item first, grows the slice by one, shifts the tail right and writes the item at the target. The extra empty slot is what makes the copy safe when the target is after the source.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 queue=one, two, three
@@ -148,7 +155,9 @@ after-remove=one, two
 restored=one, two, three
 ```
 
+
 ## How it works
+
 
 ### Step 1: the cap protects the feature
 
@@ -186,6 +195,7 @@ A queue item with a title and a cover would go stale as soon as the title change
 
 Clearing first matters. Restoring on top of a live queue would keep the current head in front of the saved order, and the next series would be the one from the last session.
 
+
 ## Your turn
 
 Build the queue as a model before you add drag handles. A wrong move is easier to see in a test than in a running window.
@@ -199,6 +209,7 @@ Build the queue as a model before you add drag handles. A wrong move is easier t
 7. Add a "Read next" button that takes the head of the queue and opens its first unfinished chapter. If the queue is empty, disable the button. **Check:** one click opens the expected chapter; the empty state leaves the button disabled.
 8. Run `go test ./...` and `go test -race ./...`. Then reorder two rows by hand, restart and check the order. **Check:** both commands exit 0 and the restart preserves the reordered list.
 
+
 ## Check your work
 
 - [ ] The queue is an ordered list, not a timestamp sort.
@@ -208,15 +219,25 @@ Build the queue as a model before you add drag handles. A wrong move is easier t
 - [ ] Cleanup removes missing and finished series.
 - [ ] The saved order survives a restart.
 
+
 ## If it fails
 
-- **The queue reorders itself after a restart:** save the slice, not a map. A map has no stable order.
-- **The same series appears twice:** check `slices.Contains` before the append, and use `Add` in `Restore`.
-- **A move drops an item:** remove first, append an empty slot, shift the tail, then write. Test both directions.
-- **The first item never changes:** after `Remove`, do not rebuild the queue from `Continue`; that list is sorted by time.
-- **A finished series stays at the head:** run cleanup before `Next`, and treat missing progress as unfinished only when the series exists.
-- **The app freezes while opening the next chapter:** start the load in a goroutine and update the window with `fyne.Do`.
+- **The queue reorders itself after a restart:** save the slice, not a map. A map has no stable order. - **The same series appears twice:** check `slices.Contains` before the append, and use `Add` in `Restore`. - **A move drops an item:** remove first, append an empty slot, shift the tail, then write.
+
+Test both directions. - **The first item never changes:** after `Remove`, do not rebuild the queue from `Continue`; that list is sorted by time. - **A finished series stays at the head:** run cleanup before `Next`, and treat missing progress as unfinished only when the series exists. - **The app freezes while opening the next chapter:** start the load in a goroutine and update the window with `fyne.Do`.
+
 
 ## Next
 
 [Lesson 91 ,  Chapter read state](91-chapter-read-state.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

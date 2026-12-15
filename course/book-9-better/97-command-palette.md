@@ -9,7 +9,9 @@ A router is the value that owns the current screen. In `course/app`, `internal/u
 
 The matching rule must be easy to explain. This lesson gives a title prefix the best score, a keyword match the next score and a title substring the lowest score. Ties are sorted by title. The result is stable, so the same query always shows the same order.
 
+
 ## What you build
+
 
 ![97-command-palette](../images/97-command-palette.png)
 
@@ -18,6 +20,7 @@ The app has more actions than the reader can remember. A **command palette** is 
 A command has an ID, a title, optional keywords, an enabled rule and a reason. A disabled command stays in the list with its reason. Hiding it makes the reader think the feature does not exist, and they go looking for a setting instead.
 
 The app files are `internal/ui/settings.go` for the table and `internal/ui/router.go` for the screen that shows it. The lab filters three commands with one query and prints the matches in score order.
+
 
 ## Type this
 
@@ -114,13 +117,17 @@ func main() {
 
 The `Enabled` flag and the `Reason` are separate fields. A command can be enabled and still have a stale reason string; treat the reason as required only when the command is disabled. The view should show the reason, not a generic "not available".
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 query: set
@@ -129,7 +136,9 @@ query: down
 download-all | Download all | disabled: select a series
 ```
 
+
 ## How it works
+
 
 ### Step 1: the score says why a row matched
 
@@ -161,6 +170,7 @@ The palette, the menu and the keyboard map all read the command table. A second 
 
 Keep the table in one file and pass it to each reader. When a command gains a keyword, every surface picks it up in the same build.
 
+
 ## Your turn
 
 Build the palette from the outside in. Keep the command list in one place. A **command table** is one slice of `Command` values. The palette filters that slice; it does not keep a second list for the menu or for the keyboard.
@@ -174,6 +184,7 @@ Build the palette from the outside in. Keep the command list in one place. A **c
 7. In `internal/ui/library.go`, move the current-screen state needed by the enabled checks into one method. The palette calls that method; it does not inspect widgets directly. **Check:** changing the selected series changes the Download all row after a repaint.
 8. Run `go test ./...`, `go test -race ./internal/ui ./internal/reader`, and drive the palette through the router. **Check:** both test commands exit 0, a test opens the palette route and changes the selected index, and Enter runs only the highlighted command.
 
+
 ## Check your work
 
 - [ ] One command table feeds the palette and the keyboard actions.
@@ -183,15 +194,29 @@ Build the palette from the outside in. Keep the command list in one place. A **c
 - [ ] Enter cannot run a disabled command.
 - [ ] No test opens a real window or contacts the network.
 
+
 ## If it fails
 
-- **Typing `set` shows Theme first:** the score is being applied after the sort, or the sort compares the wrong field. Sort by score descending, then title ascending.
-- **A disabled row disappears:** the search filter checks `Enabled` before building results. Filter by text only; apply enabled state when the command runs.
-- **Enter runs two commands:** the key handler is registered twice, or the palette calls the action and the underlying button also fires. Register one Enter handler and stop the event from reaching the screen.
-- **The palette stays open after a screen change:** the palette has its own route flag outside the router. Close it from the router change path, and keep one route stack.
-- **The reason says "unavailable" instead of why:** the enabled function returns only a bool. Return a bool and a reason, or keep a separate reason method that the disabled check must fill.
-- **A command works from the palette but not from its key:** the two paths use different action IDs. Use one registry; the palette is only another caller.
+- **Typing `set` shows Theme first:** the score is being applied after the sort, or the sort compares the wrong field. Sort by score descending, then title ascending. - **A disabled row disappears:** the search filter checks `Enabled` before building results. Filter by text only; apply enabled state when the command runs.
+
+- **Enter runs two commands:** the key handler is registered twice, or the palette calls the action and the underlying button also fires. Register one Enter handler and stop the event from reaching the screen. - **The palette stays open after a screen change:** the palette has its own route flag outside the router.
+
+Close it from the router change path, and keep one route stack. - **The reason says "unavailable" instead of why:** the enabled function returns only a bool. Return a bool and a reason, or keep a separate reason method that the disabled check must fill. - **A command works from the palette but not from its key:** the two paths use different action IDs.
+
+Use one registry; the palette is only another caller.
+
 
 ## Next
 
 [Lesson 98 ,  Download pause and retry](98-download-pause-retry.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.

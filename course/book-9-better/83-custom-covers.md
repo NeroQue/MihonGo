@@ -11,7 +11,9 @@ The cache needs a key built from the image bytes, not only from the path. If the
 
 The lab uses a small in-memory filesystem. It validates the header, writes a temporary file, renames it, and compares cache keys. It does not touch your disk. The real store uses the same order with `os.CreateTemp` and `os.Rename`.
 
+
 ## What you build
+
 
 ![83-custom-covers](../images/83-custom-covers.png)
 
@@ -20,6 +22,7 @@ The cover on a card comes from the first page of the series. A reader who has a 
 A **candidate** is a name and its bytes. Before the app copies it, the candidate passes three checks: the size, the real format and the image header. The format comes from the first bytes, not from the extension. A GIF named `cover.png` is refused because the bytes say GIF.
 
 The second half is replacement. A new cover is written to a temporary file and renamed over the old one, so a crash leaves either the old cover or the new one. The app files are `internal/cover/cover.go` and `internal/formats/formats.go`.
+
 
 ## Type this
 
@@ -124,14 +127,14 @@ func main() {
 	cover := Cover{Name: "blue-hour.png", Data: png}
 	fmt.Println("valid:", cover.Validate() == nil)
 
-	key, err := SaveCover(fs, cover, "covers/blue-hour.png")
+key, err := SaveCover(fs, cover, "covers/blue-hour.png")
 	if err != nil {
 		panic(err)
 	}
 	fmt.Println("saved:", "covers/blue-hour.png")
 	fmt.Println("ops:", strings.Join(fs.ops, "; "))
 
-	cache := map[string]bool{}
+cache := map[string]bool{}
 	oldKey := cover.Key()[:12]
 	cache[oldKey] = true
 	changed := Cover{Name: "blue-hour.png", Data: append(append([]byte{}, png...), '2')}
@@ -140,7 +143,7 @@ func main() {
 	fmt.Println("old cache entry kept:", cache[oldKey])
 	fmt.Println("cache prefix:", key[:6])
 
-	bad := Cover{Name: "broken.png", Data: []byte("GIF89a not really")}
+bad := Cover{Name: "broken.png", Data: []byte("GIF89a not really")}
 	fmt.Println("bad:", bad.Validate())
 }
 ```
@@ -149,13 +152,17 @@ func main() {
 
 A failed rename removes the temporary file. It does not touch the old cover. A successful rename makes the new file visible under the final name. The cache key is derived from the new bytes, so an old cached image cannot be returned for a changed cover.
 
+
 ## Run this
+
 
 ```bash
 go run main.go
 ```
 
+
 ## See this
+
 
 ```text
 valid: true
@@ -168,7 +175,9 @@ cache prefix: cache/
 bad: broken.png: not a PNG or JPEG
 ```
 
+
 ## How it works
+
 
 ### Step 1: the size check runs before the decode
 
@@ -176,7 +185,9 @@ bad: broken.png: not a PNG or JPEG
 
 ### Step 2: eight bytes are enough to know the family
 
-`\x89PNG\r\n\x1a\n` and `\xff\xd8\xff` are the signatures from Lesson 35. Reading the first eight bytes costs one short read and cannot be fooled by a file extension: a text file renamed to `.png` fails here. A file shorter than eight bytes fails the length check first, so the prefix comparison never reads past the end of the slice. For Custom covers, step Step 2: eight bytes are enough to know the family matters because without it the value is wrong and the program fails. ### Step 3: the hash is the cache key
+`\x89PNG\r\n\x1a\n` and `\xff\xd8\xff` are the signatures from Lesson 35. Reading the first eight bytes costs one short read and cannot be fooled by a file extension: a text file renamed to `.png` fails here. A file shorter than eight bytes fails the length check first, so the prefix comparison never reads past the end of the slice.
+
+For Custom covers, step Step 2: eight bytes are enough to know the family matters because without it the value is wrong and the program fails. ### Step 3: the hash is the cache key
 
 `sha256.Sum256(c.Data)` over the bytes gives a key that changes when the image changes and stays the same when it does not. A key built from the file name stays the same after the reader replaces the image, so the card shows the wrong cover from the cache and the new file sits unused. The hash also makes two identical covers share one file on disk, which is a small win that a name-based key never gets.
 
@@ -186,9 +197,12 @@ bad: broken.png: not a PNG or JPEG
 
 ### Step 5: rename, never overwrite in place
 
-`WriteTemp` then `Rename` follows Lesson 32. Writing over the old file leaves a half-written cover if the process stops, and the card then fails to decode on every start until someone deletes the cache. A rename inside one filesystem is atomic, so a reader sees the old cover or the new one, never a broken file. For Custom covers, step Step 5: rename, never overwrite in place matters because without it the value is wrong and the program fails. ### Step 6: the `FS` interface exists for the failure
+`WriteTemp` then `Rename` follows Lesson 32. Writing over the old file leaves a half-written cover if the process stops, and the card then fails to decode on every start until someone deletes the cache. A rename inside one filesystem is atomic, so a reader sees the old cover or the new one, never a broken file.
+
+For Custom covers, step Step 5: rename, never overwrite in place matters because without it the value is wrong and the program fails. ### Step 6: the `FS` interface exists for the failure
 
 `FS` is the four file calls the save needs, and `memFS` records them in order. The interface is not there to look tidy: it lets a test plant a rename error and see the cleanup run, which a real disk cannot do on demand. The `ops` line in the output is that record, and it is the only way to prove the temp file was removed after a failed rename.
+
 
 ## Your turn
 
@@ -203,6 +217,7 @@ Write the validation and the replacement path before you open a file picker. A p
 7. In `internal/ui/series.go`, add a cover draft to `SeriesScreen`: the candidate bytes, the old path and a `Confirmed` flag. A window picker fills the draft and can show a preview. The model writes nothing until `ConfirmCover` runs. **Check:** an unconfirmed draft leaves the old cover and the old metadata unchanged.
 8. Run the cover tests, then the full app tests and the race detector, and compare the demo. **Check:** the bad-byte, failed-rename and cache-key tests pass; the full suite exits 0; the demo is unchanged.
 
+
 ## Check your work
 
 - [ ] The validator checks bytes, size and image dimensions.
@@ -211,14 +226,25 @@ Write the validation and the replacement path before you open a file picker. A p
 - [ ] The cache key changes when the image bytes change.
 - [ ] Cancel after choosing a file does not change the saved cover.
 
+
 ## If it fails
 
-- **A valid JPEG is rejected:** the check looks for a full PNG header only. Test the JPEG prefix `\xff\xd8\xff` separately.
-- **The old cover disappears after an error:** the code writes directly to the final path. Write to `.tmp` and rename only after the copy succeeds.
-- **The app shows the old picture after a replacement:** the cache key uses only the path. Add a hash of the bytes or a version to the key.
-- **A `.tmp` file remains:** one error path returns without removing it. Defer cleanup and remove the temporary name on every failure.
-- **A huge image freezes the window:** the app decodes before checking the file size. Reject the size and header first, then decode the dimensions.
+- **A valid JPEG is rejected:** the check looks for a full PNG header only. Test the JPEG prefix `\xff\xd8\xff` separately. - **The old cover disappears after an error:** the code writes directly to the final path. Write to `.tmp` and rename only after the copy succeeds. - **The app shows the old picture after a replacement:** the cache key uses only the path.
+
+Add a hash of the bytes or a version to the key. - **A `.tmp` file remains:** one error path returns without removing it. Defer cleanup and remove the temporary name on every failure. - **A huge image freezes the window:** the app decodes before checking the file size. Reject the size and header first, then decode the dimensions.
+
 
 ## Next
 
 [Lesson 84 ,  Tags and smart shelves](84-tags-and-smart-shelves.md)
+
+## Try it
+
+Change one input or value in the example and re-run. Watch what changes and what stays the same.
+
+
+## What can go wrong
+
+- A typo in the code stops the build. Read the error message from top to bottom.
+- A wrong file path makes the program read nothing. Print the path before you use it.
+- A missing check leaves a bug hidden. Add a test for the edge case.
