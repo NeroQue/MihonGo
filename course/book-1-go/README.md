@@ -38,3 +38,7 @@ You can run a Go program, split it into packages, save and load JSON, write a te
 ## Start
 
 Open [Lesson 1 — The terminal](01-terminal.md).
+
+## Extra lessons
+
+- [Reading Go compiler errors](compiler-errors.md)
