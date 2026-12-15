@@ -1,5 +1,7 @@
 # Build a manga reader — the beginner course
 
+![roadmap](images/roadmap.jpg)
+
 80 lessons in the core path, plus 25 optional improvement labs. You start at the terminal. You end with a desktop app you built yourself, then a feature pass that makes it yours.
 
 You write every line of the app. The lessons give one small step at a time. They do not paste a finished app into your folder.

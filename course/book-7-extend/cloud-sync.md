@@ -7,6 +7,8 @@ Two devices, one library. Sync copies changes in both directions and resolves co
 
 ## What you build
 
+![cloud sync flow](../images/cloud-sync-flow.jpg)
+
 You build a sync engine that pulls remote changes, merges them into the local store, and pushes local changes. Newer records win conflicts. Deletions are soft, so a deletion travels to the other side.
 
 The app file is `internal/syncer/syncer.go`. It defines `Record`, `Store`, `Remote`, `JSONStore`, `InMemoryRemote` and `Engine`. Later lessons add a sync button that calls `Engine.Sync`.

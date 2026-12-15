@@ -7,6 +7,8 @@ A library with fifty books is fine. A library with five hundred is useless witho
 
 ## What you build
 
+![search ranking](../images/search-ranking.jpg)
+
 You build an index that holds documents. Each document has a type, a title, an author, a body, tags and a date. The index matches a query against every field, ranks title matches above body matches, filters by type and date range, and paginates.
 
 The app file is `internal/search/search.go`. It defines `Document`, `Result`, `Filter`, `Page` and `Index`. Later lessons add a search box to the library screen that calls `Index.Search`.
