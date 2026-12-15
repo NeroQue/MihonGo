@@ -18,6 +18,7 @@ import (
 	"example.com/yomu/internal/engine"
 
 	"example.com/yomu/internal/backup"
+	"example.com/yomu/internal/cloudbackup"
 	"example.com/yomu/internal/buildinfo"
 	"example.com/yomu/internal/config"
 	"example.com/yomu/internal/cover"
@@ -287,6 +288,26 @@ func run() error {
 		return err
 	}
 	fmt.Printf("backup: %d series, %d chapter\n", report.SeriesAdded, report.ChaptersAdded)
+
+	// cloud backup round-trip (no extra output)
+	cb, err := cloudbackup.New(filepath.Join(dir, "cloudbackup.json"), cloudbackup.NewInMemoryTransport())
+	if err != nil {
+		return err
+	}
+	data, err := os.ReadFile(backupPath)
+	if err != nil {
+		return err
+	}
+	if _, err := cb.Backup("backup.json", data); err != nil {
+		return err
+	}
+	restored, err := cb.Restore("backup.json")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(dir, "restored.json"), restored, 0644); err != nil {
+		return err
+	}
 
 	remote := sources.NewMangaDex().SeriesData[0]
 	update, err := updates.Check(ctx, remote, nil, sources.NewMangaDex())

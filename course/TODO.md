@@ -9,6 +9,6 @@
 - [x] Cloud sync engine (transport via Remote interface; InMemoryRemote for tests)
 - [x] Plugin system
 - [x] Theme store
-- [ ] Backup and restore to cloud storage
+- [x] Backup and restore to cloud storage
 EOF
 echo done
