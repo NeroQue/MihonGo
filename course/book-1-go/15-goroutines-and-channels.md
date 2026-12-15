@@ -186,3 +186,8 @@ Closing has a cost: a send on a closed channel panics with `send on closed chann
 ## Next
 
 [Lesson 16 ,  Context and HTTP](16-context-and-http.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

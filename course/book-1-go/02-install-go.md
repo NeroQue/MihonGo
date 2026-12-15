@@ -161,3 +161,8 @@ Two copies on one machine is the usual cause. The version number is the proof: i
 ## Next
 
 [Lesson 3 ,  Your first program](03-first-program.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

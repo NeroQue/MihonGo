@@ -186,3 +186,8 @@ One thing to notice: this `show` lives inside `main`, so only code inside `main`
 ## Next
 
 [Lesson 21 ,  Grids and scrolling](21-grids-and-scrolling.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

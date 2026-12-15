@@ -166,3 +166,8 @@ This matters for the first run of the reader. There is no library file yet, and 
 ## Next
 
 [Lesson 12 ,  JSON](12-json.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

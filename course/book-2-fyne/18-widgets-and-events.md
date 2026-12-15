@@ -170,3 +170,8 @@ You meet this rule again in Lesson 24, where a download runs in the background. 
 ## Next
 
 [Lesson 19 ,  Layouts](19-layouts.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

@@ -168,3 +168,8 @@ Do not change `label`. You now have two functions with two different jobs.
 ## Next
 
 [Lesson 6 ,  If and errors](06-if-and-errors.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

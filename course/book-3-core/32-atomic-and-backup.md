@@ -203,3 +203,10 @@ The error uses `%v`, not `%w`. There are two errors, and only one can be wrapped
 ## Next
 
 [Lesson 33 ,  Settings and paths](33-settings-and-paths.md)
+
+
+## What can go wrong
+
+- A wrong value gives a wrong result. Print the value before you use it.
+- A missing check hides a bug. Add a test for the edge case.
+- A typo stops the build. Read the error message top to bottom.

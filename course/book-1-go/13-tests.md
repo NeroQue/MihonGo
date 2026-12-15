@@ -170,3 +170,8 @@ Run this from `~/code/yomu`, the folder with `go.mod`. The tests run with the co
 ## Next
 
 [Lesson 14 ,  Interfaces](14-interfaces.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

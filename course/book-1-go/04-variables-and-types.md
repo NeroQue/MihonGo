@@ -191,3 +191,8 @@ The message names the file, the line, the column, the text's real type and the t
 ## Next
 
 [Lesson 5 ,  Functions](05-functions.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

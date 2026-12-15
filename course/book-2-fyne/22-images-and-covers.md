@@ -166,3 +166,8 @@ Resources are the safer start. They travel with the binary, so moving the progra
 ## Next
 
 [Lesson 23 ,  Theme and dialogs](23-theme-and-dialogs.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

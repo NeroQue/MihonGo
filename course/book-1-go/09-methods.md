@@ -175,3 +175,8 @@ Use a value receiver on a method that must save a change and the caller keeps th
 ## Next
 
 [Lesson 10 ,  Packages](10-packages.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

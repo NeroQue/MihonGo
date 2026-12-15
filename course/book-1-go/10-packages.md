@@ -165,3 +165,8 @@ The direction of the arrow shows the design. The entry point knows about the lib
 ## Next
 
 [Lesson 11 ,  Files](11-files.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

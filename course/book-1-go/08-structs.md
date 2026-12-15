@@ -205,3 +205,8 @@ The field order in the loop output is your choice, as long as every line has all
 ## Next
 
 [Lesson 9 ,  Methods](09-methods.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

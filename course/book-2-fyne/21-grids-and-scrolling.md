@@ -212,3 +212,8 @@ A `container.NewGrid` would behave differently. That one divides the width into 
 ## Next
 
 [Lesson 22 ,  Images and covers](22-images-and-covers.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

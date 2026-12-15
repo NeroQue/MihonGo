@@ -129,3 +129,8 @@ The passes follow the data: first the covers and their cards, then the shell tha
 ## Next
 
 [Lesson 25 ,  Build and run the original](../book-3-core/25-read-the-original.md) starts with the original app. You read it, then replace its data model with your own.
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

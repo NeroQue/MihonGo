@@ -177,3 +177,8 @@ Use `NewVBox` for the whole shell and the sidebar scrolls away with the content,
 ## Next
 
 [Lesson 20 ,  State and screens](20-state-and-screens.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

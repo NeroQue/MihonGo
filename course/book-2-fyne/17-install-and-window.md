@@ -227,3 +227,8 @@ All setup goes before this line. Code after it runs only when the window closes.
 ## Next
 
 [Lesson 18 ,  Widgets and events](18-widgets-and-events.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

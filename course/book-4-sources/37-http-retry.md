@@ -235,3 +235,10 @@ This is easy to get wrong in the other direction: return `attempt+1` and the log
 ## Next
 
 [Lesson 38 ,  Rate limits and errors](38-rate-limits.md)
+
+
+## What can go wrong
+
+- A wrong value gives a wrong result. Print the value before you use it.
+- A missing check hides a bug. Add a test for the edge case.
+- A typo stops the build. Read the error message top to bottom.

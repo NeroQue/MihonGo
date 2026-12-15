@@ -166,3 +166,8 @@ gofmt -w main.go
 ## Next
 
 [Lesson 4 ,  Variables and types](04-variables-and-types.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

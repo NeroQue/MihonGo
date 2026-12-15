@@ -187,3 +187,15 @@ Bad input is not a crash. It is a normal event. Return an `error` and let the ca
 ## Next
 
 [Lesson 7 ,  Slices and loops](07-slices-and-loops.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.
+
+
+## What can go wrong
+
+- A wrong value gives a wrong result. Print the value before you use it.
+- A missing check hides a bug. Add a test for the edge case.
+- A typo stops the build. Read the error message top to bottom.

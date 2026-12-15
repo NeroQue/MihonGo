@@ -189,3 +189,8 @@ Add a method to an interface when a caller needs it. Never because a future call
 ## Next
 
 [Lesson 15 ,  Goroutines and channels](15-goroutines-and-channels.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

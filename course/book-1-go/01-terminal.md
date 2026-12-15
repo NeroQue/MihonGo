@@ -161,3 +161,8 @@ Type `cd co` and press `Tab`. A real folder completes to `code`. When nothing ha
 ## Next
 
 [Lesson 2 ,  Install Go](02-install-go.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

@@ -187,3 +187,8 @@ The message names the field, the JSON type and the Go type. Half of all JSON bug
 ## Next
 
 [Lesson 13 ,  Tests](13-tests.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

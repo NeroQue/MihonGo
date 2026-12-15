@@ -200,3 +200,8 @@ Hex codes copied into `canvas.NewRectangle` calls in the screens break that rule
 ## Next
 
 [Lesson 24 ,  Background work and M0](24-background-and-m0.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

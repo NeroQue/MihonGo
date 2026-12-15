@@ -203,3 +203,8 @@ Read a window and print it. Leave writes for a later lesson.
 ## Next
 
 [Lesson 8 ,  Structs](08-structs.md)
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.

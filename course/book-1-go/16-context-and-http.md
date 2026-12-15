@@ -204,3 +204,8 @@ fmt.Errorf("get %s: %w", url, err)
 ## Next
 
 [Lesson 17 ,  Install Fyne and open a window](../book-2-fyne/17-install-and-window.md) starts with a real window. Keep your `yomu` folder. You add the window to it.
+
+
+## Try it
+
+Change one value in the example and re-run. Notice what changes.
