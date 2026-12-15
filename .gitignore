@@ -38,3 +38,12 @@ log/
 # Random files
 # library/
 
+# Generated course evidence (rebuild with the commands in snippetcheck/README.md)
+snippetcheck/gen/
+snippetcheck/blocks/
+snippetcheck/lessons/
+snippetcheck/improvement-labs/
+snippetcheck/manifest.json
+
+__pycache__/
+*.pyc
