@@ -148,7 +148,7 @@ func (s *Store) AddNote(chapterID string, page int, text string) (Note, error) {
 	if err != nil {
 		return Note{}, err
 	}
-	n := Note{ID: newID("n", len(st.Notes)), Page: page, Text: text, CreatedAt: s.now().UTC()}
+	n := Note{ID: newID("n", noteIDs(st.Notes)), Page: page, Text: text, CreatedAt: s.now().UTC()}
 	st.Notes = append(st.Notes, n)
 	if err := s.saveLocked(chapterID, st); err != nil {
 		return Note{}, err
@@ -188,6 +188,10 @@ func (s *Store) DeleteNote(chapterID, noteID string) error {
 }
 
 func (s *Store) AddHighlight(chapterID string, page int, text, color string) (Highlight, error) {
+	text = strings.TrimSpace(text)
+	if text == "" {
+		return Highlight{}, errors.New("annotations: empty highlight")
+	}
 	if page < 0 {
 		return Highlight{}, errors.New("annotations: negative page")
 	}
@@ -197,7 +201,7 @@ func (s *Store) AddHighlight(chapterID string, page int, text, color string) (Hi
 	if err != nil {
 		return Highlight{}, err
 	}
-	h := Highlight{ID: newID("h", len(st.Highlights)), Page: page, Text: strings.TrimSpace(text), Color: strings.TrimSpace(color), CreatedAt: s.now().UTC()}
+	h := Highlight{ID: newID("h", highlightIDs(st.Highlights)), Page: page, Text: text, Color: strings.TrimSpace(color), CreatedAt: s.now().UTC()}
 	st.Highlights = append(st.Highlights, h)
 	if err := s.saveLocked(chapterID, st); err != nil {
 		return Highlight{}, err
@@ -240,7 +244,34 @@ func (s *Store) All(chapterID string) (ChapterState, error) {
 	return s.Load(chapterID)
 }
 
-func newID(prefix string, n int) string {
-	return fmt.Sprintf("%s%d", prefix, n+1)
+func newID(prefix string, existing []string) string {
+	max := 0
+	for _, id := range existing {
+		if !strings.HasPrefix(id, prefix) {
+			continue
+		}
+		num := 0
+		fmt.Sscanf(id[len(prefix):], "%d", &num)
+		if num > max {
+			max = num
+		}
+	}
+	return fmt.Sprintf("%s%d", prefix, max+1)
+}
+
+func noteIDs(notes []Note) []string {
+	out := make([]string, len(notes))
+	for i, n := range notes {
+		out[i] = n.ID
+	}
+	return out
+}
+
+func highlightIDs(highlights []Highlight) []string {
+	out := make([]string, len(highlights))
+	for i, h := range highlights {
+		out[i] = h.ID
+	}
+	return out
 }
 

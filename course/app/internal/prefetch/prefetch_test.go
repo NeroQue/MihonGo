@@ -136,11 +136,4 @@ func TestCorruptIndex(t *testing.T) {
 	}
 }
 
-func TestUpdateLastAccess(t *testing.T) {
-	c := newCache(t, 1024)
-	c.Add("k1", []byte("x"))
-	// touch
-	c.Get("k1")
-	e, _ := c.entries["k1"] // not exported; access via internal test
-	_ = e
-}
+
