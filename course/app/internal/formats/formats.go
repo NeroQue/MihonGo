@@ -2,8 +2,10 @@ package formats
 
 import (
 	"archive/zip"
+	"encoding/xml"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sort"
@@ -19,6 +21,7 @@ const (
 	KindFolder
 	KindCBZ
 	KindPDF
+	KindEPUB
 	KindImage
 )
 
@@ -32,6 +35,8 @@ func (k Kind) String() string {
 		return "cbz"
 	case KindPDF:
 		return "pdf"
+	case KindEPUB:
+		return "epub"
 	case KindImage:
 		return "image"
 	default:
@@ -47,6 +52,12 @@ func Detect(path string) (Kind, error) {
 	if info.IsDir() {
 		return KindFolder, nil
 	}
+	if strings.EqualFold(filepath.Ext(path), ".epub") {
+		return KindEPUB, nil
+	}
+	if strings.EqualFold(filepath.Ext(path), ".pdf") {
+		return KindPDF, nil
+	}
 	f, err := os.Open(path)
 	if err != nil {
 		return KindUnknown, err
@@ -58,12 +69,18 @@ func Detect(path string) (Kind, error) {
 	switch {
 	case strings.HasPrefix(string(head), "%PDF-"):
 		return KindPDF, nil
+	case len(head) >= 4 && head[0] == 'P' && head[1] == 'K' && isEPUBZip(path):
+		return KindEPUB, nil
 	case len(head) >= 4 && head[0] == 'P' && head[1] == 'K':
 		return KindCBZ, nil
 	case isImageName(path):
 		return KindImage, nil
 	case strings.EqualFold(filepath.Ext(path), ".pdf"):
 		return KindPDF, nil
+	case strings.EqualFold(filepath.Ext(path), ".epub"):
+		return KindEPUB, nil
+	case len(head) >= 4 && head[0] == 'P' && head[1] == 'K' && isEPUBZip(path):
+		return KindEPUB, nil
 	default:
 		return KindUnknown, nil
 	}
@@ -125,7 +142,7 @@ func ScanSeries(root string) (domain.Series, []domain.Chapter, error) {
 			continue
 		}
 		kind, err := Detect(full)
-		if err != nil || kind != KindCBZ {
+		if err != nil || (kind != KindCBZ && kind != KindEPUB) {
 			continue
 		}
 		n, err := countPages(full)
@@ -180,6 +197,8 @@ func Pages(path string) ([]domain.PageRef, error) {
 		return out, nil
 	case KindCBZ:
 		return zipPages(path)
+	case KindEPUB:
+		return epubPages(path)
 	case KindPDF:
 		return nil, ErrPDFUnsupported
 	case KindImage:
@@ -199,6 +218,9 @@ func countPages(path string) (int, error) {
 		return countImages(path)
 	case KindCBZ:
 		pages, err := zipPages(path)
+		return len(pages), err
+	case KindEPUB:
+		pages, err := epubPages(path)
 		return len(pages), err
 	case KindPDF:
 		return 0, ErrPDFUnsupported
@@ -311,3 +333,129 @@ func naturalLess(a, b string) bool {
 }
 
 func isDigit(c byte) bool { return c >= '0' && c <= '9' }
+
+// isEPUBZip reports whether a zip archive contains an EPUB container.
+func isEPUBZip(path string) bool {
+	z, err := zip.OpenReader(path)
+	if err != nil {
+		return false
+	}
+	defer z.Close()
+	for _, f := range z.File {
+		if f.Name == "META-INF/container.xml" {
+			return true
+		}
+	}
+	return false
+}
+
+// epubSpine returns the resolved zip entry names for an EPUB's reading order.
+func epubSpine(path string) ([]string, error) {
+	z, err := zip.OpenReader(path)
+	if err != nil {
+		return nil, err
+	}
+	defer z.Close()
+
+	// find container.xml
+	var containerData []byte
+	for _, f := range z.File {
+		if f.Name == "META-INF/container.xml" {
+			rc, err := f.Open()
+			if err != nil {
+				return nil, err
+			}
+			b, _ := io.ReadAll(rc)
+			rc.Close()
+			containerData = b
+			break
+		}
+	}
+	if containerData == nil {
+		return nil, fmt.Errorf("epub: missing container.xml")
+	}
+	type rootfile struct {
+		FullPath string `xml:"full-path,attr"`
+	}
+	type container struct {
+		Rootfiles []rootfile `xml:"rootfiles>rootfile"`
+	}
+	var c container
+	if err := xml.Unmarshal(containerData, &c); err != nil {
+		return nil, err
+	}
+	if len(c.Rootfiles) == 0 {
+		return nil, fmt.Errorf("epub: no rootfile")
+	}
+	opfPath := c.Rootfiles[0].FullPath
+
+	// read OPF
+	var opfData []byte
+	for _, f := range z.File {
+		if f.Name == opfPath {
+			rc, err := f.Open()
+			if err != nil {
+				return nil, err
+			}
+			b, _ := io.ReadAll(rc)
+			rc.Close()
+			opfData = b
+			break
+		}
+	}
+	if opfData == nil {
+		return nil, fmt.Errorf("epub: missing opf %s", opfPath)
+	}
+
+	type manifestItem struct {
+		ID    string `xml:"id,attr"`
+		Href  string `xml:"href,attr"`
+	}
+	type itemref struct {
+		IDRef string `xml:"idref,attr"`
+	}
+	type opf struct {
+		Manifest []manifestItem `xml:"manifest>item"`
+		Spine    []itemref      `xml:"spine>itemref"`
+	}
+	var o opf
+	if err := xml.Unmarshal(opfData, &o); err != nil {
+		return nil, err
+	}
+	hrefByID := map[string]string{}
+	for _, it := range o.Manifest {
+		hrefByID[it.ID] = it.Href
+	}
+	baseDir := filepath.Dir(opfPath)
+	if baseDir == "." {
+		baseDir = ""
+	}
+	var out []string
+	for _, ir := range o.Spine {
+		href, ok := hrefByID[ir.IDRef]
+		if !ok {
+			continue
+		}
+		entry := href
+		if baseDir != "" {
+			entry = filepath.ToSlash(filepath.Join(baseDir, href))
+		}
+		out = append(out, entry)
+	}
+	if len(out) == 0 {
+		return nil, fmt.Errorf("epub: empty spine")
+	}
+	return out, nil
+}
+
+func epubPages(path string) ([]domain.PageRef, error) {
+	spine, err := epubSpine(path)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]domain.PageRef, len(spine))
+	for i, e := range spine {
+		out[i] = domain.PageRef{Index: i, Path: e}
+	}
+	return out, nil
+}
