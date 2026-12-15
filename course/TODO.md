@@ -8,7 +8,7 @@
 - [x] Offline-first prefetch cache
 - [x] Cloud sync engine (transport via Remote interface; InMemoryRemote for tests)
 - [x] Plugin system
-- [ ] Theme store
+- [x] Theme store
 - [ ] Backup and restore to cloud storage
 EOF
 echo done

@@ -7,6 +7,7 @@ import (
 
 	"example.com/yomu/internal/config"
 	"example.com/yomu/internal/engine"
+	"example.com/yomu/internal/themes"
 )
 
 // ExtensionManager is the engine side of the settings screen. Every call can
@@ -20,6 +21,7 @@ type ExtensionManager interface {
 type SettingsScreen struct {
 	Current    config.Config
 	Draft      config.Config
+	Themes     *themes.Store
 	Apply      func(config.Config) error
 	Extensions ExtensionManager
 	Health     engine.Probe
@@ -27,9 +29,28 @@ type SettingsScreen struct {
 
 func (s *SettingsScreen) SetTheme(theme string) {
 	s.Draft.Theme = ThemeByName(theme).Name
+	if s.Themes != nil {
+		_ = s.Themes.SetSelected(ThemeByName(theme).Name)
+	}
 }
 
 func (s *SettingsScreen) Theme() Theme {
+	if s.Themes != nil {
+		if t, ok := s.Themes.Get(s.Themes.Selected()); ok {
+			// convert stored theme to ui.Theme shape
+			return Theme{
+				Name:       t.Name,
+				Background: t.Background,
+				Surface:    t.Surface,
+				Ink:        t.Ink,
+				Muted:      t.Muted,
+				Accent:     t.Accent,
+				Danger:     t.Danger,
+				Radius:     t.Radius,
+				Gap:        t.Gap,
+			}
+		}
+	}
 	return ThemeByName(s.Draft.Theme)
 }
 
