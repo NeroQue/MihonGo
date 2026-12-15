@@ -14,6 +14,7 @@ import re
 import atexit
 import shutil
 import subprocess
+import argparse
 import sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
@@ -28,6 +29,11 @@ MILESTONES = [("M0", 24), ("M1", 36), ("M2", 52), ("M3", 57),
               ("M8", 75), ("M9", 80)]
 fails = []
 counts = {}
+
+_parser = argparse.ArgumentParser(description="Check the MihonGo course.")
+_parser.add_argument("--force-timeout", action="store_true")
+_args, _ = _parser.parse_known_args()
+FORCE_TIMEOUT = _args.force_timeout or os.environ.get("CHECK_LESSONS_FORCE_TIMEOUT") == "1"
 
 def fail(msg):
     fails.append(msg)
@@ -100,6 +106,15 @@ def norm(text):
     text = text.replace("\r\n", "\n").rstrip()
     return "\n".join(line.rstrip() for line in text.split("\n")).strip()
 
+def run_or_timeout(cmd, **kwargs):
+    timeout = kwargs.pop("timeout", None)
+    try:
+        return subprocess.run(cmd, timeout=timeout, **kwargs)
+    except subprocess.TimeoutExpired as exc:
+        cleanup_scratch("subprocess timeout")
+        raise RuntimeError("subprocess timed out: %s" % exc)
+
+
 def block_after(body, heading):
     i = body.find(heading)
     if i < 0:
@@ -134,9 +149,19 @@ yaml_total = 0
 yaml_ok = 0
 max_lines = (0, "")
 work = os.path.join(ROOT, "course", "app", ".snippetcheck")
-def cleanup_scratch():
+_cleanup_done = False
+
+def cleanup_scratch(reason="normal exit"):
+    global _cleanup_done
+    if _cleanup_done:
+        return
+    _cleanup_done = True
     shutil.rmtree(work, ignore_errors=True)
-atexit.register(cleanup_scratch)
+    if reason != "normal exit":
+        print("[cleanup] removed scratch tree after %s: %s" % (reason, work),
+              file=sys.stderr, flush=True)
+
+atexit.register(lambda: cleanup_scratch("normal exit"))
 
 for n, book, title, rel, time, builds, milestone in main:
     path = os.path.join(COURSE, rel)
@@ -550,11 +575,17 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
 fence_total = 0
 fence_fragments = 0
 first_go = {}
+forced_timeout_done = False
+timeout_failed = False
 for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
              "33-settings-and-paths.md", "34-folders-and-cbz.md",
              "35-pdf-images-covers.md", "36-first-library-rows.md"):
+    if timeout_failed:
+        break
     body = read(os.path.join(COURSE, "book-3-core", name))
     for idx, m in enumerate(re.finditer(r"```go([^\n]*)\n(.*?)```", body, re.S)):
+        if timeout_failed:
+            break
         info = m.group(1).strip()
         code = m.group(2)
         first_go.setdefault(name, idx)
@@ -574,35 +605,51 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
         open(os.path.join(outdir, "main.go"), "w", encoding="utf-8").write(code)
         env = dict(os.environ)
         env["PATH"] = os.path.expanduser("~/toolchain/go/bin") + os.pathsep + env.get("PATH", "")
-        fmt = subprocess.run(["gofmt", "-l", "main.go"], cwd=outdir, env=env,
-                             capture_output=True, text=True)
-        if fmt.returncode != 0 or fmt.stdout.strip():
-            fail("Go fence is not gofmt-clean: %s fence %d" % (name, idx + 1))
-        b = subprocess.run(["go", "build", "main.go"], cwd=outdir, env=env,
-                           capture_output=True, text=True, timeout=120)
-        if b.returncode != 0:
-            fail("Go fence does not compile: %s fence %d: %s" %
-                 (name, idx + 1, b.stderr[:300]))
-            continue
-        if is_type_this:
-            go_programs += 1
-            go_built += 1
-            r = subprocess.run(["go", "run", "main.go"], cwd=outdir, env=env,
-                               capture_output=True, text=True, timeout=60)
-            if r.returncode != 0:
-                fail("Go run failed: course/%s: %s" % (name, r.stderr[:300]))
+        try:
+            fmt = run_or_timeout(["gofmt", "-l", "main.go"], cwd=outdir, env=env,
+                                 capture_output=True, text=True, timeout=60)
+            if fmt.returncode != 0 or fmt.stdout.strip():
+                fail("Go fence is not gofmt-clean: %s fence %d" % (name, idx + 1))
+            b = run_or_timeout(["go", "build", "main.go"], cwd=outdir, env=env,
+                               capture_output=True, text=True, timeout=120)
+            if b.returncode != 0:
+                fail("Go fence does not compile: %s fence %d: %s" %
+                     (name, idx + 1, b.stderr[:300]))
                 continue
-            go_ran += 1
-            see = block_after(body, "## See this")
-            if see and norm(r.stdout) == norm(see[1]):
-                output_ok += 1
-            else:
-                fail("output mismatch: course/%s" % name)
-        if name == "31-store-save-and-query.md" and "func replace" in code:
-            r = subprocess.run(["go", "run", "main.go"], cwd=outdir, env=env,
-                               capture_output=True, text=True, timeout=60)
-            if r.returncode != 0 or r.stdout.strip() != "2 1":
-                fail("lesson 31 replace example did not print 2 1: course/%s" % name)
+            if is_type_this:
+                go_programs += 1
+                go_built += 1
+                if FORCE_TIMEOUT and not forced_timeout_done:
+                    forced_timeout_done = True
+                    open(os.path.join(outdir, "main.go"), "w", encoding="utf-8").write(
+                        "package main\n\nimport \"time\"\n\n"
+                        "func main() {\n    time.Sleep(10 * time.Second)\n}\n")
+                    print("[timeout-test] forcing subprocess timeout in %s fence %d"
+                          % (name, idx + 1), file=sys.stderr, flush=True)
+                    r = run_or_timeout(["go", "run", "main.go"], cwd=outdir, env=env,
+                                       capture_output=True, text=True, timeout=1)
+                else:
+                    r = run_or_timeout(["go", "run", "main.go"], cwd=outdir, env=env,
+                                       capture_output=True, text=True, timeout=60)
+                if r.returncode != 0:
+                    fail("Go run failed: course/%s: %s" % (name, r.stderr[:300]))
+                    continue
+                go_ran += 1
+                see = block_after(body, "## See this")
+                if see and norm(r.stdout) == norm(see[1]):
+                    output_ok += 1
+                else:
+                    fail("output mismatch: course/%s" % name)
+            if name == "31-store-save-and-query.md" and "func replace" in code:
+                r = run_or_timeout(["go", "run", "main.go"], cwd=outdir, env=env,
+                                   capture_output=True, text=True, timeout=60)
+                if r.returncode != 0 or r.stdout.strip() != "2 1":
+                    fail("lesson 31 replace example did not print 2 1: course/%s" % name)
+        except RuntimeError as exc:
+            fail("subprocess timed out while checking course/%s fence %d: %s" %
+                 (name, idx + 1, exc))
+            timeout_failed = True
+
 counts["all Go fences"] = "%d compiled, %d marked fragments" % (fence_total, fence_fragments)
 counts["typed Go programs"] = "%d built, %d ran, %d output match" % (
     go_built, go_ran, output_ok)
