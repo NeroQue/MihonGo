@@ -19,12 +19,11 @@ You need Go 1.23 or newer, Git and a terminal. The practice folder is outside th
 mkdir -p "$HOME/yomu-book3"
 cd "$HOME/yomu-book3"
 git clone --depth 1 https://github.com/NeroQue/MihonGo starter
-cp starter/course/app/go.mod .
-cp -R starter/course/app/internal .
-rm -rf starter
+printf 'module example.com/yomu\n\ngo 1.23\n' > go.mod
+ln -s starter/course/app/internal internal
 ```
 
-The `go.mod` names the module `example.com/yomu`. The copied `internal` folder holds the packages this lesson imports. Lessons 33 to 35 stay in `$HOME/yomu-book3` and reuse that module. Do not copy app files by hand later; each lesson replaces only `main.go`.
+The `go.mod` names the module `example.com/yomu`. The symlinked `internal` folder holds the packages this lesson imports; `starter` stays in place because it supplies them. Lessons 33 to 35 stay in `$HOME/yomu-book3` and reuse that module. Do not copy app files by hand later; each lesson replaces only `main.go`.
 
 ## Type this
 

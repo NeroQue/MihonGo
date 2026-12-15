@@ -134,7 +134,9 @@ yaml_total = 0
 yaml_ok = 0
 max_lines = (0, "")
 work = os.path.join(ROOT, "course", "app", ".snippetcheck")
-atexit.register(lambda: shutil.rmtree(work, ignore_errors=True))
+def cleanup_scratch():
+    shutil.rmtree(work, ignore_errors=True)
+atexit.register(cleanup_scratch)
 
 for n, book, title, rel, time, builds, milestone in main:
     path = os.path.join(COURSE, rel)
@@ -547,6 +549,7 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
 # that is deliberately a fragment must say so in its info string.
 fence_total = 0
 fence_fragments = 0
+first_go = {}
 for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
              "33-settings-and-paths.md", "34-folders-and-cbz.md",
              "35-pdf-images-covers.md", "36-first-library-rows.md"):
@@ -554,6 +557,8 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
     for idx, m in enumerate(re.finditer(r"```go([^\n]*)\n(.*?)```", body, re.S)):
         info = m.group(1).strip()
         code = m.group(2)
+        first_go.setdefault(name, idx)
+        is_type_this = (first_go[name] == idx)
         if "fragment" in info:
             fence_fragments += 1
             continue
@@ -579,8 +584,7 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
             fail("Go fence does not compile: %s fence %d: %s" %
                  (name, idx + 1, b.stderr[:300]))
             continue
-        typ = block_after(body, "## Type this")
-        if typ and code.strip() == typ[1].strip():
+        if is_type_this:
             go_programs += 1
             go_built += 1
             r = subprocess.run(["go", "run", "main.go"], cwd=outdir, env=env,
@@ -594,6 +598,11 @@ for name in ("31-store-save-and-query.md", "32-atomic-and-backup.md",
                 output_ok += 1
             else:
                 fail("output mismatch: course/%s" % name)
+        if name == "31-store-save-and-query.md" and "func replace" in code:
+            r = subprocess.run(["go", "run", "main.go"], cwd=outdir, env=env,
+                               capture_output=True, text=True, timeout=60)
+            if r.returncode != 0 or r.stdout.strip() != "2 1":
+                fail("lesson 31 replace example did not print 2 1: course/%s" % name)
 counts["all Go fences"] = "%d compiled, %d marked fragments" % (fence_total, fence_fragments)
 counts["typed Go programs"] = "%d built, %d ran, %d output match" % (
     go_built, go_ran, output_ok)
@@ -633,9 +642,7 @@ if voice.returncode != 0:
 else:
     counts["voice and growth"] = "pass"
 
-# Remove every temporary Type-this program, including one left by a failure.
-if os.path.isdir(work):
-    shutil.rmtree(work, ignore_errors=True)
+# Scratch cleanup is owned by cleanup_scratch, registered above.
 
 # ---- print -------------------------------------------------------------
 print("Course check")
